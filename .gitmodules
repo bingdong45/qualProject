@@ -1,0 +1,3 @@
+[submodule "open-vp"]
+	path = open-vp
+	url = https://github.com/Wisc-HCI/open-vp
