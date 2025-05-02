@@ -1,0 +1,42 @@
+version: '3'
+services:
+  flask:
+    build:
+      context: ./stormpy_server
+    ports:
+      - "5000:5000"
+    networks:
+      - app-network
+
+networks:
+  app-network:
+    driver: bridge
+
+# version: '3'
+# services:
+#   flask:
+#     build:
+#       context: ./stormpy_server
+#     ports:
+#       - "5000:5000"  # Flask app will be available on port 5000
+#     networks:
+#       - app-network
+
+#   react:
+#     build:
+#       context: ./my-react-app
+#     ports:
+#       - "3000:3000"  # React app will be available on port 3000
+#     networks:
+#       - app-network
+#     depends_on:
+#       - flask  # Ensure Flask starts before React
+
+#   stormpy:
+#     image: movesrwth/stormpy:stable
+#     networks:
+#       - app-network
+
+# networks:
+#   app-network:
+#     driver: bridge
