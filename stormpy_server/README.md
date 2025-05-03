@@ -1,4 +1,4 @@
-## Docker network between dockers (Stormpy - Flask - and potentially React)
+## Docker network between dockers (Stormpy - Flask - React)
 - Write ``docker-compose.yml`` and run ``docker-compose up --build``
 - When wanting to rebuild after making significant changes, run ``docker-compose down``
 
