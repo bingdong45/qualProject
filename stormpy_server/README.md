@@ -1,3 +1,7 @@
+## Docker network between dockers (Stormpy - Flask - and potentially React)
+- Write ``docker-compose.yml`` and run ``docker-compose up --build``
+- When wanting to rebuild after making significant changes, run ``docker-compose down``
+
 ## Model checker installation
 - Storm binary and Stormpy (Python wrapper for Storm) can both be installed through docker images:
     - [Storm](https://www.stormchecker.org/documentation/obtain-storm/docker.html)
