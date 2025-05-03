@@ -3,7 +3,7 @@ FROM movesrwth/stormpy:stable
 
 # Install necessary dependencies for Flask
 RUN apt-get update && apt-get install -y python3-pip
-RUN pip3 install flask
+RUN pip3 install flask flask-cors
 
 # Set working directory inside the container
 WORKDIR /app
