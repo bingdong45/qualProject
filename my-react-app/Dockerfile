@@ -17,4 +17,5 @@ ENV CHOKIDAR_USEPOLLING=true
 EXPOSE 3000
 
 # Run React app
-CMD ["npm", "start"]
+# CMD ["npm", "start"]
+CMD ["bash"]

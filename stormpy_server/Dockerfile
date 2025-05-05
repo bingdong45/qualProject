@@ -15,4 +15,6 @@ COPY app.py .
 EXPOSE 5000
 
 # Run Flask app when the container starts
-CMD ["python3", "app.py"]
+# CMD ["python3", "app.py"]
+
+CMD ["bash"]
