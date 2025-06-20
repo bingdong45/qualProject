@@ -1,0 +1,15 @@
+mdp
+
+module correct_simple_gripper // only two actions ["Open Gripper", "Close Gripper"]
+
+	// state
+	s : [0..2] init 0;
+
+	[open_gripper]	s=0 -> 1: (s'=1);
+    [close_gripper]	s=1 -> 1: (s'=2);
+
+endmodule
+
+label "a0" = s=0;
+label "open_gripper_complete" = s=1;
+label "close_gripper_complete" = s=2;

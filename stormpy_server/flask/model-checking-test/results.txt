@@ -1,0 +1,14 @@
+mdp
+
+module sys_model
+    s : [0..2] init 0;
+
+    [act0] s=0 -> 1.0000 : (s'=1);
+    [act0] s=1 -> 1.0000 : (s'=2);
+    [act0] s=2 -> 1.0000 : (s'=2);
+
+endmodule
+
+label "close_gripper_complete" = (s=2);
+label "a0" = (s=0);
+label "open_gripper_complete" = (s=1);

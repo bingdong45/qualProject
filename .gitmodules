@@ -1,3 +1,6 @@
 [submodule "CoFrame"]
 	path = CoFrame
 	url = https://github.com/yunaHwang/CoFrame.git
+[submodule "stormpy_server/tulip-control"]
+	path = stormpy_server/tulip-control
+	url = https://github.com/yunaHwang/tulip-control.git
