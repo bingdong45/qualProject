@@ -27,7 +27,7 @@ if __name__ == "__main__":
 Then, bash will start and here you can run ``python app.py``. Make changes in the CoFrame UI in the localhost website(?) and observe print statements in the bash terminal. There you go!
 
 
-
+#### OLD
 ```bash
 cd my-react-app
 sudo docker build -t react-frontend .
