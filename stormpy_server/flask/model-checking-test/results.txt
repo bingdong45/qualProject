@@ -9,6 +9,6 @@ module sys_model
 
 endmodule
 
-label "close_gripper_complete" = (s=2);
 label "a0" = (s=0);
+label "close_gripper_complete" = (s=2);
 label "open_gripper_complete" = (s=1);
