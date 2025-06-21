@@ -11,5 +11,5 @@ module sys_model
 endmodule
 
 label "open_gripper_complete" = (s=1)|(s=2);
-label "start" = (s=0);
 label "close_gripper_complete" = (s=3);
+label "start" = (s=0);
