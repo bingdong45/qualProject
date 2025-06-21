@@ -155,6 +155,8 @@ def receive_source_dest():
 
     # david's prism file testing
     formulad = 'P>=1 [ G( !( "robotSpeaking" & !("humanSpeaking") ) | X("humanSpeaking") ) ]'
+
+    formula_two_opens = 'P>=1 [ G ( !("issued_open")  |  X (!"issued_open") ) ]'
     '''
     Formula explanations:
     1) precedence: At all times, gripper should open before it closes
@@ -165,11 +167,11 @@ def receive_source_dest():
     formula2 = 'P>=1 [ G ((!"open_gripper_complete") | F "close_gripper_complete" ) ]'
     formula3 = 'P>=1 [G( (!"open_gripper_complete") | X((!"open_gripper_complete") U "close_gripper_complete") )]'
 
-    prism_file_name = "david-ask.prism" # change file name here
+    prism_file_name = "correct_simple_gripper.prism" # change file name here
     full_prism_file_path = os.path.join(prism_folder_path, prism_file_name)
     prism_program = stormpy.parse_prism_program(full_prism_file_path)
     prism_model = stormpy.build_model(prism_program)
-    properties = stormpy.parse_properties(formulad, prism_program)
+    properties = stormpy.parse_properties(formula_two_opens, prism_program)
     print(properties)
     result = stormpy.model_checking(prism_model, properties[0]).at(0)
     print(result)
