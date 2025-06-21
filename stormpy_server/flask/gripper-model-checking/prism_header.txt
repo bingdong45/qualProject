@@ -1,0 +1,11 @@
+mdp
+
+global closed: bool;
+global unknownOpened: bool;
+
+init
+    closed=true  &
+    unknownOpened=false &
+    pc=0 &
+    s=0
+endinit

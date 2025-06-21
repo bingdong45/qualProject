@@ -1,0 +1,26 @@
+mdp
+
+global closed: bool;
+global unknownOpened: bool;
+
+init
+    closed=true  &
+    unknownOpened=false &
+    s=0
+endinit
+
+module action_sequence
+	pc : [0..1] init 0;
+	s : [0..1] init 0;
+	[close_gripper_0] pc=0 & s=1 -> (pc'=1) & (s'=0) & (unknownOpened'=false) & (closed'=true);
+endmodule
+
+label "open_from_closed" = (s = 1 & closed = false);
+label "repeat_open"      = (pc > 0 & s = 1 & unknownOpened);
+label "gripper_closed"   = (s = 0 & closed = true);
+label "invalid_close_first" = (pc = 0 & closed = true & s = 0 & !unknownOpened);
+
+// LTL formulas that are checked against the set of gripper-related prism files
+//P>=1 [ G ( "invalid_close_first" -> false ) ]
+//P>=1 [ G ( "open_from_closed" -> F "gripper_closed" ) ]
+//P>=1 [ G ( !("open_from_closed" & X "repeat_open") ) ]

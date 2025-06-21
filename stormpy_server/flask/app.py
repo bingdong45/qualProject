@@ -2,7 +2,11 @@ from flask import Flask, request, jsonify, Response
 from flask_cors import CORS
 import json
 import re
-import os
+import os, itertools
+from pathlib import Path
+import ast, sys
+from datetime import datetime
+
 
 #from tulip.interfaces import stormpy as stormpy_int
 import stormpy
@@ -14,6 +18,11 @@ last_program_data = None; last_source_data = None; last_dest_data = None
 childrenIdList = None
 
 states = set(); transitions = set(); labels = list()
+actions_list = list()
+
+
+HEADER_PATH = "prism_header.txt"
+FOOTER_PATH = "prism_footer.txt"
 
 #ID to real name mapping (only for actions because parameters will be called verbatim using sourceName)
 ID2NAME = {
@@ -83,6 +92,55 @@ def parameterize_transition(src_idx, param):
     transitions.add((frm, to, old_t[2], new_label))
     return new_label
 
+def timestamp_name(folder: Path, stem: str = "gripper") -> Path:
+    """Return a Path with timestamp; add _### suffix if needed."""
+    ts = datetime.now().strftime("%Y%m%d_%H%M%S")
+    candidate = folder / f"{ts}_{stem}.prism"
+    # resolve collisions created within the same second
+    for n in itertools.count(1):
+        if not candidate.exists():
+            return candidate
+        candidate = folder / f"{ts}_{stem}_{n:03}.prism"
+    return candidate
+
+def transition(idx: int, action: str) -> str:
+    guard, updates = f"pc={idx}", [f"(pc'={idx+1})"]
+    if action == "open_gripper":
+        guard += " & s=0 & closed & !unknownOpened"
+        updates += ["(s'=1)", "(unknownOpened'=true)", "(closed'=false)"]
+    elif action == "close_gripper":
+        guard += " & s=1"
+        updates += ["(s'=0)", "(unknownOpened'=false)", "(closed'=true)"]
+    # all other actions (“save”, etc.) just bump pc
+    return f"\t[{action}_{idx}] {guard} -> {' & '.join(updates)};"
+
+def write_prism(actions_list, out_folder):
+    global HEADER_PATH
+    global FOOTER_PATH
+
+    hd_ft_folder = os.path.join(os.getcwd(), "gripper-model-checking")
+    full_header_path = os.path.join(hd_ft_folder, HEADER_PATH)
+    full_footer_path = os.path.join(hd_ft_folder, FOOTER_PATH)
+
+    n = len(actions_list)
+    header = Path(full_header_path).read_text()
+    footer = Path(full_footer_path).read_text()
+
+    lines = [
+        "module action_sequence",
+        f"\tpc : [0..{n}] init 0;",
+        "\ts : [0..1] init 0;",      # 0 = closed, 1 = open-issued
+    ]
+    for i, act in enumerate(actions_list):
+        lines.append(transition(i, act))
+    lines.append("endmodule")
+
+    prism_text = "\n".join([header, *lines, footer])
+    outfile = timestamp_name(out_folder)
+    
+    Path(outfile).write_text(prism_text)
+
+    return str(outfile)
 
 
 @app.route("/receive_data", methods=["POST"])
@@ -106,6 +164,9 @@ def receive_source_dest():
     global last_dest_data
     global childrenIdList
     global last_program_data
+    global actions_list
+
+    #actions_list = list() #okay it shouldn't be here, because this doesn't stack anything up.
 
     payload = request.get_json()
     last_source_data = payload.get("sourceInfo")
@@ -149,32 +210,70 @@ def receive_source_dest():
     print("Transition system: ", states, transitions)
     print("Labels: ",labels)
 
-    # Run test one by one
-    #prism_folder_path = os.path.join(os.getcwd(), "model-checking-test")
-    prism_folder_path = os.path.join(os.path.dirname(__file__), "model-checking-test")
+    
+    # ^ I think you can delete the above
+    # This version does not work with parameters, and because the parameters need not be used (for now)
+    action_name = sourceName.lower().replace(' ', '_').replace('(', '').replace(')', '')
+    actions_list.append(action_name)
 
-    # david's prism file testing
-    formulad = 'P>=1 [ G( !( "robotSpeaking" & !("humanSpeaking") ) | X("humanSpeaking") ) ]'
+    out_folder = Path.cwd() / "gripper-model-checking" / "prisms"
+    out_file = write_prism(actions_list, out_folder) # this is the prism filename with full path
 
-    formula_two_opens = 'P>=1 [ G ( !("issued_open")  |  X (!"issued_open") ) ]'
-    '''
-    Formula explanations:
-    1) precedence: At all times, gripper should open before it closes
-    2) resolution: At all times, when a gripper opens, it should eventually close
-    3) pairing up(?): At all times, a gripper cannot open twice in a row
-    '''
-    formula1 = 'P>=1 [ (!"close_gripper_complete") U "open_gripper_complete" ]'
-    formula2 = 'P>=1 [ G ((!"open_gripper_complete") | F "close_gripper_complete" ) ]'
-    formula3 = 'P>=1 [G( (!"open_gripper_complete") | X((!"open_gripper_complete") U "close_gripper_complete") )]'
+    if len(actions_list) == 1:
+        print("*") # only having one actions don't trigger model checking
+    else:
+        ltl_file_full_path = Path.cwd() / "gripper-model-checking" / "ltls.txt"
+        with open(ltl_file_full_path, "r") as f:
+            for line in f:
+                cleaned_line = line.rstrip()
 
-    prism_file_name = "correct_simple_gripper.prism" # change file name here
-    full_prism_file_path = os.path.join(prism_folder_path, prism_file_name)
-    prism_program = stormpy.parse_prism_program(full_prism_file_path)
-    prism_model = stormpy.build_model(prism_program)
-    properties = stormpy.parse_properties(formula_two_opens, prism_program)
-    print(properties)
-    result = stormpy.model_checking(prism_model, properties[0]).at(0)
-    print(result)
+                formula = cleaned_line
+
+                prism_program = stormpy.parse_prism_program(out_file)
+                prism_model = stormpy.build_model(prism_program)
+                properties = stormpy.parse_properties(formula, prism_program)
+                result = stormpy.model_checking(prism_model, properties[0]).at(0)
+                print(result)
+        # TODO: here, logic on checking all gripper-related ltl results should be implemented
+
+
+
+
+
+
+
+
+
+
+
+
+
+    # # Run test one by one
+    # #prism_folder_path = os.path.join(os.getcwd(), "model-checking-test")
+    # prism_folder_path = os.path.join(os.path.dirname(__file__), "model-checking-test")
+
+    # # david's prism file testing
+    # formulad = 'P>=1 [ G( !( "robotSpeaking" & !("humanSpeaking") ) | X("humanSpeaking") ) ]'
+
+    # formula_two_opens = 'P>=1 [ G ( !("issued_open")  |  X (!"issued_open") ) ]'
+    # '''
+    # Formula explanations:
+    # 1) precedence: At all times, gripper should open before it closes
+    # 2) resolution: At all times, when a gripper opens, it should eventually close
+    # 3) pairing up(?): At all times, a gripper cannot open twice in a row
+    # '''
+    # formula1 = 'P>=1 [ (!"close_gripper_complete") U "open_gripper_complete" ]'
+    # formula2 = 'P>=1 [ G ((!"open_gripper_complete") | F "close_gripper_complete" ) ]'
+    # formula3 = 'P>=1 [G( (!"open_gripper_complete") | X((!"open_gripper_complete") U "close_gripper_complete") )]'
+
+    # prism_file_name = "correct_simple_gripper.prism" # change file name here
+    # full_prism_file_path = os.path.join(prism_folder_path, prism_file_name)
+    # prism_program = stormpy.parse_prism_program(full_prism_file_path)
+    # prism_model = stormpy.build_model(prism_program)
+    # properties = stormpy.parse_properties(formula_two_opens, prism_program)
+    # print(properties)
+    # result = stormpy.model_checking(prism_model, properties[0]).at(0)
+    # print(result)
 
     #print(prism_program)
 
@@ -220,10 +319,10 @@ def receive_source_dest():
     #     pair = result.get_state_input_output_pair(state, input_dict)
     #     print("verdict ", pair.output_dict["probability"])
 
-    # step 1 - create MC from transition system
-    init = "c0"
-    actions = childrenNameList
-    #mdp = _construct_mdpmc(states, transitions, init, actions)
+    # # step 1 - create MC from transition system
+    # init = "c0"
+    # actions = childrenNameList
+    # #mdp = _construct_mdpmc(states, transitions, init, actions)
     return "", 204
 
 @app.route("/receive_source_dest", methods = ["GET"])

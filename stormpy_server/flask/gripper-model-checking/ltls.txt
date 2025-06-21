@@ -1,0 +1,3 @@
+'P>=1 [ (!"issued_close") U "issued_open" ]'
+'P>=1 [ G ( (!"issued_close")  |  F "issued_open" ) ]'
+'P>=1 [ G ( !("issued_open" & X "repeat_open") ) ]'
