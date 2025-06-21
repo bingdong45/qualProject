@@ -152,20 +152,43 @@ def receive_source_dest():
     #prism_folder_path = os.path.join(os.getcwd(), "model-checking-test")
     prism_folder_path = os.path.join(os.path.dirname(__file__), "model-checking-test")
 
-    prism_file_name = "correct_simple_gripper.prism"
+    '''
+    Formula explanations:
+    1) precedence: At all times, gripper should open before it closes
+    2) resolution: At all times, when a gripper opens, it should eventually close
+    3) pairing up(?): At all times, a gripper cannot open twice in a row
+    '''
+    formula1 = 'P>=1 [ (!"close_gripper_complete") U "open_gripper_complete" ]'
+    formula2 = 'P>=1 [ G ((!"open_gripper_complete") | F "close_gripper_complete" ) ]'
+    formula3 = 'P>=1 [G( (!"open_gripper_complete") | X((!"open_gripper_complete") U "close_gripper_complete") )]'
+
+    prism_file_name = "correct_between_gripper.prism" # change file name here
     full_prism_file_path = os.path.join(prism_folder_path, prism_file_name)
 
     prism_model = stormpy_int.to_tulip_transys(full_prism_file_path)
-    formula = 'P>=1 [ ( (!"close_gripper_complete") U "open_gripper_complete" ) & F "close_gripper_complete" ]'
-    out_path = os.path.join(prism_folder_path, "results.txt")
 
-    #out_path = os.path.join("prism_folder_path", "results.txt")
-    result = stormpy_int.model_checking(prism_model, formula, out_path)
-    print("result, ",result)
+    out_path = os.path.join(prism_folder_path, "results.txt")
+    print("print prism_model, ", prism_model)
+    result1 = stormpy_int.model_checking(prism_model, formula1, out_path)
+    print("result1, ",result1)
     initial_state = prism_model.states.initial
     state = list(initial_state)[0]; input_dict = {}
-    pair = result.get_state_input_output_pair(state, input_dict)
-    print("verdict ", pair.output_dict["probability"])
+    pair1 = result1.get_state_input_output_pair(state, input_dict)
+    print("verdict 1 ", pair1.output_dict["probability"])
+
+    result2 = stormpy_int.model_checking(prism_model, formula2, out_path)
+    print("result2, ",result2)
+    initial_state = prism_model.states.initial
+    state = list(initial_state)[0]; input_dict = {}
+    pair2 = result2.get_state_input_output_pair(state, input_dict)
+    print("verdict 2 ", pair2.output_dict["probability"])
+
+    result3 = stormpy_int.model_checking(prism_model, formula3, out_path)
+    print("result3, ",result3)
+    initial_state = prism_model.states.initial
+    state = list(initial_state)[0]; input_dict = {}
+    pair3 = result3.get_state_input_output_pair(state, input_dict)
+    print("verdict 3 ", pair3.output_dict["probability"])
 
 
     # Run tests in batches

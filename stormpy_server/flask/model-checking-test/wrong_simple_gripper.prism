@@ -3,16 +3,14 @@ mdp
 module wrong_simple_gripper // only two actions, but in flipped order ["Close Gripper", "Open Gripper"]
 
 	// state
-	s : [4..9] init 8;
+	s : [0..3] init 0;
 
-	[acc]    s=8 -> 0.1 : (s'=8) + 0.9 : (s'=4);
-        [brake]  s=8 -> 0.8 : (s'=8) + 0.2 : (s'=4);
-	[acc]    s=4 -> 0.2 : (s'=4) + 0.8 : (s'=9);
-        [brake]  s=4 -> 0.9 : (s'=4) + 0.1 : (s'=9);
-	[brake]  s=9 -> 1 :   (s'=9);
+	[close_gripper]	s=0 -> 1: (s'=1);
+    [open_gripper]	s=1 -> 1: (s'=2);
 
 endmodule
 
-label "a8" = s=8;
-label "a4" = s=4;
-label "a9" = s=9;
+label "start" = s=0;
+label "close_gripper_complete" = s=1;
+label "open_gripper_complete" = s=2;
+label "end" = s=3;
