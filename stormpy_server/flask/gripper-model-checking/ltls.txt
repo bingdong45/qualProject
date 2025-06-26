@@ -1,3 +1,4 @@
-P>=1 [ (!"issued_close") U "issued_open" ]
+P>=1 [ G ( ! "close_before_open" ) ]
 P>=1 [ G ( (!"issued_open")  |  F "issued_close" ) ]
 P>=1 [ G ( !("issued_open" & X "repeat_open") ) ]
+P>=1 [ ( !"issued_open" ) U "issued_look" ]

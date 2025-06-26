@@ -1,14 +1,19 @@
 mdp
 
+global hasOpened: bool;
 global closed: bool;
 global unknownOpened: bool;
 global lastOpen : bool;
-
+global lastClose: bool;
+global issued_look: bool;
 
 init
+    hasOpened=false &
     closed=true  &
     unknownOpened=false &
     lastOpen=false &
+    lastClose=false &
+    issued_look=false &
     pc=0 &
     s=0
 endinit

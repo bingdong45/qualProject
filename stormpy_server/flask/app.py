@@ -37,6 +37,7 @@ ID2NAME = {
     "rotateType": "Rotate Stretch",
     "slowerStretchType": "Move Slower",
     "fasterStretchType": "Move Faster",
+    "lookForType": "Look For Object",
 
 }
 
@@ -107,12 +108,15 @@ def transition(idx: int, action: str) -> str:
     guard, updates = f"pc={idx}", [f"(pc'={idx+1})"]
     if action == "open_gripper":
         guard += " & s=0 & closed & !unknownOpened"
-        updates += ["(s'=1)", "(unknownOpened'=true)", "(closed'=false)", "(lastOpen'=true)" ]
+        updates += ["(s'=1)", "(unknownOpened'=true)", "(closed'=false)", "(lastOpen'=true)", "(hasOpened' = true)", "(lastClose' = false)" ]
     elif action == "close_gripper":
         guard += " & s=1"
-        updates += ["(s'=0)", "(unknownOpened'=false)", "(closed'=true)", "(lastOpen'=false)" ]
+        updates += ["(s'=0)", "(unknownOpened'=false)", "(closed'=true)", "(lastOpen'=false)", "(lastClose' = true)"]
+    elif action == "look_for_object":
+        guard += " & !issued_look"
+        updates += ["(issued_look'=true)", "(lastClose' = false)"]
     else:
-        updates.append("(lastOpen'=false)")
+        updates.extend(["(lastOpen'=false)", "(lastClose' = false)"])
     # all other actions (“save”, etc.) just bump pc
     return f"\t[{action}_{idx}] {guard} -> {' & '.join(updates)};"
 

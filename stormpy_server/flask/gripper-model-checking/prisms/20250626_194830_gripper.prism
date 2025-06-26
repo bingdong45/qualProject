@@ -1,0 +1,30 @@
+mdp
+
+global hasOpened: bool;
+global closed: bool;
+global unknownOpened: bool;
+global lastOpen : bool;
+global issued_look: bool;
+
+init
+    hasOpened=false &
+    closed=true  &
+    unknownOpened=false &
+    lastOpen=false &
+    issued_look=false &
+    pc=0 &
+    s=0
+endinit
+
+module action_sequence
+	pc : [0..2];
+	s : [0..1];
+	[look_for_object_0] pc=0 & !issued_look -> (pc'=1) & (issued_look'=true) & (lastClose' = false);
+	[open_gripper_1] pc=1 & s=0 & closed & !unknownOpened -> (pc'=2) & (s'=1) & (unknownOpened'=true) & (closed'=false) & (lastOpen'=true) & (hasOpened' = true) & (lastClose' = false);
+endmodule
+label "repeat_open" = lastOpen & (pc > 0) & (s = 1);
+label "issued_open"  = (s = 1 & closed = false);
+label "issued_close"  = lastClose;    
+label "issued_close" = (pc > 0 & s = 0 & closed = true);
+label "close_before_open" = (pc > 0 & s = 0 & closed = true) & !hasOpened;
+label "issued_look" = issued_look;
