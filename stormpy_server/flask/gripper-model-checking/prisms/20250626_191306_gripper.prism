@@ -1,0 +1,33 @@
+mdp
+
+global closed: bool;
+global unknownOpened: bool;
+global lastOpen : bool;
+
+
+init
+    closed=true  &
+    unknownOpened=false &
+    lastOpen=false &
+    pc=0 &
+    s=0
+endinit
+
+module action_sequence
+	pc : [0..5];
+	s : [0..1];
+	[open_gripper_0] pc=0 & s=0 & closed & !unknownOpened -> (pc'=1) & (s'=1) & (unknownOpened'=true) & (closed'=false) & (lastOpen'=true);
+	[close_gripper_1] pc=1 & s=1 -> (pc'=2) & (s'=0) & (unknownOpened'=false) & (closed'=true) & (lastOpen'=false);
+	[stretch_say_2] pc=2 -> (pc'=3) & (lastOpen'=false);
+	[open_gripper_3] pc=3 & s=0 & closed & !unknownOpened -> (pc'=4) & (s'=1) & (unknownOpened'=true) & (closed'=false) & (lastOpen'=true);
+	[close_gripper_4] pc=4 & s=1 -> (pc'=5) & (s'=0) & (unknownOpened'=false) & (closed'=true) & (lastOpen'=false);
+endmodule
+
+label "repeat_open" = lastOpen & (pc > 0) & (s = 1);
+label "issued_open"  = (s = 1 & closed = false);
+label "issued_close" = (pc > 0 & s = 0 & closed = true);
+
+// should work alongside with the following set of LTL statements:
+// formula1 = 'P>=1 [ (!"issued_close") U "issued_open" ]'
+// formula2 = 'P>=1 [ G ( (!"issued_close")  |  F "issued_open" ) ]'
+// formula3 = 'P>=1 [ G ( !("issued_open" & X "repeat_open") ) ]'

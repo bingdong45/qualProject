@@ -6,8 +6,8 @@ global unknownOpened: bool;
 init
     closed=true  &
     unknownOpened=false &
-	pc=0 &
-	s=0
+    pc=0 &
+    s=0
 endinit
 
 module action_sequence
@@ -17,14 +17,11 @@ module action_sequence
 	[close_gripper_1] pc=1 & s=1 -> (pc'=2) & (s'=0) & (unknownOpened'=false) & (closed'=true);
 endmodule
 
-label "open_from_closed" = (s = 1 & closed = false); // removed from final version
 label "repeat_open"      = (pc > 0 & s = 1 & unknownOpened);
-label "gripper_closed"   = (s = 0 & closed = true); // removed from final version
-label "invalid_close_first" = (pc = 0 & closed = true & s = 0 & !unknownOpened); // removed from final version
 label "issued_open"  = (s = 1 & closed = false);
 label "issued_close" = (pc > 0 & s = 0 & closed = true);
 
-// LTL formulas that are checked against the set of gripper-related prism files
-//P>=1 [ G ( "invalid_close_first" -> false ) ]
-//P>=1 [ G ( "open_from_closed" -> F "gripper_closed" ) ]
-//P>=1 [ G ( !("open_from_closed" & X "repeat_open") ) ]
+// should work alongside with the following set of LTL statements:
+// formula1 = 'P>=1 [ (!"issued_close") U "issued_open" ]'
+// formula2 = 'P>=1 [ G ( (!"issued_close")  |  F "issued_open" ) ]'
+// formula3 = 'P>=1 [ G ( !("issued_open" & X "repeat_open") ) ]'

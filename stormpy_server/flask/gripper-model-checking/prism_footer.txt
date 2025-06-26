@@ -1,5 +1,5 @@
 
-label "repeat_open"      = (pc > 0 & s = 1 & unknownOpened);
+label "repeat_open" = lastOpen & (pc > 0) & (s = 1);
 label "issued_open"  = (s = 1 & closed = false);
 label "issued_close" = (pc > 0 & s = 0 & closed = true);
 

@@ -2,10 +2,13 @@ mdp
 
 global closed: bool;
 global unknownOpened: bool;
+global lastOpen : bool;
+
 
 init
     closed=true  &
     unknownOpened=false &
+    lastOpen=false &
     pc=0 &
     s=0
 endinit

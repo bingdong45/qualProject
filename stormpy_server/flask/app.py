@@ -107,10 +107,12 @@ def transition(idx: int, action: str) -> str:
     guard, updates = f"pc={idx}", [f"(pc'={idx+1})"]
     if action == "open_gripper":
         guard += " & s=0 & closed & !unknownOpened"
-        updates += ["(s'=1)", "(unknownOpened'=true)", "(closed'=false)"]
+        updates += ["(s'=1)", "(unknownOpened'=true)", "(closed'=false)", "(lastOpen'=true)" ]
     elif action == "close_gripper":
         guard += " & s=1"
-        updates += ["(s'=0)", "(unknownOpened'=false)", "(closed'=true)"]
+        updates += ["(s'=0)", "(unknownOpened'=false)", "(closed'=true)", "(lastOpen'=false)" ]
+    else:
+        updates.append("(lastOpen'=false)")
     # all other actions (“save”, etc.) just bump pc
     return f"\t[{action}_{idx}] {guard} -> {' & '.join(updates)};"
 
@@ -128,8 +130,8 @@ def write_prism(actions_list, out_folder):
 
     lines = [
         "module action_sequence",
-        f"\tpc : [0..{n}] init 0;",
-        "\ts : [0..1] init 0;",      # 0 = closed, 1 = open-issued
+        f"\tpc : [0..{n}];",
+        "\ts : [0..1];",      # 0 = closed, 1 = open-issued
     ]
     for i, act in enumerate(actions_list):
         lines.append(transition(i, act))
@@ -142,6 +144,13 @@ def write_prism(actions_list, out_folder):
 
     return str(outfile)
 
+def refresh_from_children(childrenNameList):
+    global actions_list
+    actions_list = [
+        n.lower().replace(' ', '_').replace('(', '').replace(')', '')
+        for n in childrenNameList
+    ]
+    return actions_list
 
 @app.route("/receive_data", methods=["POST"])
 def receive_data():
@@ -154,7 +163,7 @@ def receive_data():
         programTypeData = [value for (key,value) in last_program_data.items() if key.startswith("program")]
         #print("programTypeData, ", programTypeData)
         childrenIdList = programTypeData[0]["properties"]["children"]
-        #print("childrenIDList, ", childrenIdList)
+        print("childrenIDList, ", childrenIdList)
 
     return jsonify({"status": "stored"})
 
@@ -210,11 +219,15 @@ def receive_source_dest():
     print("Transition system: ", states, transitions)
     print("Labels: ",labels)
 
-    
-    # ^ I think you can delete the above
+
+
+
+    actions_list = refresh_from_children(childrenNameList)
+    print("actions_list, ", actions_list) #this has to update even after deletion!
+
     # This version does not work with parameters, and because the parameters need not be used (for now)
-    action_name = sourceName.lower().replace(' ', '_').replace('(', '').replace(')', '')
-    actions_list.append(action_name)
+    # action_name = sourceName.lower().replace(' ', '_').replace('(', '').replace(')', '')
+    # actions_list.append(action_name)
 
     out_folder = Path.cwd() / "gripper-model-checking" / "prisms"
     out_file = write_prism(actions_list, out_folder) # this is the prism filename with full path
