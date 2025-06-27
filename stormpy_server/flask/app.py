@@ -4,7 +4,7 @@ import json
 import re
 import os, itertools
 from pathlib import Path
-import ast, sys
+from pprint import pprint
 from datetime import datetime
 
 
@@ -19,18 +19,18 @@ last_program_data = None
 last_fallback_actions = None
 
 childrenIdList = None
+pending_idx = None
 
 states = set(); transitions = set(); labels = list()
-actions_list = list()
-
+actions_list = list(); childrenNameList = list()
 
 HEADER_PATH = "prism_header.txt"
 FOOTER_PATH = "prism_footer.txt"
 
 #ID to real name mapping (only for actions because parameters will be called verbatim using sourceName)
 ID2NAME = {
-    "locationType": "From",
-    "toLocationType": "To",
+    "locationType": "Go From",
+    "toLocationType": "Go To",
     "stopStretchType": "Stop Stretch Action",
     "saveLogStretchType": "Save Stretch Log",
     "closeGripperType": "Close Gripper",
@@ -158,36 +158,77 @@ def refresh_from_children(childrenNameList):
     ]
     return actions_list
 
-def build_and_check_model(childrenIdList):
-    global actions_list
+def id_to_name_map(sourceInfo: dict) -> dict[str, str]:
+    if not sourceInfo:
+        return {}
 
-    childrenNameList = []
-    for childId in childrenIdList:
-        prefix = next((key for key in ID2NAME if childId.startswith(key)), None)
-        childrenNameList.append(ID2NAME.get(prefix, f"UNKNOWN:{childId}"))
+    m = {}
+    try:
+        d         = sourceInfo["data"]                     
+        name      = d.get("name")                          # "Elderly room"
+        ids       = {d.get("id"), d.get("ref")}                    
+
+        for cid in filter(None, ids):
+            if name:
+                m[cid] = name
+    except (TypeError, KeyError):
+        pass                  
+    return m
+
+def generate_param_map(sourceInfo, destInfo):
+    s2d_map = {}
+    src_id = sourceInfo["data"]["id"]
+    if "place" in src_id:                       
+        src_name = sourceInfo["data"]["name"]
+        dst_id   = destInfo["parentId"]
+        s2d_map[dst_id] = src_name
+    return s2d_map
+
+def build_and_check_model(sourceInfo, destInfo):
+    global actions_list
+    global childrenNameList
+    global pending_idx
+
+    # first determine what to add to childrenNameList
+    dst_id = destInfo["parentId"]
+    src_id = sourceInfo["data"]["id"]
+    src_name = sourceInfo["data"]["name"]
+    #print("what is dst_id and src_id, ", dst_id, src_id)
+
+    if dst_id.startswith("program") and (src_id =="locationType" or src_id == "toLocationType"):
+        childrenNameList.append(src_name) 
+        #print("now childrenNameList? ", childrenNameList)
+        pending_idx = len(childrenNameList) - 1
+        #print("pending_idx, ", pending_idx)
+    elif (dst_id.startswith("location") or dst_id.startswith("toLocation")) and "place" in src_id:
+        # if the mother(?) to the place parameter is from/to
+        #print("why doesn't it hit here, ", src_name)
+        childrenNameList[pending_idx] += f" ({src_name})"
+    #print("how does childrenNameList change, ", childrenNameList)
 
     build_mdp(childrenNameList) # this will update states/transitions/labels for debugging purposes!
 
     actions_list = refresh_from_children(childrenNameList)
+    print("now how does actions_list look like, ", actions_list)
 
     # Rebuild transitions and write PRISM
-    out_folder = Path.cwd() / "gripper-model-checking" / "prisms"
-    out_file   = write_prism(actions_list, out_folder)
+    # out_folder = Path.cwd() / "gripper-model-checking" / "prisms"
+    # out_file   = write_prism(actions_list, out_folder)
 
-    print("Transition system:", states, transitions)
-    print("Labels:", labels)
-    print("actions_list:", actions_list)
+    # print("Transition system:", states, transitions)
+    # print("Labels:", labels)
+    # print("actions_list:", actions_list)
 
-    if len(actions_list) > 1:
-        ltl_file = Path.cwd() / "gripper-model-checking" / "ltls.txt"
-        with open(ltl_file, "r") as f:
-            for line in f:
-                formula = line.strip()
-                prism_program = stormpy.parse_prism_program(out_file)
-                prism_model = stormpy.build_model(prism_program)
-                properties = stormpy.parse_properties(formula, prism_program)
-                result = stormpy.model_checking(prism_model, properties[0]).at(0)
-                print("LTL result:", formula, "→", result)
+    # if len(actions_list) > 1:
+    #     ltl_file = Path.cwd() / "gripper-model-checking" / "ltls.txt"
+    #     with open(ltl_file, "r") as f:
+    #         for line in f:
+    #             formula = line.strip()
+    #             prism_program = stormpy.parse_prism_program(out_file)
+    #             prism_model = stormpy.build_model(prism_program)
+    #             properties = stormpy.parse_properties(formula, prism_program)
+    #             result = stormpy.model_checking(prism_model, properties[0]).at(0)
+    #             print("LTL result:", formula, "→", result)
 
 
 @app.route("/receive_data", methods=["POST"])
@@ -197,6 +238,14 @@ def receive_data():
 
     data = request.get_json()
     last_program_data = data.get("programData")
+    sourceInfo  = data.get("sourceInfo")
+    destInfo    = data.get("destInfo")
+    # print("sourceInfo and destInfo also fetched!")
+    # print("\n–– sourceInfo ––")
+    # pprint(sourceInfo)                
+
+    # print("\n–– destInfo ––")
+    # pprint(destInfo)
 
     if last_program_data:
         programTypeData = [value for (key,value) in last_program_data.items() if key.startswith("program")]
@@ -204,7 +253,7 @@ def receive_data():
         childrenIdList = programTypeData[0]["properties"]["children"]
         print("childrenIDList, ", childrenIdList)
 
-    build_and_check_model(childrenIdList)
+    build_and_check_model(sourceInfo, destInfo)
     return jsonify({"status": "stored"})
 
 @app.route("/receive_fallback_actions", methods=["POST"])

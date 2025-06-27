@@ -6,6 +6,8 @@ global unknownOpened: bool;
 global lastOpen : bool;
 global lastClose: bool;
 global issued_look: bool;
+global battery20Warning: bool;
+global battery5Warning: bool;
 
 init
     hasOpened=false &
@@ -15,5 +17,7 @@ init
     lastClose=false &
     issued_look=false &
     pc=0 &
-    s=0
+    s=0 &
+    battery20Warning=false &
+    battery5Warning=false 
 endinit
