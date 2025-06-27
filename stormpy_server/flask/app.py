@@ -158,31 +158,6 @@ def refresh_from_children(childrenNameList):
     ]
     return actions_list
 
-def id_to_name_map(sourceInfo: dict) -> dict[str, str]:
-    if not sourceInfo:
-        return {}
-
-    m = {}
-    try:
-        d         = sourceInfo["data"]                     
-        name      = d.get("name")                          # "Elderly room"
-        ids       = {d.get("id"), d.get("ref")}                    
-
-        for cid in filter(None, ids):
-            if name:
-                m[cid] = name
-    except (TypeError, KeyError):
-        pass                  
-    return m
-
-def generate_param_map(sourceInfo, destInfo):
-    s2d_map = {}
-    src_id = sourceInfo["data"]["id"]
-    if "place" in src_id:                       
-        src_name = sourceInfo["data"]["name"]
-        dst_id   = destInfo["parentId"]
-        s2d_map[dst_id] = src_name
-    return s2d_map
 
 def build_and_check_model(sourceInfo, destInfo):
     global actions_list
@@ -196,7 +171,11 @@ def build_and_check_model(sourceInfo, destInfo):
     #print("what is dst_id and src_id, ", dst_id, src_id)
 
     if dst_id.startswith("program") and (src_id =="locationType" or src_id == "toLocationType"):
-        childrenNameList.append(src_name) 
+        if src_id == "locationType":
+            insert_name = "Go From"
+        elif src_id == "toLocationType":
+            insert_name = "Go To"
+        childrenNameList.append(insert_name) 
         #print("now childrenNameList? ", childrenNameList)
         pending_idx = len(childrenNameList) - 1
         #print("pending_idx, ", pending_idx)
@@ -205,6 +184,8 @@ def build_and_check_model(sourceInfo, destInfo):
         #print("why doesn't it hit here, ", src_name)
         childrenNameList[pending_idx] += f" ({src_name})"
     #print("how does childrenNameList change, ", childrenNameList)
+    else:
+        childrenNameList.append(src_name)
 
     build_mdp(childrenNameList) # this will update states/transitions/labels for debugging purposes!
 
