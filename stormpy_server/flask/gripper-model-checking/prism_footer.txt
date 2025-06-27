@@ -3,3 +3,6 @@ label "issued_open"  = (s = 1 & closed = false);
 label "issued_close"  = lastClose;    
 label "close_before_open" = lastClose & !hasOpened;
 label "issued_look" = issued_look;
+label "battery20Warning" = battery20Warning;
+label "battery5Warning" = battery5Warning;
+label "did_go_to_charger" = pc=2;

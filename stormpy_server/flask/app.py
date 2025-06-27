@@ -120,7 +120,7 @@ def transition(idx: int, action: str) -> str:
     else:
         updates.extend(["(lastOpen'=false)", "(lastClose' = false)"])
     # all other actions (“save”, etc.) just bump pc
-    return f"\t[{action}_{idx}] {guard} -> {' & '.join(updates)};"
+    return f"\t[{action}] {guard} -> {' & '.join(updates)};"
 
 def write_prism(actions_list, out_folder):
     global HEADER_PATH
@@ -190,26 +190,26 @@ def build_and_check_model(sourceInfo, destInfo):
     build_mdp(childrenNameList) # this will update states/transitions/labels for debugging purposes!
 
     actions_list = refresh_from_children(childrenNameList)
-    print("now how does actions_list look like, ", actions_list)
+    #print("now how does actions_list look like, ", actions_list)
 
-    # Rebuild transitions and write PRISM
-    # out_folder = Path.cwd() / "gripper-model-checking" / "prisms"
-    # out_file   = write_prism(actions_list, out_folder)
+    #Rebuild transitions and write PRISM
+    out_folder = Path.cwd() / "gripper-model-checking" / "prisms"
+    out_file   = write_prism(actions_list, out_folder)
 
-    # print("Transition system:", states, transitions)
-    # print("Labels:", labels)
-    # print("actions_list:", actions_list)
+    print("Transition system:", states, transitions)
+    print("Labels:", labels)
+    print("actions_list:", actions_list)
 
-    # if len(actions_list) > 1:
-    #     ltl_file = Path.cwd() / "gripper-model-checking" / "ltls.txt"
-    #     with open(ltl_file, "r") as f:
-    #         for line in f:
-    #             formula = line.strip()
-    #             prism_program = stormpy.parse_prism_program(out_file)
-    #             prism_model = stormpy.build_model(prism_program)
-    #             properties = stormpy.parse_properties(formula, prism_program)
-    #             result = stormpy.model_checking(prism_model, properties[0]).at(0)
-    #             print("LTL result:", formula, "→", result)
+    if len(actions_list) > 1:
+        ltl_file = Path.cwd() / "gripper-model-checking" / "ltls.txt"
+        with open(ltl_file, "r") as f:
+            for line in f:
+                formula = line.strip()
+                prism_program = stormpy.parse_prism_program(out_file)
+                prism_model = stormpy.build_model(prism_program)
+                properties = stormpy.parse_properties(formula, prism_program)
+                result = stormpy.model_checking(prism_model, properties[0]).at(0)
+                print("LTL result:", formula, "→", result)
 
 
 @app.route("/receive_data", methods=["POST"])
