@@ -22,7 +22,10 @@ childrenIdList = None
 pending_idx = None
 
 states = set(); transitions = set(); labels = list()
-actions_list = list(); childrenNameList = list()
+
+childrenNameList = []           
+actions_list      = []          
+connector_params  = {}   
 
 HEADER_PATH = "prism_header.txt"
 FOOTER_PATH = "prism_footer.txt"
@@ -158,43 +161,55 @@ def refresh_from_children(childrenNameList):
     ]
     return actions_list
 
+def build_and_check_model(childrenIdList, sourceInfo=None, destInfo=None):
+    """
+    • childrenIdList  – always required (the program order right now)
+    • sourceInfo/destInfo – only sent when the user drops a *place*;
+      they tell us which connector gets which room name.
+    The function:
+       1.  Updates connector_params if a new place was just picked.
+       2.  Rebuilds childrenNameList from scratch, re-applying all saved
+           parameters so earlier connectors keep their names.
+       3.  Calls build_mdp / write_prism exactly once.
+    """
+    global childrenNameList, actions_list, connector_params
 
-def build_and_check_model(sourceInfo, destInfo):
-    global actions_list
-    global childrenNameList
-    global pending_idx
+    # ───────────────── 1.  Update the parameter dictionary ─────────────
+    #    Only when the payload describes a place under a connector
+    try:
+        src_id   = sourceInfo["data"]["id"]          # e.g.  new-placeType-…
+        src_name = sourceInfo["data"]["name"]        # e.g.  "Kitchen"
+        dst_id   = destInfo["parentId"]              # toLocationType-…  or  locationType-…
+        if "place" in src_id:                        # your rule
+            connector_params[dst_id] = src_name      # persist forever
+    except Exception:
+        pass                                         # call may omit these
 
-    # first determine what to add to childrenNameList
-    dst_id = destInfo["parentId"]
-    src_id = sourceInfo["data"]["id"]
-    src_name = sourceInfo["data"]["name"]
-    #print("what is dst_id and src_id, ", dst_id, src_id)
+    # ───────────────── 2.  Rebuild childrenNameList fresh ──────────────
+    new_children = []
+    for childId in childrenIdList:
+        prefix = next((k for k in ID2NAME if childId.startswith(k)), None)
 
-    if dst_id.startswith("program") and (src_id =="locationType" or src_id == "toLocationType"):
-        if src_id == "locationType":
-            insert_name = "Go From"
-        elif src_id == "toLocationType":
-            insert_name = "Go To"
-        childrenNameList.append(insert_name) 
-        #print("now childrenNameList? ", childrenNameList)
-        pending_idx = len(childrenNameList) - 1
-        #print("pending_idx, ", pending_idx)
-    elif (dst_id.startswith("location") or dst_id.startswith("toLocation")) and "place" in src_id:
-        # if the mother(?) to the place parameter is from/to
-        #print("why doesn't it hit here, ", src_name)
-        childrenNameList[pending_idx] += f" ({src_name})"
-    #print("how does childrenNameList change, ", childrenNameList)
-    else:
-        childrenNameList.append(src_name)
+        if prefix in ("locationType", "toLocationType"):
+            base = ID2NAME[prefix]                   # "Go From" / "Go To"
+            place = connector_params.get(childId)    # may be None
+            if place:
+                base += f" ({place})"
+            new_children.append(base)
+        else:
+            new_children.append(ID2NAME.get(prefix, f"UNKNOWN:{childId}"))
 
-    build_mdp(childrenNameList) # this will update states/transitions/labels for debugging purposes!
-
+    childrenNameList = new_children                  # replace, don’t append
     actions_list = refresh_from_children(childrenNameList)
-    #print("now how does actions_list look like, ", actions_list)
 
-    #Rebuild transitions and write PRISM
+    # ───────────────── 3.  Build PRISM artefacts once ──────────────────
+    build_mdp(childrenNameList)
+
     out_folder = Path.cwd() / "gripper-model-checking" / "prisms"
     out_file   = write_prism(actions_list, out_folder)
+
+    print("childrenNameList:", childrenNameList)
+    print("actions_list   :", actions_list)
 
     print("Transition system:", states, transitions)
     print("Labels:", labels)
@@ -234,7 +249,7 @@ def receive_data():
         childrenIdList = programTypeData[0]["properties"]["children"]
         print("childrenIDList, ", childrenIdList)
 
-    build_and_check_model(sourceInfo, destInfo)
+    build_and_check_model(childrenIdList, sourceInfo, destInfo)
     return jsonify({"status": "stored"})
 
 @app.route("/receive_fallback_actions", methods=["POST"])

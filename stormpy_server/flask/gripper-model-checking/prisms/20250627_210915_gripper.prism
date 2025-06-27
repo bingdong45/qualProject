@@ -1,0 +1,40 @@
+mdp
+
+global hasOpened: bool;
+global closed: bool;
+global unknownOpened: bool;
+global lastOpen : bool;
+global lastClose: bool;
+global issued_look: bool;
+global battery20Warning: bool;
+global battery5Warning: bool;
+
+init
+    hasOpened=false &
+    closed=true  &
+    unknownOpened=false &
+    lastOpen=false &
+    lastClose=false &
+    issued_look=false &
+    pc=0 &
+    s=0 &
+    battery20Warning=false &
+    battery5Warning=false 
+endinit
+
+module action_sequence
+	pc : [0..4];
+	s : [0..1];
+	[open_gripper] pc=0 -> (pc'=1) & (s'=1) & (unknownOpened'=true) & (closed'=false) & (lastOpen'=true) & (hasOpened' = true) & (lastClose' = false);
+	[look_for_object] pc=1 & !issued_look -> (pc'=2) & (issued_look'=true) & (lastOpen'=false) & (lastClose' = false);
+	[save_stretch_log] pc=2 -> (pc'=3) & (lastOpen'=false) & (lastClose' = false);
+	[close_gripper] pc=3 -> (pc'=4) & (s'=0) & (unknownOpened'=false) & (closed'=true) & (lastOpen'=false) & (lastClose' = true);
+endmodule
+label "repeat_open" = lastOpen & (pc > 0) & (s = 1);
+label "issued_open"  = (s = 1 & closed = false);
+label "issued_close"  = lastClose;    
+label "close_before_open" = lastClose & !hasOpened;
+label "issued_look" = issued_look;
+label "battery20Warning" = battery20Warning;
+label "battery5Warning" = battery5Warning;
+label "did_go_to_charger" = pc=2;
