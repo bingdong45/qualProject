@@ -1,5 +1,5 @@
 from flask import Flask, request, jsonify, Response
-from flask_cors import CORS
+from flask_cors import CORS, cross_origin
 import json
 import re
 import os, itertools
@@ -13,7 +13,12 @@ from collections import defaultdict
 import stormpy
 
 app = Flask(__name__)
-CORS(app)
+#CORS(app)
+CORS(
+    app,
+    resources={r"/receive_*": {"origins": "http://localhost:5173"}},
+    supports_credentials=True,           # if you ever send cookies/Authorization
+)
 
 last_program_data = None
 
@@ -27,7 +32,8 @@ states = set(); transitions = set(); labels = list()
 childrenNameList = []           
 actions_list      = []          
 connector_params  = {}   
-cluster2children = {}
+
+cluster2children = defaultdict(list); program2cluster = defaultdict(list)
 
 full_template_file_path = os.path.join(os.getcwd(), "programIdTemplates.txt")
 with open(full_template_file_path, "r") as file:
@@ -206,32 +212,74 @@ def write_prism(actions_list, out_folder):
 
 ##########
 # Main function
-def build_and_check_model(sourceInfo, destInfo):
-    global childrenNameList, actions_list, connector_params
+def build_and_check_model(true_src_id, src_name, dst_id, dst_idx_to_mother):
+    global cluster2children, program2cluster
+    #global childrenNameList, actions_list, connector_params
 
     # Keep track of parameters being added to their "mother" actions
     #print("where can I get the full id though? ", sourceInfo)
     
-    src_id   = sourceInfo["data"]["id"]          # e.g.  new-placeType-…fdfadaf AND moveGripperType
-    print("and so source id is not source id, ", src_id)
-    src_name = sourceInfo["data"]["name"]        # e.g.  "Kitchen"
-    dst_id = destInfo["parentId"]              # toLocationType-…  or  locationType-…
-    dst_idx_to_mother = destInfo["idx"]
+    # src_id   = sourceInfo["data"]["id"]          # e.g.  new-placeType-…fdfadaf AND moveGripperType
+    # #print("and so source id is not source id, ", src_id)
+    # src_name = sourceInfo["data"]["name"]        # e.g.  "Kitchen"
+    # dst_id = destInfo["parentId"]              # toLocationType-…  or  locationType-…
+    
     # if "place" in src_id:                        
     #     connector_params[dst_id] = src_name      
 
-    if "place" not in src_id:
-        if dst_id not in cluster2children:
-            cluster2children[dst_id] = []
-        else:
-            cluster2children[dst_id].insert(dst_idx_to_mother, src_id)
-            # so now the problem is whenever a src_id of type placeType
-        
-        actions_list = build_mdp(cluster2children[dst_id])
-        write_prism(actions_list, out_folder)
+
+    # Non-parameterized actions
+
+    # Action into Skill
+    if "skill" in dst_id:
+        lst = cluster2children[dst_id]  
+        if true_src_id not in lst:
+            lst.insert(dst_idx_to_mother, true_src_id)
+        # cluster2children[dst_id].insert(dst_idx_to_mother, true_src_id)
+
+        # if dst_id not in cluster2children:
+        #     cluster2children[dst_id] = []
+        #     cluster2children[dst_id].append(true_src_id)
+        # else:
+        #     cluster2children[dst_id].insert(dst_idx_to_mother, true_src_id)
+    # Skill into Program (later todo: one more branch that handles param into action)
     else:
-        skill_id, action_id = dst_id
-        actions = cluster2children[skill_id]
+        #dst_id is program
+        #src_id is skill
+        lst = program2cluster[dst_id] 
+        if true_src_id not in lst:
+            lst.insert(dst_idx_to_mother, true_src_id)
+
+        #program2cluster[dst_id].insert(dst_idx_to_mother, true_src_id)
+
+
+        # cluster2children[true_src_id] = []
+
+        # now will have to handle skill repositioning inside program - no, i don't think so..
+
+    print("this is the non-parm version of program2cluster, ", program2cluster)
+    print("this is the non-param version of cluster2children, ", cluster2children)
+
+
+
+
+
+
+
+
+
+    # if "place" not in src_id:
+    #     if dst_id not in cluster2children:
+    #         cluster2children[dst_id] = []
+    #     else:
+    #         cluster2children[dst_id].insert(dst_idx_to_mother, src_id)
+    #         # so now the problem is whenever a src_id of type placeType
+        
+    #     actions_list = build_mdp(cluster2children[dst_id])
+    #     write_prism(actions_list, out_folder)
+    # else:
+    #     skill_id, action_id = dst_id
+    #     actions = cluster2children[skill_id]
 
         
     
@@ -239,42 +287,42 @@ def build_and_check_model(sourceInfo, destInfo):
 
 
     ######### FORGET ABOUT IT
-    cluster2children = segment_by_action_cluster(src_id, dst_id) # this is global, across all actions
-    print("what is cluster2children here, ", cluster2children) # this will look BEAUT
+    # cluster2children = segment_by_action_cluster(src_id, dst_id) # this is global, across all actions
+    # print("what is cluster2children here, ", cluster2children) # this will look BEAUT
 
-    #childrenNameList = []
-    connector_index = {}
+    # #childrenNameList = []
+    # connector_index = {}
 
-    # for skill_id, seg_ids in cluster2children.items():
-    seg_ids = cluster2children.get(dst_id, [])
-    for cid in seg_ids:
-        # cid is stupiditly the TYPE and NOT THE UNIQUE ID
+    # # for skill_id, seg_ids in cluster2children.items():
+    # seg_ids = cluster2children.get(dst_id, [])
+    # for cid in seg_ids:
+    #     # cid is stupiditly the TYPE and NOT THE UNIQUE ID
 
-        # i am reading the updated version (diff of 1) "cluster2children"
-        # i am unpacking the whole thing (even if it's in the same skillType)
-
-
+    #     # i am reading the updated version (diff of 1) "cluster2children"
+    #     # i am unpacking the whole thing (even if it's in the same skillType)
 
 
 
-        prefix = next((k for k in ID2NAME if cid.startswith(k)), None)
 
-        if prefix in ("locationType", "toLocationType"):
-            label = ID2NAME[prefix]
-            connector_index[cid] = len(childrenNameList)
-            childrenNameList.append(label)
 
-        else:
-            childrenNameList.append(
-                ID2NAME.get(prefix, f"UNKNOWN:{cid}")
-            )
-    #print("what is childrenNameList here, ", childrenNameList)
+    #     prefix = next((k for k in ID2NAME if cid.startswith(k)), None)
 
-    if "place" in src_id:
-        childrenNameList[-1] += f" ({src_name})"
-    print("so now what is childrenNameList here, does it have parameters, ", childrenNameList)
-    actions_list = refresh_from_children(childrenNameList)
-    print("so is actions_list okay then, ", actions_list)
+    #     if prefix in ("locationType", "toLocationType"):
+    #         label = ID2NAME[prefix]
+    #         connector_index[cid] = len(childrenNameList)
+    #         childrenNameList.append(label)
+
+    #     else:
+    #         childrenNameList.append(
+    #             ID2NAME.get(prefix, f"UNKNOWN:{cid}")
+    #         )
+    # #print("what is childrenNameList here, ", childrenNameList)
+
+    # if "place" in src_id:
+    #     childrenNameList[-1] += f" ({src_name})"
+    # print("so now what is childrenNameList here, does it have parameters, ", childrenNameList)
+    # actions_list = refresh_from_children(childrenNameList)
+    # print("so is actions_list okay then, ", actions_list)
     # new_children = []
     # for childId in childrenIdList:
     #     prefix = next((k for k in ID2NAME if childId.startswith(k)), None)
@@ -318,7 +366,7 @@ def build_and_check_model(sourceInfo, destInfo):
     #             result = stormpy.model_checking(prism_model, properties[0]).at(0)
     #             print("LTL result:", formula, "→", result)
 
-
+@cross_origin()
 @app.route("/receive_data", methods=["POST"])
 def receive_data():
     global last_program_data
@@ -340,28 +388,40 @@ def receive_data():
         programTypeData = [value for (key,value) in last_program_data.items() if key.startswith("program")]
         #print("programTypeData, ", programTypeData)
         childrenIdList = programTypeData[0]["properties"]["children"]
+
+        program_id   = programTypeData[0]["id"]  
+        skill_ids    = programTypeData[0]["properties"]["children"]
+        lst = program2cluster[program_id]
+        for sid in skill_ids:
+            if sid not in lst:
+                lst.append(sid)
         #print("childrenIDList that initiates all the process, ", childrenIdList)
 
     src_id = sourceInfo["data"]["id"] 
-    print("how does src_id look like, ", src_id)
+    #print("how does src_id look like, ", src_id)
     if src_id[:3] == "new":
         true_src_id = src_id
         programDataIdList.add(true_src_id)
 
     else:
         currentProgramDataIdList = {id for id in last_program_data if src_id in id}
-        print("current ", currentProgramDataIdList)
+        #print("current ", currentProgramDataIdList)
         filteredProgramDataIdList = {x for x in programDataIdList if src_id in x}
-        print("filtered ", filteredProgramDataIdList)
+        #print("filtered ", filteredProgramDataIdList)
         # print("matching? ", src_id, programDataIdList)
         true_src_id_set = currentProgramDataIdList - filteredProgramDataIdList
 
         programDataIdList |= true_src_id_set
 
         true_src_id = true_src_id_set.pop()
-        print(true_src_id) # now send this over 
+        print(true_src_id) 
 
-    #build_and_check_model(programDataIdList, sourceInfo, destInfo)
+    src_name = sourceInfo["data"]["name"]        # e.g.  "Kitchen"
+    dst_id = destInfo["parentId"] 
+
+    dst_idx_to_mother = destInfo["idx"] # this is important because actions can switch places
+
+    build_and_check_model(true_src_id, src_name, dst_id, dst_idx_to_mother)
     return jsonify({"status": "stored"})
 
 @app.route("/receive_fallback_actions", methods=["POST"])
