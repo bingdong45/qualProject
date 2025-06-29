@@ -76,14 +76,24 @@ PARAM_ACCEPTING_TYPES = {
 ##########
 # MDP building-related functions
 def namify_parameterized_action(act_id):
-    parts = act_id.split("+")
-    base = parts[0]
-    suffixes = parts[1:]
+    parts = [p.strip() for p in act_id.split("+")]
+    base_id, suffixes = parts[0], parts[1:]
+    prefix = next((k for k in ID2NAME if base_id.startswith(k)), None)
+    base_name = ID2NAME.get(prefix, f"UNKNOWN:{base_id}")
 
-    prefix = next((k for k in ID2NAME if base.startswith(k)), None)
-    name = ID2NAME.get(prefix, f"UNKNOWN:{base}")
+    readable_parts = [base_name] + suffixes
 
-    return " + ".join([name] + suffixes)
+    if len(readable_parts) == 3:
+        last = readable_parts[-1].lower()
+        if last in {"elderly person", "facility employee"}:
+            readable_parts[-1] = "Person"
+    
+    sets_of_strings = [
+        p.lower().replace(" ", "_")           
+        for p in readable_parts
+    ]
+
+    return "_".join(sets_of_strings)
 
 
 def refresh_from_children(childrenNameList):
