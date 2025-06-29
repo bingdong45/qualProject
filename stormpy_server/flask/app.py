@@ -72,36 +72,6 @@ PARAM_ACCEPTING_TYPES = {
     "rotateType"
 }
 
-##########
-# Program to action-cluster division-related functions
-def segment_by_action_cluster(src_id, dst_id):
-    """
-    Returns a dictionary of (skill_id, segment) pairs, where
-       • skill_id  is the 'skillType…' id that opened the segment
-       • segment   is the list of action_ids
-                   inside that skill.
-    """
-    global cluster2children
-    cur_cluster = None # key to the dict
-
-    # first build the action cluster dictionary
-    if dst_id not in cluster2children:
-        cluster2children[dst_id] = []
-    else:
-        cluster2children[dst_id].append(src_id) #which is stupiditly types for some REASON
-
-    return cluster2children
-
-    #         if cur_chunk:
-    #             action_clusters_list.append((cur_cluster, cur_chunk))
-    #         else:
-    #             cur_cluster, cur_chunk = cid, []           # start new segment
-    #     # else:
-    #     #     cur_chunk.append(cid)
-    #     print("what does cur chunk look like, ", cur_chunk)
-    # if cur_chunk:
-    #     action_clusters_list.append((cur_cluster, cur_chunk))
-    # return action_clusters_list
 
 ##########
 # MDP building-related functions
@@ -224,19 +194,7 @@ def write_prism(actions_list, out_folder):
 ##########
 # Main function
 def build_and_check_model(true_src_id, src_name, dst_id, dst_idx_to_mother, childrenIdList):
-    global cluster2children, program2cluster
-    #global childrenNameList, actions_list, connector_params
-
-    # Keep track of parameters being added to their "mother" actions
-    #print("where can I get the full id though? ", sourceInfo)
-    
-    # src_id   = sourceInfo["data"]["id"]          # e.g.  new-placeType-…fdfadaf AND moveGripperType
-    # #print("and so source id is not source id, ", src_id)
-    # src_name = sourceInfo["data"]["name"]        # e.g.  "Kitchen"
-    # dst_id = destInfo["parentId"]              # toLocationType-…  or  locationType-…
-    
-    # if "place" in src_id:                        
-    #     connector_params[dst_id] = src_name      
+    global cluster2children, program2cluster  
 
     # Action into Skill
     if "skill" in dst_id:
@@ -244,23 +202,25 @@ def build_and_check_model(true_src_id, src_name, dst_id, dst_idx_to_mother, chil
         if true_src_id not in lst:
             lst.insert(dst_idx_to_mother, true_src_id)
 
+        skill_id = dst_id                                
+        actions_for_prism = cluster2children[skill_id]
+
+        #print("this is action into skill's branch - actions_for_prism, ", actions_for_prism) # this focuses on the very cluster that we are looking at
+
     # Skill into Program 
     elif "program" in dst_id:
         #dst_id is program
         #src_id is skill
         program2cluster[dst_id] = childrenIdList
-        # if true_src_id not in lst:
-        #     lst.insert(dst_idx_to_mother, true_src_id) 
-            # noticed that when skill is added to program, dst_idx_to_mother is undefined
 
-    # Param into Action (later todo: TEST with multiple params - should work but should check)
+    # Param into Action 
     elif any(dst_id.startswith(t) for t in PARAM_ACCEPTING_TYPES):
         #dst_id is action
         #src_id is param
 
-        param_id = true_src_id
         param_name = src_name
         target_id = dst_id
+        skill_id   = None
         
     
         #print("param_id, ", param_id)
@@ -285,88 +245,24 @@ def build_and_check_model(true_src_id, src_name, dst_id, dst_idx_to_mother, chil
 
             if f"+{param_name}" not in actions[idx]:
                 actions[idx] = f"{actions[idx]}+{param_name}"
+            skill_id = cluster_id
             break
+
+        if skill_id is not None:
+            actions_for_prism = cluster2children[skill_id]
+
+        #print("this is param into action's branch - actions_for_prism, ", actions_for_prism) # this focuses on the very cluster that we are looking at
+
 
     #print("this is program2cluster, ", program2cluster)
     print("this is the param version of cluster2children, ", cluster2children)
 
-
-
-
-
-
-
-
-
-    # if "place" not in src_id:
-    #     if dst_id not in cluster2children:
-    #         cluster2children[dst_id] = []
-    #     else:
-    #         cluster2children[dst_id].insert(dst_idx_to_mother, src_id)
-    #         # so now the problem is whenever a src_id of type placeType
-        
-    #     actions_list = build_mdp(cluster2children[dst_id])
-    #     write_prism(actions_list, out_folder)
-    # else:
-    #     skill_id, action_id = dst_id
-    #     actions = cluster2children[skill_id]
-
-        
     
 
 
 
-    ######### FORGET ABOUT IT
-    # cluster2children = segment_by_action_cluster(src_id, dst_id) # this is global, across all actions
-    # print("what is cluster2children here, ", cluster2children) # this will look BEAUT
-
-    # #childrenNameList = []
-    # connector_index = {}
-
-    # # for skill_id, seg_ids in cluster2children.items():
-    # seg_ids = cluster2children.get(dst_id, [])
-    # for cid in seg_ids:
-    #     # cid is stupiditly the TYPE and NOT THE UNIQUE ID
-
-    #     # i am reading the updated version (diff of 1) "cluster2children"
-    #     # i am unpacking the whole thing (even if it's in the same skillType)
 
 
-
-
-
-    #     prefix = next((k for k in ID2NAME if cid.startswith(k)), None)
-
-    #     if prefix in ("locationType", "toLocationType"):
-    #         label = ID2NAME[prefix]
-    #         connector_index[cid] = len(childrenNameList)
-    #         childrenNameList.append(label)
-
-    #     else:
-    #         childrenNameList.append(
-    #             ID2NAME.get(prefix, f"UNKNOWN:{cid}")
-    #         )
-    # #print("what is childrenNameList here, ", childrenNameList)
-
-    # if "place" in src_id:
-    #     childrenNameList[-1] += f" ({src_name})"
-    # print("so now what is childrenNameList here, does it have parameters, ", childrenNameList)
-    # actions_list = refresh_from_children(childrenNameList)
-    # print("so is actions_list okay then, ", actions_list)
-    # new_children = []
-    # for childId in childrenIdList:
-    #     prefix = next((k for k in ID2NAME if childId.startswith(k)), None)
-
-    #     if prefix in ("locationType", "toLocationType"):
-    #         base = ID2NAME[prefix]                   # "Go From" / "Go To"
-    #         place = connector_params.get(childId)    # may be None
-    #         if place:
-    #             base += f" ({place})"
-    #         new_children.append(base)
-    #     else:
-    #         new_children.append(ID2NAME.get(prefix, f"UNKNOWN:{childId}"))
-
-    # childrenNameList = new_children                  # replace, don’t append
         # actions_list = refresh_from_children(childrenNameList)
         # print("cluster2children ,", cluster2children)
         # print("childrenNameList, ", childrenNameList)
