@@ -227,38 +227,39 @@ def build_and_check_model(true_src_id, src_name, dst_id, dst_idx_to_mother):
     # if "place" in src_id:                        
     #     connector_params[dst_id] = src_name      
 
-
-    # Non-parameterized actions
-
     # Action into Skill
     if "skill" in dst_id:
         lst = cluster2children[dst_id]  
         if true_src_id not in lst:
             lst.insert(dst_idx_to_mother, true_src_id)
-        # cluster2children[dst_id].insert(dst_idx_to_mother, true_src_id)
 
-        # if dst_id not in cluster2children:
-        #     cluster2children[dst_id] = []
-        #     cluster2children[dst_id].append(true_src_id)
-        # else:
-        #     cluster2children[dst_id].insert(dst_idx_to_mother, true_src_id)
-    # Skill into Program (later todo: one more branch that handles param into action)
-    else:
+    # Skill into Program 
+    elif "program" in dst_id:
         #dst_id is program
         #src_id is skill
         lst = program2cluster[dst_id] 
         if true_src_id not in lst:
             lst.insert(dst_idx_to_mother, true_src_id)
 
-        #program2cluster[dst_id].insert(dst_idx_to_mother, true_src_id)
+    # Param into Action (later todo: listing all actionType would be inefficient - keep it in a list..)
+    elif "moveGripperType" in dst_id:
+        #dst_id is action
+        #src_id is param
 
+        param_id = true_src_id
+        target_id = dst_id
 
-        # cluster2children[true_src_id] = []
+        for cluster_id, actions in cluster2children.items():
+            try:
+                idx = actions.index(target_id)
+            except ValueError:
+                continue
+            if f"+{param_id}" not in actions[idx]:
+                actions[idx] = f"{actions[idx]}+{param_id}"
+            break
 
-        # now will have to handle skill repositioning inside program - no, i don't think so..
-
-    print("this is the non-parm version of program2cluster, ", program2cluster)
-    print("this is the non-param version of cluster2children, ", cluster2children)
+    print("this is program2cluster, ", program2cluster)
+    print("this is the param version of cluster2children, ", cluster2children)
 
 
 
@@ -419,7 +420,10 @@ def receive_data():
     src_name = sourceInfo["data"]["name"]        # e.g.  "Kitchen"
     dst_id = destInfo["parentId"] 
 
-    dst_idx_to_mother = destInfo["idx"] # this is important because actions can switch places
+    print("destInfo ,", destInfo) #expecting: skill -> action
+
+    #dst_idx_to_mother = destInfo["idx"] # this is important because actions can switch places
+    dst_idx_to_mother = destInfo.get("idx", 0) # this is important because actions can switch places
 
     build_and_check_model(true_src_id, src_name, dst_id, dst_idx_to_mother)
     return jsonify({"status": "stored"})
