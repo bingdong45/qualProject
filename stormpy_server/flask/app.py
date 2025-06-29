@@ -259,8 +259,10 @@ def build_and_check_model(true_src_id, src_name, dst_id, dst_idx_to_mother, chil
         #src_id is param
 
         param_id = true_src_id
+        param_name = src_name
         target_id = dst_id
         
+    
         #print("param_id, ", param_id)
         #print("target_id, ", target_id) # this should match the id of hand object to "handObjToType"
 
@@ -281,8 +283,8 @@ def build_and_check_model(true_src_id, src_name, dst_id, dst_idx_to_mother, chil
 
             #print("existing actions[idx], ", actions[idx])
 
-            if f"+{param_id}" not in actions[idx]:
-                actions[idx] = f"{actions[idx]}+{param_id}"
+            if f"+{param_name}" not in actions[idx]:
+                actions[idx] = f"{actions[idx]}+{param_name}"
             break
 
     #print("this is program2cluster, ", program2cluster)
