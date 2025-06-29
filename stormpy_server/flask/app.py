@@ -58,9 +58,20 @@ ID2NAME = {
     "slowerStretchType": "Move Slower",
     "fasterStretchType": "Move Faster",
     "lookForType": "Look For Object",
-    "skillType": "Action Cluster" 
+    "skillType": "Action Cluster",
+    "handObjToType": "Hand To",
 
 }
+
+PARAM_ACCEPTING_TYPES = {
+    "moveGripperType",
+    "lookForType",
+    "handObjToType", # this takes in two params
+    "sayType",
+    "moveForwardType",
+    "rotateType"
+}
+
 ##########
 # Program to action-cluster division-related functions
 def segment_by_action_cluster(src_id, dst_id):
@@ -212,7 +223,7 @@ def write_prism(actions_list, out_folder):
 
 ##########
 # Main function
-def build_and_check_model(true_src_id, src_name, dst_id, dst_idx_to_mother):
+def build_and_check_model(true_src_id, src_name, dst_id, dst_idx_to_mother, childrenIdList):
     global cluster2children, program2cluster
     #global childrenNameList, actions_list, connector_params
 
@@ -237,28 +248,44 @@ def build_and_check_model(true_src_id, src_name, dst_id, dst_idx_to_mother):
     elif "program" in dst_id:
         #dst_id is program
         #src_id is skill
-        lst = program2cluster[dst_id] 
-        if true_src_id not in lst:
-            lst.insert(dst_idx_to_mother, true_src_id)
+        program2cluster[dst_id] = childrenIdList
+        # if true_src_id not in lst:
+        #     lst.insert(dst_idx_to_mother, true_src_id) 
+            # noticed that when skill is added to program, dst_idx_to_mother is undefined
 
-    # Param into Action (later todo: listing all actionType would be inefficient - keep it in a list..)
-    elif "moveGripperType" in dst_id:
+    # Param into Action (later todo: TEST with multiple params - should work but should check)
+    elif any(dst_id.startswith(t) for t in PARAM_ACCEPTING_TYPES):
         #dst_id is action
         #src_id is param
 
         param_id = true_src_id
         target_id = dst_id
+        
+        #print("param_id, ", param_id)
+        #print("target_id, ", target_id) # this should match the id of hand object to "handObjToType"
 
         for cluster_id, actions in cluster2children.items():
             try:
+                #print("actions, ", actions)
                 idx = actions.index(target_id)
             except ValueError:
-                continue
+                idx = next(
+                (
+                    i for i, act in enumerate(actions)
+                    if act.split("+", 1)[0] == target_id      # base part
+                ),
+                None,
+                )
+                if idx is None:
+                    continue # check for the next skillset
+
+            #print("existing actions[idx], ", actions[idx])
+
             if f"+{param_id}" not in actions[idx]:
                 actions[idx] = f"{actions[idx]}+{param_id}"
             break
 
-    print("this is program2cluster, ", program2cluster)
+    #print("this is program2cluster, ", program2cluster)
     print("this is the param version of cluster2children, ", cluster2children)
 
 
@@ -389,6 +416,7 @@ def receive_data():
         programTypeData = [value for (key,value) in last_program_data.items() if key.startswith("program")]
         #print("programTypeData, ", programTypeData)
         childrenIdList = programTypeData[0]["properties"]["children"]
+        print("this is the skill ground truth orders, ", childrenIdList)
 
         program_id   = programTypeData[0]["id"]  
         skill_ids    = programTypeData[0]["properties"]["children"]
@@ -420,12 +448,12 @@ def receive_data():
     src_name = sourceInfo["data"]["name"]        # e.g.  "Kitchen"
     dst_id = destInfo["parentId"] 
 
-    print("destInfo ,", destInfo) #expecting: skill -> action
+    #print("destInfo ,", destInfo) #expecting: skill -> action
 
     #dst_idx_to_mother = destInfo["idx"] # this is important because actions can switch places
     dst_idx_to_mother = destInfo.get("idx", 0) # this is important because actions can switch places
 
-    build_and_check_model(true_src_id, src_name, dst_id, dst_idx_to_mother)
+    build_and_check_model(true_src_id, src_name, dst_id, dst_idx_to_mother, childrenIdList)
     return jsonify({"status": "stored"})
 
 @app.route("/receive_fallback_actions", methods=["POST"])
