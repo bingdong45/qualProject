@@ -75,6 +75,17 @@ PARAM_ACCEPTING_TYPES = {
 
 ##########
 # MDP building-related functions
+def namify_parameterized_action(act_id):
+    parts = act_id.split("+")
+    base = parts[0]
+    suffixes = parts[1:]
+
+    prefix = next((k for k in ID2NAME if base.startswith(k)), None)
+    name = ID2NAME.get(prefix, f"UNKNOWN:{base}")
+
+    return " + ".join([name] + suffixes)
+
+
 def refresh_from_children(childrenNameList):
     global actions_list
     actions_list = [
@@ -119,21 +130,6 @@ def build_mdp(actions):
 
     return states, transitions, labels
 
-def parameterize_transition(src_idx, param):
-    global transitions
-    """Rewrite the label on edge c{idx}→c{idx+1} inside the global transitions set."""
-    frm, to = f"c{src_idx}", f"c{src_idx + 1}"
-    old_t   = next(t for t in transitions if t[0] == frm and t[1] == to)
-    transitions.remove(old_t)
-
-    base_label = old_t[3].split(" (")[0]  # Strip all existing parameters
-    current_params = re.findall(r'\(([^()]*)\)', old_t[3])  # Get existing params
-    if param not in current_params:
-        current_params.append(param)
-    param_str = " ".join(f"({p})" for p in current_params)
-    new_label = f"{base_label} {param_str}".strip()
-    transitions.add((frm, to, old_t[2], new_label))
-    return new_label
 
 ##########
 # Prism file writing-related functions
@@ -203,9 +199,10 @@ def build_and_check_model(true_src_id, src_name, dst_id, dst_idx_to_mother, chil
             lst.insert(dst_idx_to_mother, true_src_id)
 
         skill_id = dst_id                                
-        actions_for_prism = cluster2children[skill_id]
-
+        #actions_for_prism = cluster2children[skill_id]
         #print("this is action into skill's branch - actions_for_prism, ", actions_for_prism) # this focuses on the very cluster that we are looking at
+        actions_for_prism = [namify_parameterized_action(action_id) for action_id in cluster2children[skill_id]]
+        print("this is action into skill's branch - actions_for_prism, ", actions_for_prism)
 
     # Skill into Program 
     elif "program" in dst_id:
@@ -249,10 +246,11 @@ def build_and_check_model(true_src_id, src_name, dst_id, dst_idx_to_mother, chil
             break
 
         if skill_id is not None:
-            actions_for_prism = cluster2children[skill_id]
+            #actions_for_prism = cluster2children[skill_id]
+            #print("this is param into action's branch - actions_for_prism, ", actions_for_prism) # this focuses on the very cluster that we are looking at
 
-        #print("this is param into action's branch - actions_for_prism, ", actions_for_prism) # this focuses on the very cluster that we are looking at
-
+            actions_for_prism = [namify_parameterized_action(action_id) for action_id in cluster2children[skill_id]]
+            print("this is action into skill's branch - actions_for_prism, ", actions_for_prism)
 
     #print("this is program2cluster, ", program2cluster)
     print("this is the param version of cluster2children, ", cluster2children)
