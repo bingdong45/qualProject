@@ -50,22 +50,21 @@ ID2NAME = {
     "toLocationType": "Go To",
     "stopStretchType": "Stop Stretch Action",
     "saveLogStretchType": "Save Stretch Log",
-    "closeGripperType": "Close Gripper",
-    "moveGripperType": "Open Gripper",
+    "placeAsideType": "Place Aside Object",
+    "grabType": "Grab Object",
     "sayType": "Stretch Say",
     "moveForwardType": "Move Forward",
     "rotateType": "Rotate Stretch",
     "slowerStretchType": "Move Slower",
     "fasterStretchType": "Move Faster",
-    "lookForType": "Look For Object",
     "skillType": "Action Cluster",
     "handObjToType": "Hand To",
 
 }
 
 PARAM_ACCEPTING_TYPES = {
-    "moveGripperType",
-    "lookForType",
+    "grabType",
+    "placeAsideType",
     "handObjToType", # this takes in two params
     "sayType",
     "moveForwardType",
