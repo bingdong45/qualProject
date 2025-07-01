@@ -1,1 +1,2 @@
-P>=1 [ ( !"hand_OBJ" ) U "everHeld_delivery" ]
+P>=1 [ ( !"hand_delivery" ) U "everHeld_delivery" ]
+P>=1 [ F "hand_delivery" ]

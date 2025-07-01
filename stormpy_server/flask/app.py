@@ -18,6 +18,7 @@ CORS(
     app,
     resources={r"/receive_*": {"origins": "http://localhost:5173"}},
     supports_credentials=True,           # if you ever send cookies/Authorization
+    allow_headers=["Content-Type"], 
 )
 
 last_program_data = None
@@ -200,15 +201,20 @@ def transition(idx: int, action: str) -> str:
         const = _const_for(action) # what to check - if const gives the right parameter
         guard   += " & held = NONE"
         updates += [f"(held'={const})"]
-        if const == "NONE":
-            updates += ["(lastAction'=ACT_NONE)", "(everHeld_OBJ'=true)"]
+        if const == "OBJ":                  # target object
+            updates += [
+                f"(lastAction'=ACT_GRAB_{const})",
+                "(everHeld_OBJ'=true)"      # remember we’ve held the target
+            ]
+        elif const == "NONE":
+            updates += ["(lastAction'=ACT_NONE)"]
         else:
             updates += [f"(lastAction'=ACT_GRAB_{const})"]
                     
 
     elif verb == "place":        # covers place_aside_* etc.
         const = _const_for(action)
-        guard   += f" & held = {const}"
+        #guard   += f" & held = {const}"
         updates += ["(held'=NONE)"]
         if const == "NONE":
             updates += ["(lastAction'=ACT_NONE)"]
@@ -217,7 +223,7 @@ def transition(idx: int, action: str) -> str:
 
     elif verb == "hand":
         const = _const_for(action)
-        guard   += f" & held = {const}"
+        #guard   += f" & held = {const}"
         updates += ["(held'=NONE)"] 
         if const == "NONE":
             updates += ["(lastAction'=ACT_NONE)"]
@@ -382,7 +388,7 @@ def build_and_check_model(true_src_id, src_name, dst_id, dst_idx_to_mother, chil
     #             result = stormpy.model_checking(prism_model, properties[0]).at(0)
     #             print("LTL result:", formula, "→", result)
 
-@cross_origin()
+#@cross_origin()
 @app.route("/receive_data", methods=["POST"])
 def receive_data():
     global last_program_data
@@ -404,7 +410,7 @@ def receive_data():
         programTypeData = [value for (key,value) in last_program_data.items() if key.startswith("program")]
         #print("programTypeData, ", programTypeData)
         childrenIdList = programTypeData[0]["properties"]["children"]
-        print("this is the skill ground truth orders, ", childrenIdList)
+        #print("[UI Updated]let me see all programData, ", last_program_data)
 
         program_id   = programTypeData[0]["id"]  
         skill_ids    = programTypeData[0]["properties"]["children"]
@@ -424,8 +430,8 @@ def receive_data():
         currentProgramDataIdList = {id for id in last_program_data if src_id in id}
         #print("current ", currentProgramDataIdList)
         filteredProgramDataIdList = {x for x in programDataIdList if src_id in x}
-        #print("filtered ", filteredProgramDataIdList)
-        # print("matching? ", src_id, programDataIdList)
+        print("filtered ", filteredProgramDataIdList)
+        #print("matching? ", src_id, programDataIdList)
         true_src_id_set = currentProgramDataIdList - filteredProgramDataIdList
 
         programDataIdList |= true_src_id_set
@@ -433,6 +439,8 @@ def receive_data():
         true_src_id = true_src_id_set.pop()
         print(true_src_id) 
 
+    print("[UI Updated]let me see all sourceInfo, ", sourceInfo)
+    print("[UI Updated]let me see all destInfo, ", destInfo)
     src_name = sourceInfo["data"]["name"]        # e.g.  "Kitchen"
     dst_id = destInfo["parentId"] 
 
