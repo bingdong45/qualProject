@@ -101,13 +101,6 @@ def namify_parameterized_action(act_id):
     return "_".join(sets_of_strings)
 
 
-def refresh_from_children(childrenNameList):
-    global actions_list
-    actions_list = [
-        n.lower().replace(' ', '_').replace('(', '').replace(')', '')
-        for n in childrenNameList
-    ]
-    return actions_list
 
 def build_mdp(actions):
     global states, transitions, labels
@@ -158,21 +151,6 @@ def timestamp_name(folder: Path, stem: str = "gripper") -> Path:
         candidate = folder / f"{ts}_{stem}_{n:03}.prism"
     return candidate
 
-# def transition(idx: int, action: str) -> str:
-#     guard, updates = f"pc={idx}", [f"(pc'={idx+1})"]
-#     if action == "open_gripper":
-#         #guard += " & s=0 & closed & !unknownOpened"
-#         updates += ["(s'=1)", "(unknownOpened'=true)", "(closed'=false)", "(lastOpen'=true)", "(hasOpened' = true)", "(lastClose' = false)" ]
-#     elif action == "close_gripper":
-#         #guard += " & s=1"
-#         updates += ["(s'=0)", "(unknownOpened'=false)", "(closed'=true)", "(lastOpen'=false)", "(lastClose' = true)"]
-#     elif action == "look_for_object":
-#         guard += " & !issued_look"
-#         updates += ["(issued_look'=true)", "(lastOpen'=false)", "(lastClose' = false)"]
-#     else:
-#         updates.extend(["(lastOpen'=false)", "(lastClose' = false)"])
-#     # all other actions (“save”, etc.) just bump pc
-#     return f"\t[{action}] {guard} -> {' & '.join(updates)};"
 
 OBJECT_CONST = {                    
     "delivery_object": "OBJ",
@@ -326,6 +304,7 @@ def build_and_check_model(true_src_id, src_name, dst_id, dst_idx_to_mother, chil
 
             #print("existing actions[idx], ", actions[idx])
 
+            # TODO: don't add param_name just yet
             if f"+{param_name}" not in actions[idx]:
                 actions[idx] = f"{actions[idx]}+{param_name}"
             skill_id = cluster_id
@@ -391,80 +370,74 @@ def build_and_check_model(true_src_id, src_name, dst_id, dst_idx_to_mother, chil
 #@cross_origin()
 @app.route("/receive_data", methods=["POST"])
 def receive_data():
-    global last_program_data
-    global childrenIdList
+    global last_program_data # TODO: pretty sure this need not be a global variable
+    global childrenIdList # TODO: pretty sure this need not be a global variable
     global programDataIdList
 
     data = request.get_json()
-    last_program_data = data.get("programData")
-    sourceInfo  = data.get("sourceInfo")
-    destInfo    = data.get("destInfo")
-    # print("sourceInfo and destInfo also fetched!")
-    # print("\n–– sourceInfo ––")
-    # pprint(sourceInfo)                
+    op = data.get("op", "add")
 
-    # print("\n–– destInfo ––")
-    # pprint(destInfo)
+    # Get different json elements depending on the op
+    if op == "add":
+        print("new thing added!")
+        last_program_data = data.get("programData")
+        sourceInfo  = data.get("sourceInfo")
+        destInfo    = data.get("destInfo")
+        print("last_program_data, sourceInfo, and destInfo read due to adding things")
+        print("printing sourceInfo for context, ", sourceInfo)
 
-    if last_program_data:
-        programTypeData = [value for (key,value) in last_program_data.items() if key.startswith("program")]
-        #print("programTypeData, ", programTypeData)
-        childrenIdList = programTypeData[0]["properties"]["children"]
-        #print("[UI Updated]let me see all programData, ", last_program_data)
-
-        program_id   = programTypeData[0]["id"]  
-        skill_ids    = programTypeData[0]["properties"]["children"]
-        lst = program2cluster[program_id]
-        for sid in skill_ids:
-            if sid not in lst:
-                lst.append(sid)
-        #print("childrenIDList that initiates all the process, ", childrenIdList)
-
-    src_id = sourceInfo["data"]["id"] 
-    #print("how does src_id look like, ", src_id)
-    if src_id[:3] == "new":
-        true_src_id = src_id
-        programDataIdList.add(true_src_id)
-
-    else:
-        currentProgramDataIdList = {id for id in last_program_data if src_id in id}
-        #print("current ", currentProgramDataIdList)
-        filteredProgramDataIdList = {x for x in programDataIdList if src_id in x}
-        print("filtered ", filteredProgramDataIdList) # this shouldn't be empty - this calls whatever it was there in the template id
-        #print("matching? ", src_id, programDataIdList)
-        true_src_id_set = currentProgramDataIdList - filteredProgramDataIdList
-
-        programDataIdList |= true_src_id_set
-
-        true_src_id = true_src_id_set.pop()
-        print(true_src_id) 
-
-    print("[UI Updated]let me see all sourceInfo, ", sourceInfo)
-    print("[UI Updated]let me see all destInfo, ", destInfo)
-    src_name = sourceInfo["data"]["name"]        # e.g.  "Kitchen"
-    dst_id = destInfo["parentId"] 
-
-    #print("destInfo ,", destInfo) #expecting: skill -> action
-
-    #dst_idx_to_mother = destInfo["idx"] # this is important because actions can switch places
-    dst_idx_to_mother = destInfo.get("idx", 0) # this is important because actions can switch places
-
-    build_and_check_model(true_src_id, src_name, dst_id, dst_idx_to_mother, childrenIdList)
-    return jsonify({"status": "stored"})
-
-@app.route("/receive_fallback_actions", methods=["POST"])
-def receive_fallback_actions():
-    global last_fallback_actions
-    data = request.get_json()
-    last_fallback_actions = data.get("fallbackActions")
-
-    #print("did this receive okay, last_fallback_actions, ", last_fallback_actions) # [{...}, {...}, ...]
-    # TODO: only get names from each dictionary and store it in fallback_actions global list, 
-    # then do something similar to build_check_model, but go straight into build_mdp(fallback_actions)
-    # then write_prism ...
+        return jsonify({"status": "added"}), 200
     
+    elif op == "delete":
+        print("thing deleted!")
+        deleted_thing = data.get("data")    
+        deleted_from_parentId = data.get("parentId")
+        print("deleted_thing, deleted_from_parentId read due to deleting things")
+        print("printing deleted_thing for context, ", deleted_thing)
 
-    return jsonify({"status": "fallback stored"})
+        return jsonify({"status": "deleted"}), 200
+    # last_program_data = data.get("programData")
+    # sourceInfo  = data.get("sourceInfo")
+    # destInfo    = data.get("destInfo")
+
+    # if last_program_data:
+    #     programTypeData = [value for (key,value) in last_program_data.items() if key.startswith("program")]
+    #     childrenIdList = programTypeData[0]["properties"]["children"]
+
+    #     program_id   = programTypeData[0]["id"]  
+    #     skill_ids    = programTypeData[0]["properties"]["children"]
+    #     lst = program2cluster[program_id]
+    #     for sid in skill_ids:
+    #         if sid not in lst:
+    #             lst.append(sid)
+
+    # src_id = sourceInfo["data"]["id"] 
+    # if src_id[:3] == "new":
+    #     true_src_id = src_id
+    #     programDataIdList.add(true_src_id)
+
+    # else:
+    #     currentProgramDataIdList = {id for id in last_program_data if src_id in id}
+    #     filteredProgramDataIdList = {x for x in programDataIdList if src_id in x}
+    #     print("filtered ", filteredProgramDataIdList) # this shouldn't be empty - this calls whatever it was there in the template id
+    #     true_src_id_set = currentProgramDataIdList - filteredProgramDataIdList
+
+    #     programDataIdList |= true_src_id_set
+
+    #     true_src_id = true_src_id_set.pop()
+    #     print(true_src_id) 
+
+    # src_name = sourceInfo["data"]["name"]        # e.g.  "Kitchen"
+    # dst_id = destInfo["parentId"] 
+
+    # #print("destInfo ,", destInfo) #expecting: skill -> action
+
+    # #dst_idx_to_mother = destInfo["idx"] # this is important because actions can switch places
+    # dst_idx_to_mother = destInfo.get("idx", 0) # this is important because actions can switch places
+
+    # #build_and_check_model(true_src_id, src_name, dst_id, dst_idx_to_mother, childrenIdList)
+    # return jsonify({"status": "stored"})
+
 
 if __name__ == "__main__":
     # app.run(port=5000) <-uncomment this when you are only using Flask-React
