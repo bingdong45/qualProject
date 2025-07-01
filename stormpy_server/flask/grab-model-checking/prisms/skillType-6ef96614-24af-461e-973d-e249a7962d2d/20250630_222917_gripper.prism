@@ -1,0 +1,21 @@
+const int ACT_NONE    = 0;
+const int ACT_GRAB_OBJ = 1;
+const int ACT_GRAB_OBS = 2;
+const int ACT_MOVE_OBJ = 3;
+const int ACT_MOVE_OBS = 4;
+const int ACT_HAND_OBJ = 5;
+const int ACT_HAND_OBS = 6;
+
+module action_sequence
+	pc : [0..2] init 0;
+	held : [0..2] init NONE;
+	lastAction: [0..6] init ACT_NONE;
+[grab_object] pc=0 & held = NONE -> (pc'=1) & (held'=NONE) & (lastAction'=ACT_NONE);
+[hand_to_delivery_object] pc=1 & held = OBJ -> (pc'=2) & (held'=NONE) & (lastAction'=ACT_HAND_OBJ);
+endmodule
+
+label "hand_OBJ" = (lastAction = ACT_HAND_OBJ);
+label "hand_OBS" = (lastAction = ACT_HAND_OBS);
+
+label "held_is_OBJ" = (held = OBJ);
+label "held_is_OBS" = (held = OBS);

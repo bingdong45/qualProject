@@ -35,6 +35,7 @@ connector_params  = {}
 
 cluster2children = defaultdict(list); program2cluster = defaultdict(list)
 
+
 full_template_file_path = os.path.join(os.getcwd(), "programIdTemplates.txt")
 with open(full_template_file_path, "r") as file:
     # Read each line, strip newline characters, and add to a set
@@ -71,6 +72,10 @@ PARAM_ACCEPTING_TYPES = {
     "rotateType"
 }
 
+OBJECT_CONST = {                     
+    "delivery_object": "OBJ",
+    "obstacle":         "OBS",
+}
 
 ##########
 # MDP building-related functions
@@ -152,27 +157,84 @@ def timestamp_name(folder: Path, stem: str = "gripper") -> Path:
         candidate = folder / f"{ts}_{stem}_{n:03}.prism"
     return candidate
 
+# def transition(idx: int, action: str) -> str:
+#     guard, updates = f"pc={idx}", [f"(pc'={idx+1})"]
+#     if action == "open_gripper":
+#         #guard += " & s=0 & closed & !unknownOpened"
+#         updates += ["(s'=1)", "(unknownOpened'=true)", "(closed'=false)", "(lastOpen'=true)", "(hasOpened' = true)", "(lastClose' = false)" ]
+#     elif action == "close_gripper":
+#         #guard += " & s=1"
+#         updates += ["(s'=0)", "(unknownOpened'=false)", "(closed'=true)", "(lastOpen'=false)", "(lastClose' = true)"]
+#     elif action == "look_for_object":
+#         guard += " & !issued_look"
+#         updates += ["(issued_look'=true)", "(lastOpen'=false)", "(lastClose' = false)"]
+#     else:
+#         updates.extend(["(lastOpen'=false)", "(lastClose' = false)"])
+#     # all other actions (“save”, etc.) just bump pc
+#     return f"\t[{action}] {guard} -> {' & '.join(updates)};"
+
+OBJECT_CONST = {                    
+    "delivery_object": "OBJ",
+    "obstacle":         "OBS",
+}
+
+def _const_for(action: str) -> str:
+    parts = action.split("_")
+    if len(parts) < 3 : 
+        return "NONE"
+    param_key = "_".join(parts[2:]).lower() 
+
+    return OBJECT_CONST.get(param_key, "NONE")
+
 def transition(idx: int, action: str) -> str:
-    guard, updates = f"pc={idx}", [f"(pc'={idx+1})"]
-    if action == "open_gripper":
-        #guard += " & s=0 & closed & !unknownOpened"
-        updates += ["(s'=1)", "(unknownOpened'=true)", "(closed'=false)", "(lastOpen'=true)", "(hasOpened' = true)", "(lastClose' = false)" ]
-    elif action == "close_gripper":
-        #guard += " & s=1"
-        updates += ["(s'=0)", "(unknownOpened'=false)", "(closed'=true)", "(lastOpen'=false)", "(lastClose' = true)"]
-    elif action == "look_for_object":
-        guard += " & !issued_look"
-        updates += ["(issued_look'=true)", "(lastOpen'=false)", "(lastClose' = false)"]
+    """
+    Builds a PRISM transition line, even if the action has no parameter
+    (e.g. 'grab_object').  Missing constants are mapped to 'GEN'.
+    """
+    guard   = f"pc={idx}"
+    updates = [f"(pc'={idx+1})"]
+
+    verb = action.split("_")[0]
+
+    if verb == "grab":
+        const = _const_for(action) # what to check - if const gives the right parameter
+        guard   += " & held = NONE"
+        updates += [f"(held'={const})"]
+        if const == "NONE":
+            updates += ["(lastAction'=ACT_NONE)", "(everHeld_OBJ'=true)"]
+        else:
+            updates += [f"(lastAction'=ACT_GRAB_{const})"]
+                    
+
+    elif verb == "place":        # covers place_aside_* etc.
+        const = _const_for(action)
+        guard   += f" & held = {const}"
+        updates += ["(held'=NONE)"]
+        if const == "NONE":
+            updates += ["(lastAction'=ACT_NONE)"]
+        else:
+            updates += [f"(lastAction'=ACT_MOVE_{const})"]
+
+    elif verb == "hand":
+        const = _const_for(action)
+        guard   += f" & held = {const}"
+        updates += ["(held'=NONE)"] 
+        if const == "NONE":
+            updates += ["(lastAction'=ACT_NONE)"]
+        else:
+            updates += [f"(lastAction'=ACT_HAND_{const})"]
+
     else:
-        updates.extend(["(lastOpen'=false)", "(lastClose' = false)"])
-    # all other actions (“save”, etc.) just bump pc
-    return f"\t[{action}] {guard} -> {' & '.join(updates)};"
+        raise ValueError(f"Unknown verb in action '{action}'")
+
+    return f"[{action}] {guard} -> {' & '.join(updates)};"
+
 
 def write_prism(actions_list, out_folder):
     global HEADER_PATH
     global FOOTER_PATH
 
-    hd_ft_folder = os.path.join(os.getcwd(), "gripper-model-checking")
+    hd_ft_folder = os.path.join(os.getcwd(), "grab-model-checking")
     full_header_path = os.path.join(hd_ft_folder, HEADER_PATH)
     full_footer_path = os.path.join(hd_ft_folder, FOOTER_PATH)
 
@@ -182,14 +244,15 @@ def write_prism(actions_list, out_folder):
 
     lines = [
         "module action_sequence",
-        f"\tpc : [0..{n}];",
-        "\ts : [0..1];",      # 0 = closed, 1 = open-issued
+        f"\tpc : [0..{n}] init 0;",
+        "\theld : [0..2] init NONE;",
+        "\tlastAction: [0..6] init ACT_NONE;"
     ]
     for i, act in enumerate(actions_list):
         lines.append(transition(i, act))
     lines.append("endmodule")
 
-    prism_text = "\n".join([header, *lines, footer])
+    prism_text = "\n".join([header, "", *lines, "", footer])
     outfile = timestamp_name(out_folder)
     
     Path(outfile).write_text(prism_text)
@@ -213,6 +276,13 @@ def build_and_check_model(true_src_id, src_name, dst_id, dst_idx_to_mother, chil
         actions_for_prism = [namify_parameterized_action(action_id) for action_id in cluster2children[skill_id]]
         print("this is action into skill's branch - actions_for_prism, ", actions_for_prism)
 
+        # Write to prism
+        base_folder = Path.cwd() / "grab-model-checking" / "prisms"
+        out_folder = out_folder = base_folder / skill_id  
+        out_folder.mkdir(parents=True, exist_ok=True)      
+        out_file   = write_prism(actions_for_prism, out_folder)
+        print("prism written with just actions")
+
     # Skill into Program 
     elif "program" in dst_id:
         #dst_id is program
@@ -227,14 +297,15 @@ def build_and_check_model(true_src_id, src_name, dst_id, dst_idx_to_mother, chil
         param_name = src_name
         target_id = dst_id
         skill_id   = None
-        
+        print("dst_id, ", dst_id)
+        print("param_name, ", param_name)
     
         #print("param_id, ", param_id)
-        #print("target_id, ", target_id) # this should match the id of hand object to "handObjToType"
+        print("target_id, ", target_id) # this should match the id of hand object to "grabType"
 
         for cluster_id, actions in cluster2children.items():
             try:
-                #print("actions, ", actions)
+                print("actions, ", actions)
                 idx = actions.index(target_id)
             except ValueError:
                 idx = next(
@@ -259,23 +330,35 @@ def build_and_check_model(true_src_id, src_name, dst_id, dst_idx_to_mother, chil
             #print("this is param into action's branch - actions_for_prism, ", actions_for_prism) # this focuses on the very cluster that we are looking at
 
             actions_for_prism = [namify_parameterized_action(action_id) for action_id in cluster2children[skill_id]]
-            print("this is action into skill's branch - actions_for_prism, ", actions_for_prism)
+            print("this is param into action's branch - actions_for_prism, ", actions_for_prism)
 
-    #print("this is program2cluster, ", program2cluster)
-    print("this is the param version of cluster2children, ", cluster2children)
+            # Write to prism
+            base_folder = Path.cwd() / "grab-model-checking" / "prisms"
+            out_folder = out_folder = base_folder / skill_id  
+            out_folder.mkdir(parents=True, exist_ok=True)      
+            out_file   = write_prism(actions_for_prism, out_folder)
+            print("prism written with params")
+        
+        print("this is the param version of cluster2children, ", cluster2children)
 
     
+    # LTL model checking
+    ltl_file = Path.cwd() / "grab-model-checking" / "ltls.txt"
+    with open(ltl_file, "r") as f:
+        for line in f:
+            formula = line.strip()
+            prism_program = stormpy.parse_prism_program(out_file) #noticed that when parentId don't match, prism file is just not written at all.
+            prism_model = stormpy.build_model(prism_program)
+            properties = stormpy.parse_properties(formula, prism_program)
+            result = stormpy.model_checking(prism_model, properties[0]).at(0)
+            print("LTL result:", formula, "→", result)
 
 
+           
 
+    #print("this is program2cluster, ", program2cluster)
+   
 
-
-        # actions_list = refresh_from_children(childrenNameList)
-        # print("cluster2children ,", cluster2children)
-        # print("childrenNameList, ", childrenNameList)
-        # print("actions_list, ", actions_list)
-
-    # ───────────────── 3.  Build PRISM artefacts once ──────────────────
     # build_mdp(childrenNameList)
 
     # out_folder = Path.cwd() / "gripper-model-checking" / "prisms"

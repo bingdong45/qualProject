@@ -1,0 +1,1 @@
+P>=1 [ ( !"hand_OBJ" ) U "everHeld_delivery" ]

@@ -1,0 +1,26 @@
+mdp 
+
+const int NONE = 0;
+const int OBJ  = 1;
+const int OBS  = 2;
+
+const int ACT_NONE     = 0;
+const int ACT_GRAB_OBJ = 1;
+const int ACT_GRAB_OBS = 2;
+const int ACT_MOVE_OBJ = 3;
+const int ACT_MOVE_OBS = 4;
+const int ACT_HAND_OBJ = 5;
+const int ACT_HAND_OBS = 6;
+
+global everHeld_OBJ : bool init false;
+
+module action_sequence
+	pc : [0..1] init 0;
+	held : [0..2] init NONE;
+	lastAction: [0..6] init ACT_NONE;
+[grab_object] pc=0 & held = NONE -> (pc'=1) & (held'=NONE) & (lastAction'=ACT_NONE) & (everHeld_OBJ'=true);
+endmodule
+
+label "hand_OBJ" = (lastAction = ACT_HAND_OBJ);
+label "held_is_OBJ" = (held = OBJ);
+label "everHeld_delivery" = (everHeld_OBJ);
