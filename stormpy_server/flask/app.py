@@ -430,7 +430,7 @@ def receive_data():
         currentProgramDataIdList = {id for id in last_program_data if src_id in id}
         #print("current ", currentProgramDataIdList)
         filteredProgramDataIdList = {x for x in programDataIdList if src_id in x}
-        print("filtered ", filteredProgramDataIdList)
+        print("filtered ", filteredProgramDataIdList) # this shouldn't be empty - this calls whatever it was there in the template id
         #print("matching? ", src_id, programDataIdList)
         true_src_id_set = currentProgramDataIdList - filteredProgramDataIdList
 

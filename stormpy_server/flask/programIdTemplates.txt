@@ -7,6 +7,7 @@ directionalityType-38892a7c1c1911ecbe2600155d1a70a2
 fasterStretchType-zc66cf2d-fbf7-45eb-b428-9437900b80dc
 flange
 forearm_link
+grabType-6ae12cc0-eeb2-44a1-ab88-99d45e5881b3
 gripper-robotiq
 handObjToType-0ae12cc0-eeb2-44a1-ab88-99d45e5881b3
 human-agent-ccbe2600155d1a70a2988926121c1911e
@@ -21,6 +22,7 @@ moveGripperType-6ae12cc0-eeb2-44a1-ab88-99d45e5881b3
 personType-08892a7c1c1911ecbe2600155d1a70a1
 personType-08892a7c1c1911ecbe2600155d1a70a3
 place-a7daabbd-6e24-4b8f-9c8e-5ea22d727ad0
+placeAsideType-5ae12cc0-eeb2-44a1-ab88-99d45e5881b3
 place-b7daabbd-6e24-4b8f-9c8e-5ea22d727ad0
 place-c7daabbd-6e24-4b8f-9c8e-5ea22d727ad0
 place-c7daabbd-6e24-4b8f-9c8e-5ea22d727ad9
