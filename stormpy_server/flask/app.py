@@ -249,7 +249,7 @@ def write_prism(actions_list, out_folder):
 def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, childrenIdList):
     global cluster2children, program2cluster  
 
-    # Action into Skill
+    # Action into Action Cluster
     if "skill" in dst_id:
         lst = cluster2children[dst_id]  
         if true_src_id not in lst:
@@ -269,7 +269,7 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, childrenIdList
         # out_file   = write_prism(actions_for_prism, out_folder)
         # print("prism written with just actions")
 
-    # Skill into Program 
+    # Action Cluster into Program 
     elif "program" in dst_id:
         #dst_id is program
         #src_id is skill
@@ -334,6 +334,15 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, childrenIdList
         
     print("this is the param version of cluster2children, ", cluster2children)
     print("this is program2cluster," ,program2cluster)
+
+def revise_model(deleted_thing, deleted_from_parentId):
+    global cluster2children, program2cluster 
+
+    # Skill removed from program
+    if deleted_from_parentId.startswith("program"):
+        # 1) Delete key ("skillType-xyz", from program2cluster)
+        pass
+        #program2cluster.pop(, None)
 
 def build_and_check_model(true_src_id, src_name, dst_id, dst_idx_to_mother, childrenIdList):
     global cluster2children, program2cluster  
@@ -490,8 +499,14 @@ def receive_data():
     
     elif op == "delete":
         print("thing deleted!")  
+        deleted_thing = data.get("data")
         deleted_from_parentId = data.get("parentId")
+        print("printing data 'the thing that got deleted', ", deleted_thing)
         print("printing deleted_from_parentId for context - rely on this? ", deleted_from_parentId)
+
+        #revise_model(deleted_thing, deleted_from_parentId)
+        # TODO: removing param from action only has some exceptions others
+        # 1) removing skill from program, 2) removing action from skill all works well
 
         return jsonify({"status": "deleted"}), 200
 
