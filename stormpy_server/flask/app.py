@@ -258,7 +258,8 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, childrenIdList
         skill_id = dst_id                                
         #actions_for_prism = cluster2children[skill_id]
         #print("this is action into skill's branch - actions_for_prism, ", actions_for_prism) # this focuses on the very cluster that we are looking at
-        actions_for_prism = [namify_parameterized_action(action_id) for action_id in cluster2children[skill_id]]
+        #actions_for_prism = [namify_parameterized_action(action_id) for action_id in cluster2children[skill_id]]
+        actions_for_prism = cluster2children[skill_id]
         print("this is action into skill's branch - actions_for_prism, ", actions_for_prism)
 
         # # Write to prism 
@@ -272,7 +273,12 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, childrenIdList
     elif "program" in dst_id:
         #dst_id is program
         #src_id is skill
-        program2cluster[dst_id] = childrenIdList
+        lst = program2cluster.setdefault(dst_id, [])
+        if true_src_id not in lst:
+            lst.insert(dst_idx_to_mother, true_src_id)
+        
+        # old
+        #program2cluster[dst_id] = childrenIdList
 
     # Param into Action 
     elif any(dst_id.startswith(t) for t in PARAM_ACCEPTING_TYPES):
@@ -285,7 +291,7 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, childrenIdList
         print("dst_id, ", dst_id)
         print("param_name, ", param_name)
     
-        #print("param_id, ", src_id)
+        #print("param_id, ", true_src_id)
         print("target_id, ", target_id) 
 
         for cluster_id, actions in cluster2children.items():
@@ -305,9 +311,9 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, childrenIdList
 
             #print("existing actions[idx], ", actions[idx])
 
-            # TODO: don't add param_name just yet
+            # don't add param_name just yet
             if f"+{param_name}" not in actions[idx]:
-                actions[idx] = f"{actions[idx]}+{param_name}"
+                actions[idx] = f"{actions[idx]}+{true_src_id}"
             skill_id = cluster_id
             break
 
@@ -315,7 +321,8 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, childrenIdList
             #actions_for_prism = cluster2children[skill_id]
             #print("this is param into action's branch - actions_for_prism, ", actions_for_prism) # this focuses on the very cluster that we are looking at
 
-            actions_for_prism = [namify_parameterized_action(action_id) for action_id in cluster2children[skill_id]]
+            #actions_for_prism = [namify_parameterized_action(action_id) for action_id in cluster2children[skill_id]]
+            actions_for_prism = cluster2children[skill_id]
             print("this is param into action's branch - actions_for_prism, ", actions_for_prism)
 
             # # Write to prism
@@ -325,7 +332,8 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, childrenIdList
             # out_file   = write_prism(actions_for_prism, out_folder)
             # print("prism written with params")
         
-        print("this is the param version of cluster2children, ", cluster2children)    
+    print("this is the param version of cluster2children, ", cluster2children)
+    print("this is program2cluster," ,program2cluster)
 
 def build_and_check_model(true_src_id, src_name, dst_id, dst_idx_to_mother, childrenIdList):
     global cluster2children, program2cluster  
@@ -353,7 +361,7 @@ def build_and_check_model(true_src_id, src_name, dst_id, dst_idx_to_mother, chil
     elif "program" in dst_id:
         #dst_id is program
         #src_id is skill
-        program2cluster[dst_id] = childrenIdList
+        program2cluster[dst_id] = childrenIdList # this would be the skills
 
     # Param into Action 
     elif any(dst_id.startswith(t) for t in PARAM_ACCEPTING_TYPES):
@@ -399,26 +407,27 @@ def build_and_check_model(true_src_id, src_name, dst_id, dst_idx_to_mother, chil
             actions_for_prism = [namify_parameterized_action(action_id) for action_id in cluster2children[skill_id]]
             print("this is param into action's branch - actions_for_prism, ", actions_for_prism)
 
-            # Write to prism
-            base_folder = Path.cwd() / "grab-model-checking" / "prisms"
-            out_folder = out_folder = base_folder / skill_id  
-            out_folder.mkdir(parents=True, exist_ok=True)      
-            out_file   = write_prism(actions_for_prism, out_folder)
-            print("prism written with params")
+            # # Write to prism
+            # base_folder = Path.cwd() / "grab-model-checking" / "prisms"
+            # out_folder = out_folder = base_folder / skill_id  
+            # out_folder.mkdir(parents=True, exist_ok=True)      
+            # out_file   = write_prism(actions_for_prism, out_folder)
+            # print("prism written with params")
         
-        print("this is the param version of cluster2children, ", cluster2children)
+    print("this is the param version of cluster2children, ", cluster2children)
+    print("this is program2cluster," ,program2cluster)
 
     
-    # LTL model checking
-    ltl_file = Path.cwd() / "grab-model-checking" / "ltls.txt"
-    with open(ltl_file, "r") as f:
-        for line in f:
-            formula = line.strip()
-            prism_program = stormpy.parse_prism_program(out_file) #noticed that when parentId don't match, prism file is just not written at all.
-            prism_model = stormpy.build_model(prism_program)
-            properties = stormpy.parse_properties(formula, prism_program)
-            result = stormpy.model_checking(prism_model, properties[0]).at(0)
-            print("LTL result:", formula, "→", result)
+    # # LTL model checking
+    # ltl_file = Path.cwd() / "grab-model-checking" / "ltls.txt"
+    # with open(ltl_file, "r") as f:
+    #     for line in f:
+    #         formula = line.strip()
+    #         prism_program = stormpy.parse_prism_program(out_file) #noticed that when parentId don't match, prism file is just not written at all.
+    #         prism_model = stormpy.build_model(prism_program)
+    #         properties = stormpy.parse_properties(formula, prism_program)
+    #         result = stormpy.model_checking(prism_model, properties[0]).at(0)
+    #         print("LTL result:", formula, "→", result)
 
 
 @app.route("/receive_data", methods=["POST"])
@@ -458,7 +467,7 @@ def receive_data():
         else:
             currentProgramDataIdList = {id for id in last_program_data if src_id in id}
             filteredProgramDataIdList = {x for x in programDataIdList if src_id in x}
-            print("filtered ", filteredProgramDataIdList) # this shouldn't be empty - this calls whatever it was there in the template id
+            #print("filtered ", filteredProgramDataIdList) # this shouldn't be empty - this calls whatever it was there in the template id
             true_src_id_set = currentProgramDataIdList - filteredProgramDataIdList
 
             programDataIdList |= true_src_id_set
@@ -480,11 +489,9 @@ def receive_data():
         return jsonify({"status": "added"}), 200
     
     elif op == "delete":
-        print("thing deleted!")
-        deleted_thing = data.get("data")    
+        print("thing deleted!")  
         deleted_from_parentId = data.get("parentId")
-        print("deleted_thing, deleted_from_parentId read due to deleting things")
-        print("printing deleted_thing for context, ", deleted_thing)
+        print("printing deleted_from_parentId for context - rely on this? ", deleted_from_parentId)
 
         return jsonify({"status": "deleted"}), 200
 
