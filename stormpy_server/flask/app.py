@@ -332,17 +332,56 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, childrenIdList
             # out_file   = write_prism(actions_for_prism, out_folder)
             # print("prism written with params")
         
-    print("this is the param version of cluster2children, ", cluster2children)
+    print("this is cluster2children, ", cluster2children)
     print("this is program2cluster," ,program2cluster)
 
-def revise_model(deleted_thing, deleted_from_parentId):
+def revise_model(deleted_thing_id, deleted_from_parentId):
     global cluster2children, program2cluster 
 
-    # Skill removed from program
+    # 1) Action Cluster removed from program
     if deleted_from_parentId.startswith("program"):
-        # 1) Delete key ("skillType-xyz", from program2cluster)
-        pass
-        #program2cluster.pop(, None)
+
+        # 1-1) Delete deleted_thing = item in list (e.g., "skillType-xyz") from program2cluster
+        prog_children = program2cluster.get(deleted_from_parentId, {}) # this is the list of skillTypes
+        if deleted_thing_id in prog_children:
+            prog_children.remove(deleted_thing_id)
+      
+        # 1-2) Delete deleted_thing = key from cluster2children
+        if deleted_thing_id in cluster2children:
+            del cluster2children[deleted_thing_id]
+
+
+    # 2) Action removed from Action Cluster
+    elif deleted_from_parentId.startswith("skill"):
+
+        # Delete Action from the matching Action Cluster's list
+        action_list_of_cluster = cluster2children.get(deleted_from_parentId, {})
+        if deleted_thing_id in action_list_of_cluster:
+            action_list_of_cluster.remove(deleted_thing_id)
+
+        actions_for_prism = cluster2children[deleted_from_parentId]
+        print("this is action into skill's branch - actions_for_prism, ", actions_for_prism)
+
+    # 3) Parameter removed from Action
+    elif any(deleted_from_parentId.startswith(t) for t in PARAM_ACCEPTING_TYPES):
+        
+        for cluster_id, actions in cluster2children.items():
+            idx = next(
+            (
+                i for i, act in enumerate(actions)
+                if act.startswith(f"{deleted_from_parentId}+")
+            ),
+            None,          
+        )
+            if idx is None:
+                continue        # Nothing to remove in this cluster, move onto the next
+
+            # Remove the parameter in that action
+            actions[idx] = actions[idx].split("+", 1)[0]
+
+
+    print("this is cluster2children, ", cluster2children)
+    print("this is program2cluster," ,program2cluster)
 
 def build_and_check_model(true_src_id, src_name, dst_id, dst_idx_to_mother, childrenIdList):
     global cluster2children, program2cluster  
@@ -504,7 +543,8 @@ def receive_data():
         print("printing data 'the thing that got deleted', ", deleted_thing)
         print("printing deleted_from_parentId for context - rely on this? ", deleted_from_parentId)
 
-        #revise_model(deleted_thing, deleted_from_parentId)
+        deleted_thing_id = deleted_thing["id"]
+        revise_model(deleted_thing_id, deleted_from_parentId)
         # TODO: removing param from action only has some exceptions others
         # 1) removing skill from program, 2) removing action from skill all works well
 
