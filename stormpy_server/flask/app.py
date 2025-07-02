@@ -21,20 +21,14 @@ CORS(
     allow_headers=["Content-Type"], 
 )
 
-last_program_data = None
-
-last_fallback_actions = None
-
-childrenIdList = None
-pending_idx = None
+last_program_data = None; childrenIdList = None
 
 states = set(); transitions = set(); labels = list()
-
-childrenNameList = []           
+        
 actions_list      = []          
-connector_params  = {}   
 
-cluster2children = defaultdict(list); program2cluster = defaultdict(list)
+cluster2children = defaultdict(list); program2cluster = defaultdict(list); namified_cluster2children = defaultdict(list)
+battery20Warning = False; battery5Warning = False
 
 
 full_template_file_path = os.path.join(os.getcwd(), "programIdTemplates.txt")
@@ -247,7 +241,7 @@ def write_prism(actions_list, out_folder):
 # Main function - 1
 
 def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, childrenIdList):
-    global cluster2children, program2cluster  
+    global cluster2children, program2cluster, namified_cluster2children 
 
     # Action into Action Cluster
     if "skill" in dst_id:
@@ -256,11 +250,22 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, childrenIdList
             lst.insert(dst_idx_to_mother, true_src_id)
 
         skill_id = dst_id                                
-        #actions_for_prism = cluster2children[skill_id]
-        #print("this is action into skill's branch - actions_for_prism, ", actions_for_prism) # this focuses on the very cluster that we are looking at
-        #actions_for_prism = [namify_parameterized_action(action_id) for action_id in cluster2children[skill_id]]
-        actions_for_prism = cluster2children[skill_id]
-        print("this is action into skill's branch - actions_for_prism, ", actions_for_prism)
+        actions = cluster2children[skill_id]
+        print("this is action into skill's branch - accumulated actions, ", actions)
+
+        # NAMIFY
+        # e.g. "grabType - "
+        nlst = namified_cluster2children[dst_id]
+        if true_src_id not in nlst:
+            prefix = next((k for k in ID2NAME if true_src_id.startswith(k)), None)
+            prefix_name = ID2NAME.get(prefix, f"UNKNOWN:{true_src_id}")
+            prism_action_name = prefix_name.strip().lower().replace(" ", "_")
+            nlst.insert(dst_idx_to_mother, prism_action_name) # the id2name value-matching thing
+        
+        skill_id = dst_id
+        named_actions = namified_cluster2children[skill_id]
+        print("this is action into skill's branch - accumulated named actions, ", named_actions)
+
 
         # # Write to prism 
         # base_folder = Path.cwd() / "grab-model-checking" / "prisms"
@@ -276,9 +281,6 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, childrenIdList
         lst = program2cluster.setdefault(dst_id, [])
         if true_src_id not in lst:
             lst.insert(dst_idx_to_mother, true_src_id)
-        
-        # old
-        #program2cluster[dst_id] = childrenIdList
 
     # Param into Action 
     elif any(dst_id.startswith(t) for t in PARAM_ACCEPTING_TYPES):
@@ -288,15 +290,9 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, childrenIdList
         param_name = src_name
         target_id = dst_id
         skill_id   = None
-        print("dst_id, ", dst_id)
-        print("param_name, ", param_name)
-    
-        #print("param_id, ", true_src_id)
-        print("target_id, ", target_id) 
 
         for cluster_id, actions in cluster2children.items():
             try:
-                print("actions, ", actions)
                 idx = actions.index(target_id)
             except ValueError:
                 idx = next(
@@ -309,32 +305,28 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, childrenIdList
                 if idx is None:
                     continue # check for the next skillset
 
-            #print("existing actions[idx], ", actions[idx])
-
-            # don't add param_name just yet
-            if f"+{param_name}" not in actions[idx]:
-                actions[idx] = f"{actions[idx]}+{true_src_id}"
+            if f"+{true_src_id}" not in actions[idx]:
+                actions[idx] = f"{actions[idx]}+{param_name}+{true_src_id}"
             skill_id = cluster_id
             break
 
         if skill_id is not None:
-            #actions_for_prism = cluster2children[skill_id]
-            #print("this is param into action's branch - actions_for_prism, ", actions_for_prism) # this focuses on the very cluster that we are looking at
+            actions = cluster2children[skill_id]
+            print("this is param into action's branch - actions, ", actions)
 
-            #actions_for_prism = [namify_parameterized_action(action_id) for action_id in cluster2children[skill_id]]
-            actions_for_prism = cluster2children[skill_id]
-            print("this is param into action's branch - actions_for_prism, ", actions_for_prism)
+        # NAMIFY
 
-            # # Write to prism
-            # base_folder = Path.cwd() / "grab-model-checking" / "prisms"
-            # out_folder = out_folder = base_folder / skill_id  
-            # out_folder.mkdir(parents=True, exist_ok=True)      
-            # out_file   = write_prism(actions_for_prism, out_folder)
-            # print("prism written with params")
+        # # Write to prism
+        # base_folder = Path.cwd() / "grab-model-checking" / "prisms"
+        # out_folder = out_folder = base_folder / skill_id  
+        # out_folder.mkdir(parents=True, exist_ok=True)      
+        # out_file   = write_prism(actions_for_prism, out_folder)
+        # print("prism written with params")
         
     print("this is cluster2children, ", cluster2children)
     print("this is program2cluster," ,program2cluster)
 
+# Main function - 2
 def revise_model(deleted_thing_id, deleted_from_parentId):
     global cluster2children, program2cluster 
 
@@ -365,6 +357,9 @@ def revise_model(deleted_thing_id, deleted_from_parentId):
     # 3) Parameter removed from Action
     elif any(deleted_from_parentId.startswith(t) for t in PARAM_ACCEPTING_TYPES):
         
+        # FOR NATE
+        print("this is the id of the thing getting deleted - ", deleted_thing_id)
+        #####
         for cluster_id, actions in cluster2children.items():
             idx = next(
             (
@@ -380,8 +375,21 @@ def revise_model(deleted_thing_id, deleted_from_parentId):
             actions[idx] = actions[idx].split("+", 1)[0]
 
 
+    # NAMIFYING
+
     print("this is cluster2children, ", cluster2children)
     print("this is program2cluster," ,program2cluster)
+
+# Main function 3
+def handle_battery(level, value):
+    global battery20Warning, battery5Warning
+
+    value = bool(value)
+
+    if level == 20:
+        battery20Warning = value
+    elif level == 5:
+        battery5Warning = value
 
 def build_and_check_model(true_src_id, src_name, dst_id, dst_idx_to_mother, childrenIdList):
     global cluster2children, program2cluster  
@@ -521,18 +529,14 @@ def receive_data():
             programDataIdList |= true_src_id_set
 
             true_src_id = true_src_id_set.pop()
-            print(true_src_id) 
+            #print(true_src_id) 
 
         src_name = sourceInfo["data"]["name"]        # e.g.  "Kitchen"
         dst_id = destInfo["parentId"] 
 
-        #print("destInfo ,", destInfo) 
-
-        #dst_idx_to_mother = destInfo["idx"] # this is important because actions can switch places
         dst_idx_to_mother = destInfo.get("idx", 0) # this is important because actions can switch places
 
         build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, childrenIdList)
-        #build_and_check_model(true_src_id, src_name, dst_id, dst_idx_to_mother, childrenIdList)
 
         return jsonify({"status": "added"}), 200
     
@@ -552,9 +556,9 @@ def receive_data():
         level = data.get("level")
         value = data.get("value")
         print("level and value changed, ", level, value)
+        handle_battery(level, value)
 
         return jsonify({"status": "deleted"}), 200
-
 
 
 if __name__ == "__main__":
