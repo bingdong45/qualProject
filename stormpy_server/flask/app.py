@@ -494,7 +494,7 @@ def receive_data():
         sourceInfo  = data.get("sourceInfo")
         destInfo    = data.get("destInfo")
         print("last_program_data, sourceInfo, and destInfo read due to adding things")
-        print("printing sourceInfo for context, ", sourceInfo)
+        #print("printing sourceInfo for context, ", sourceInfo)
 
         if last_program_data:
             programTypeData = [value for (key,value) in last_program_data.items() if key.startswith("program")]
@@ -540,13 +540,18 @@ def receive_data():
         print("thing deleted!")  
         deleted_thing = data.get("data")
         deleted_from_parentId = data.get("parentId")
-        print("printing data 'the thing that got deleted', ", deleted_thing)
-        print("printing deleted_from_parentId for context - rely on this? ", deleted_from_parentId)
+        #print("printing data 'the thing that got deleted', ", deleted_thing)
+        #print("printing deleted_from_parentId for context - rely on this? ", deleted_from_parentId)
 
         deleted_thing_id = deleted_thing["id"]
         revise_model(deleted_thing_id, deleted_from_parentId)
-        # TODO: removing param from action only has some exceptions others
-        # 1) removing skill from program, 2) removing action from skill all works well
+        
+        return jsonify({"status": "deleted"}), 200
+
+    elif op == "battery":
+        level = data.get("level")
+        value = data.get("value")
+        print("level and value changed, ", level, value)
 
         return jsonify({"status": "deleted"}), 200
 
