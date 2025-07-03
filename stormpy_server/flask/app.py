@@ -6,6 +6,7 @@ import os, itertools
 from pathlib import Path
 from pprint import pprint
 from datetime import datetime
+from zoneinfo import ZoneInfo 
 from collections import defaultdict
 
 
@@ -13,7 +14,7 @@ from collections import defaultdict
 import stormpy
 
 app = Flask(__name__)
-#CORS(app)
+
 CORS(
     app,
     resources={r"/receive_*": {"origins": "http://localhost:5173"}},
@@ -30,6 +31,7 @@ actions_list      = []
 cluster2children = defaultdict(list); program2cluster = defaultdict(list); namified_cluster2children = defaultdict(list)
 battery20Warning = False; battery5Warning = False
 
+CHI = ZoneInfo("America/Chicago")
 
 full_template_file_path = os.path.join(os.getcwd(), "programIdTemplates.txt")
 with open(full_template_file_path, "r") as file:
@@ -122,7 +124,7 @@ def transition(idx: int, action: str) -> str:
             updates += [f"(lastAction'=ACT_GRAB_{const})"]
                     
 
-    elif verb == "place":        # covers place_aside_* etc.
+    elif verb == "put":        # covers place_aside_* etc.
         const = _const_for(action)
         #guard   += f" & held = {const}"
         updates += ["(held'=NONE)"]
@@ -146,7 +148,7 @@ def transition(idx: int, action: str) -> str:
     return f"[{action}] {guard} -> {' & '.join(updates)};"
 
 
-def write_prism(actions_list, out_folder):
+def write_prism(actions_list, out_folder, file_ts):
     global HEADER_PATH
     global FOOTER_PATH
 
@@ -169,11 +171,37 @@ def write_prism(actions_list, out_folder):
     lines.append("endmodule")
 
     prism_text = "\n".join([header, "", *lines, "", footer])
-    outfile = timestamp_name(out_folder)
-    
-    Path(outfile).write_text(prism_text)
 
+    #outfile = out_folder / f"{ts}_hold.prism" # this holds one prism for one skillType -> TODO: do this in the real version
+    outfile = out_folder / f"{file_ts}_hold.prism"
+    
+    outfile.write_text(prism_text)
     return str(outfile)
+
+def _regenerate_prism_for(namified_action_list, skill_id):
+    """Write / rewrite the PRISM file for one skill cluster."""
+
+    base = Path.cwd() / "grab-model-checking" / "prisms" 
+    candidate_folders = sorted(base.glob(f"*_{skill_id}")) 
+    if candidate_folders:
+        base = candidate_folders[0]                          
+        ts   = base.name.split("_", 1)[0]                    # grab the saved HHMMSS
+    else:
+        ts   = datetime.now(CHI).strftime("%m%d%H%M%S")
+        base = base / f"{ts}_{skill_id}"
+        base.mkdir(parents=True, exist_ok=True)              # create only once
+
+    if not namified_action_list:
+        if base.exists():
+            for f in base.glob("*.prism"):
+                f.unlink(missing_ok=True)
+            base.rmdir()
+        return
+
+    file_ts = datetime.now(CHI).strftime("%H%M%S")  
+    write_prism(namified_action_list, base, file_ts)          
+    print(f"PRISM written to {base / (file_ts + '_hold.prism')}")
+
 
 ##########
 # Main function - 1
@@ -191,7 +219,7 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, childrenIdList
         actions = cluster2children[skill_id]
         print("this is action into skill's branch - accumulated actions, ", actions)
 
-        #NAMIFY - FIN
+        #NAMIFY
         #e.g. "grabType - "
         nlst = namified_cluster2children[dst_id]
         if true_src_id not in nlst:
@@ -205,6 +233,9 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, childrenIdList
         print("this is action into skill's branch - accumulated named actions, ", named_actions)
 
         # TODO: Write to prism with named_actions
+        _regenerate_prism_for(namified_cluster2children[skill_id], skill_id)
+
+        # maybe don't model check when there are only one action...
 
 
         # base_folder = Path.cwd() / "grab-model-checking" / "prisms"
