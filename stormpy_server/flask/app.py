@@ -46,7 +46,7 @@ ID2NAME = {
     "toLocationType": "Go To",
     "stopStretchType": "Stop Stretch Action",
     "saveLogStretchType": "Save Stretch Log",
-    "placeAsideType": "Place Aside Object",
+    "putAsideType": "Put Aside Object",
     "grabType": "Grab Object",
     "sayType": "Stretch Say",
     "moveForwardType": "Move Forward",
@@ -60,7 +60,7 @@ ID2NAME = {
 
 PARAM_ACCEPTING_TYPES = {
     "grabType",
-    "placeAsideType",
+    "putAsideType",
     "handObjToType", # this takes in two params
     "sayType",
     "moveForwardType",
@@ -72,66 +72,9 @@ OBJECT_CONST = {
     "obstacle":         "OBS",
 }
 
-##########
-# MDP building-related functions
-def namify_parameterized_action(act_id):
-    parts = [p.strip() for p in act_id.split("+")]
-    base_id, suffixes = parts[0], parts[1:]
-    prefix = next((k for k in ID2NAME if base_id.startswith(k)), None)
-    base_name = ID2NAME.get(prefix, f"UNKNOWN:{base_id}")
-
-    readable_parts = [base_name] + suffixes
-
-    if len(readable_parts) == 3:
-        last = readable_parts[-1].lower()
-        if last in {"elderly person", "facility employee"}:
-            readable_parts[-1] = "Person"
-    
-    sets_of_strings = [
-        p.lower().replace(" ", "_")           
-        for p in readable_parts
-    ]
-
-    return "_".join(sets_of_strings)
-
-
-
-def build_mdp(actions):
-    global states, transitions, labels
-    """
-    Build a fresh (states, transitions, labels) triple from an ordered list
-    of actions, e.g.  ['Close Gripper', 'Open Gripper'].
-    - states      :  {'c0', 'c1', 'c2'}
-    - transitions :  {('c0','c1',1.0,'Close Gripper'), ('c1','c2',1.0,'Open Gripper')}
-                     (a *set* — so we can remove/replace edges easily)
-    - labels      :  ['label "a0" = s=0;', 'label "xyz-complete" = s=1;', ...] 
-        <- only the initial state has a obscure symbol, while other labels are {action_name}-complete
-        for referring to the states AFTER some action named 'action_name'
-    """
-    old_trans = transitions.copy() 
-
-    states = {f"c{i}" for i in range(len(actions) + 1)}
-
-    new_trans = set()
-    for i, base_act in enumerate(actions):
-        frm, to = f"c{i}", f"c{i+1}"
-        old_t   = next((t for t in old_trans if t[0] == frm and t[1] == to), None)
-
-        label = old_t[3] if old_t else base_act  # keep previous label if exists
-        new_trans.add((frm, to, 1.0, label))
-
-    transitions = new_trans
-    # labels      = [f'label "a{i}" = s={i};' for i in range(len(actions) + 1)] <- uncomment if all label prefixes to be 'a'
-    
-    labels = list()
-    labels.append('label "start" = s=0;')
-    for i in range(1, len(actions) + 1):
-        action_name = actions[i - 1].lower().replace(' ', '_').replace('(', '').replace(')', '')
-        labels.append(f'label "{action_name}_complete" = s={i};')
-        #labels.append(f'label "a{actions}-complete" = s={i};')
-
-    return states, transitions, labels
-
+PARAM_PREFIXES = {          # first word of every parameter you support
+    "delivery", "obstacle", "elderly", "facility", "person"
+}
 
 ##########
 # Prism file writing-related functions
@@ -145,11 +88,6 @@ def timestamp_name(folder: Path, stem: str = "gripper") -> Path:
         candidate = folder / f"{ts}_{stem}_{n:03}.prism"
     return candidate
 
-
-OBJECT_CONST = {                    
-    "delivery_object": "OBJ",
-    "obstacle":         "OBS",
-}
 
 def _const_for(action: str) -> str:
     parts = action.split("_")
@@ -253,8 +191,8 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, childrenIdList
         actions = cluster2children[skill_id]
         print("this is action into skill's branch - accumulated actions, ", actions)
 
-        # NAMIFY
-        # e.g. "grabType - "
+        #NAMIFY - FIN
+        #e.g. "grabType - "
         nlst = namified_cluster2children[dst_id]
         if true_src_id not in nlst:
             prefix = next((k for k in ID2NAME if true_src_id.startswith(k)), None)
@@ -266,8 +204,9 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, childrenIdList
         named_actions = namified_cluster2children[skill_id]
         print("this is action into skill's branch - accumulated named actions, ", named_actions)
 
+        # TODO: Write to prism with named_actions
 
-        # # Write to prism 
+
         # base_folder = Path.cwd() / "grab-model-checking" / "prisms"
         # out_folder = out_folder = base_folder / skill_id  
         # out_folder.mkdir(parents=True, exist_ok=True)      
@@ -307,6 +246,11 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, childrenIdList
 
             if f"+{true_src_id}" not in actions[idx]:
                 actions[idx] = f"{actions[idx]}+{param_name}+{true_src_id}"
+
+                # NAMIFY
+                param_in_underscore = param_name.strip().lower().replace(" ", "_")
+                namified_cluster2children[cluster_id][idx] += f"_{param_in_underscore}"
+                
             skill_id = cluster_id
             break
 
@@ -314,9 +258,12 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, childrenIdList
             actions = cluster2children[skill_id]
             print("this is param into action's branch - actions, ", actions)
 
-        # NAMIFY
+            named_actions = namified_cluster2children[skill_id]
+            print("this is action into skill's branch - accumulated named actions, ", named_actions)
 
-        # # Write to prism
+
+        # TODO: Write to prism with named_actions
+
         # base_folder = Path.cwd() / "grab-model-checking" / "prisms"
         # out_folder = out_folder = base_folder / skill_id  
         # out_folder.mkdir(parents=True, exist_ok=True)      
@@ -348,17 +295,28 @@ def revise_model(deleted_thing_id, deleted_from_parentId):
 
         # Delete Action from the matching Action Cluster's list
         action_list_of_cluster = cluster2children.get(deleted_from_parentId, {})
+        print("action_list_of_cluster, ", action_list_of_cluster)
         if deleted_thing_id in action_list_of_cluster:
-            action_list_of_cluster.remove(deleted_thing_id)
+            idx = action_list_of_cluster.index(deleted_thing_id)   
+            action_list_of_cluster.pop(idx)
+        else:
+            idx = None
 
         actions_for_prism = cluster2children[deleted_from_parentId]
-        print("this is action into skill's branch - actions_for_prism, ", actions_for_prism)
+        print("this is action into skill's branch DELETED - actions_for_prism, ", actions_for_prism)
+
+        # remove from namifiedcluster2children
+        if idx is not None:
+            namified_action_list_of_cluster = namified_cluster2children.get(deleted_from_parentId, {})
+            # get the index of what got deleted in action_list and pop that very same index in namified_action_list_of_cluster
+            namified_action_list_of_cluster.pop(idx)
+            
+            named_actions = namified_cluster2children[deleted_from_parentId]
+            print("this is the namified action into skill's branch DELETED - named_actions, ", named_actions)
 
     # 3) Parameter removed from Action
     elif any(deleted_from_parentId.startswith(t) for t in PARAM_ACCEPTING_TYPES):
         
-        # FOR NATE
-        print("this is the id of the thing getting deleted - ", deleted_thing_id)
         #####
         for cluster_id, actions in cluster2children.items():
             idx = next(
@@ -374,11 +332,23 @@ def revise_model(deleted_thing_id, deleted_from_parentId):
             # Remove the parameter in that action
             actions[idx] = actions[idx].split("+", 1)[0]
 
-
-    # NAMIFYING
-
-    print("this is cluster2children, ", cluster2children)
-    print("this is program2cluster," ,program2cluster)
+            namified_action_list_of_cluster = namified_cluster2children.get(cluster_id, {})
+            
+            def strip_param_suffix(parameterized):
+                parts = parameterized.split("_")
+                cut = next((i for i, seg in enumerate(parts) if seg in PARAM_PREFIXES),
+                        len(parts))       # if no param token, keep all
+                return "_".join(parts[:cut])
+            
+            namified_action_list_of_cluster[idx] = strip_param_suffix(namified_action_list_of_cluster[idx])
+            print("this is the namified action into param's branch DELETED - named_actions, ", namified_action_list_of_cluster)
+            
+        actions_for_prism = actions
+        print("this is action into param's branch DELETED - actions_for_prism, ", actions_for_prism)
+        
+        
+    #print("this is cluster2children, ", cluster2children)
+    #print("this is program2cluster," ,program2cluster)
 
 # Main function 3
 def handle_battery(level, value):
