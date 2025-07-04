@@ -178,7 +178,7 @@ def write_prism(actions_list, out_folder, file_ts):
     outfile.write_text(prism_text)
     return str(outfile)
 
-def _regenerate_prism_for(namified_action_list, skill_id):
+def generate_prism_files(namified_action_list, skill_id):
     """Write / rewrite the PRISM file for one skill cluster."""
 
     base = Path.cwd() / "grab-model-checking" / "prisms" 
@@ -232,17 +232,11 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, childrenIdList
         named_actions = namified_cluster2children[skill_id]
         print("this is action into skill's branch - accumulated named actions, ", named_actions)
 
-        # TODO: Write to prism with named_actions
-        _regenerate_prism_for(namified_cluster2children[skill_id], skill_id)
+        # Write to prism with named_actions
+        generate_prism_files(named_actions, skill_id)
 
         # maybe don't model check when there are only one action...
 
-
-        # base_folder = Path.cwd() / "grab-model-checking" / "prisms"
-        # out_folder = out_folder = base_folder / skill_id  
-        # out_folder.mkdir(parents=True, exist_ok=True)      
-        # out_file   = write_prism(actions_for_prism, out_folder)
-        # print("prism written with just actions")
 
     # Action Cluster into Program 
     elif "program" in dst_id:
@@ -292,14 +286,9 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, childrenIdList
             named_actions = namified_cluster2children[skill_id]
             print("this is action into skill's branch - accumulated named actions, ", named_actions)
 
+        # Write to prism with named_actions
+        generate_prism_files(named_actions, skill_id)
 
-        # TODO: Write to prism with named_actions
-
-        # base_folder = Path.cwd() / "grab-model-checking" / "prisms"
-        # out_folder = out_folder = base_folder / skill_id  
-        # out_folder.mkdir(parents=True, exist_ok=True)      
-        # out_file   = write_prism(actions_for_prism, out_folder)
-        # print("prism written with params")
         
     print("this is cluster2children, ", cluster2children)
     print("this is program2cluster," ,program2cluster)
@@ -345,6 +334,9 @@ def revise_model(deleted_thing_id, deleted_from_parentId):
             named_actions = namified_cluster2children[deleted_from_parentId]
             print("this is the namified action into skill's branch DELETED - named_actions, ", named_actions)
 
+        # Write to prism with named_actions
+        generate_prism_files(named_actions, deleted_from_parentId)
+
     # 3) Parameter removed from Action
     elif any(deleted_from_parentId.startswith(t) for t in PARAM_ACCEPTING_TYPES):
         
@@ -373,6 +365,9 @@ def revise_model(deleted_thing_id, deleted_from_parentId):
             
             namified_action_list_of_cluster[idx] = strip_param_suffix(namified_action_list_of_cluster[idx])
             print("this is the namified action into param's branch DELETED - named_actions, ", namified_action_list_of_cluster)
+
+            # Write to prism with named_actions
+            generate_prism_files(namified_cluster2children[cluster_id], cluster_id)
             
         actions_for_prism = actions
         print("this is action into param's branch DELETED - actions_for_prism, ", actions_for_prism)
