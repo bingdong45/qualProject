@@ -27,6 +27,10 @@ place-b7daabbd-6e24-4b8f-9c8e-5ea22d727ad0
 place-c7daabbd-6e24-4b8f-9c8e-5ea22d727ad0
 place-c7daabbd-6e24-4b8f-9c8e-5ea22d727ad9
 program-484de43e-adaa-4801-a23b-bca38e211365
+program-584de43e-adaa-4801-a23b-bca38e211365
+program-684de43e-adaa-4801-a23b-bca38e211365
+program-784de43e-adaa-4801-a23b-bca38e211365
+program-884de43e-adaa-4801-a23b-bca38e211365
 robotWorkZone
 robotiq_85_base_link
 robotiq_85_left_finger_link
