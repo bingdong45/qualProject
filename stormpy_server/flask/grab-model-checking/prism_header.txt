@@ -11,5 +11,6 @@ const int ACT_MOVE_OBJ = 3;
 const int ACT_MOVE_OBS = 4;
 const int ACT_HAND_OBJ = 5;
 const int ACT_HAND_OBS = 6;
+const int ACT_GO_CHARGER = 7;
 
 global everHeld_OBJ : bool init false;

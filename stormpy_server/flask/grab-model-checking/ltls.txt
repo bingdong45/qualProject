@@ -1,2 +1,3 @@
 P>=1 [ ( !"hand_delivery" ) U "everHeld_delivery" ]
 P>=1 [ F "hand_delivery" ]
+P<=0 [ F ( "go_charger" & !"battery20Warning" ) ]

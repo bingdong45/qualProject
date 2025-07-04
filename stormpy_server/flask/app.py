@@ -66,12 +66,14 @@ PARAM_ACCEPTING_TYPES = {
     "handObjToType", # this takes in two params
     "sayType",
     "moveForwardType",
-    "rotateType"
+    "rotateType",
+    "toLocationType"
 }
 
 OBJECT_CONST = {                     
     "target_parcel": "OBJ",
     "other_residents_parcel":         "OBS",
+    "battery_charging_station": "CHARGER",
 }
 
 PARAM_PREFIXES = {          # first word of every parameter you support
@@ -142,8 +144,15 @@ def transition(idx: int, action: str) -> str:
         else:
             updates += [f"(lastAction'=ACT_HAND_{const})"]
     
-    elif verb in ["move", "go"]:
+    elif verb == "move":
         const = _const_for(action)
+    
+    elif verb == "go":
+        const = _const_for(action)
+        if const == "NONE":
+            updates += ["(lastAction'=ACT_NONE)"]
+        else:
+            updates += [f"(lastAction'=ACT_GO_{const})"]
 
 
     else:
@@ -176,7 +185,7 @@ def write_prism(actions_list, out_folder, file_ts, warn20 = False, warn5 = False
         "module action_sequence",
         f"\tpc : [0..{n}] init 0;",
         "\theld : [0..2] init NONE;",
-        "\tlastAction: [0..6] init ACT_NONE;"
+        "\tlastAction: [0..7] init ACT_NONE;"
     ]
     for i, act in enumerate(actions_list):
         lines.append(transition(i, act))

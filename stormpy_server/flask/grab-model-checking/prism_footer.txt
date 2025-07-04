@@ -1,3 +1,5 @@
 label "hand_delivery" = (lastAction = ACT_HAND_OBJ);
 label "held_is_OBJ" = (held = OBJ);
 label "everHeld_delivery" = (everHeld_OBJ);
+label "go_charger" = (lastAction = ACT_GO_CHARGER);
+label "battery20Warning" = (battery20Warning);
