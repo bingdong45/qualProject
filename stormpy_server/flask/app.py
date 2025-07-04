@@ -142,7 +142,7 @@ def transition(idx: int, action: str) -> str:
         else:
             updates += [f"(lastAction'=ACT_HAND_{const})"]
     
-    elif verb == "move":
+    elif verb in ["move", "go"]:
         const = _const_for(action)
 
 
