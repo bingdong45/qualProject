@@ -124,7 +124,7 @@ def transition(idx: int, action: str) -> str:
             updates += [f"(lastAction'=ACT_GRAB_{const})"]
                     
 
-    elif verb == "put":        # covers place_aside_* etc.
+    elif verb == "put":        
         const = _const_for(action)
         #guard   += f" & held = {const}"
         updates += ["(held'=NONE)"]
@@ -141,6 +141,10 @@ def transition(idx: int, action: str) -> str:
             updates += ["(lastAction'=ACT_NONE)"]
         else:
             updates += [f"(lastAction'=ACT_HAND_{const})"]
+    
+    elif verb == "move":
+        const = _const_for(action)
+
 
     else:
         raise ValueError(f"Unknown verb in action '{action}'")
@@ -148,7 +152,7 @@ def transition(idx: int, action: str) -> str:
     return f"[{action}] {guard} -> {' & '.join(updates)};"
 
 
-def write_prism(actions_list, out_folder, file_ts):
+def write_prism(actions_list, out_folder, file_ts, warn20 = False, warn5 = False):
     global HEADER_PATH
     global FOOTER_PATH
 
@@ -157,7 +161,15 @@ def write_prism(actions_list, out_folder, file_ts):
     full_footer_path = os.path.join(hd_ft_folder, FOOTER_PATH)
 
     n = len(actions_list)
+
     header = Path(full_header_path).read_text()
+
+    battery_globals = [
+        f"global battery20Warning: bool init {'true' if warn20 else 'false'};",
+        f"global battery5Warning : bool init {'true' if warn5  else 'false'};",
+        ""
+    ]
+
     footer = Path(full_footer_path).read_text()
 
     lines = [
@@ -170,7 +182,7 @@ def write_prism(actions_list, out_folder, file_ts):
         lines.append(transition(i, act))
     lines.append("endmodule")
 
-    prism_text = "\n".join([header, "", *lines, "", footer])
+    prism_text = "\n".join([header, *battery_globals, "", *lines, "", footer])
 
     #outfile = out_folder / f"{ts}_hold.prism" # this holds one prism for one skillType -> TODO: do this in the real version
     outfile = out_folder / f"{file_ts}_hold.prism"
@@ -180,6 +192,8 @@ def write_prism(actions_list, out_folder, file_ts):
 
 def model_checking(namified_action_list, skill_id):
     """Write / rewrite the PRISM file for one skill cluster."""
+    global battery20Warning
+    global battery5Warning
 
     base = Path.cwd() / "grab-model-checking" / "prisms" 
     candidate_folders = sorted(base.glob(f"*_{skill_id}")) 
@@ -199,7 +213,7 @@ def model_checking(namified_action_list, skill_id):
         return
 
     file_ts = datetime.now(CHI).strftime("%H%M%S")  
-    write_prism(namified_action_list, base, file_ts)
+    write_prism(namified_action_list, base, file_ts, battery20Warning, battery5Warning)
     out_file = base / (file_ts + '_hold.prism')          
     print(f"PRISM written to {out_file}")
 
@@ -398,101 +412,7 @@ def handle_battery(level, value):
     elif level == 5:
         battery5Warning = value
 
-def build_and_check_model(true_src_id, src_name, dst_id, dst_idx_to_mother, childrenIdList):
-    global cluster2children, program2cluster  
-
-    # Action into Skill
-    if "skill" in dst_id:
-        lst = cluster2children[dst_id]  
-        if true_src_id not in lst:
-            lst.insert(dst_idx_to_mother, true_src_id)
-
-        skill_id = dst_id                                
-        #actions_for_prism = cluster2children[skill_id]
-        #print("this is action into skill's branch - actions_for_prism, ", actions_for_prism) # this focuses on the very cluster that we are looking at
-        actions_for_prism = [namify_parameterized_action(action_id) for action_id in cluster2children[skill_id]]
-        print("this is action into skill's branch - actions_for_prism, ", actions_for_prism)
-
-        # Write to prism
-        base_folder = Path.cwd() / "grab-model-checking" / "prisms"
-        out_folder = out_folder = base_folder / skill_id  
-        out_folder.mkdir(parents=True, exist_ok=True)      
-        out_file   = write_prism(actions_for_prism, out_folder)
-        print("prism written with just actions")
-
-    # Skill into Program 
-    elif "program" in dst_id:
-        #dst_id is program
-        #src_id is skill
-        program2cluster[dst_id] = childrenIdList # this would be the skills
-
-    # Param into Action 
-    elif any(dst_id.startswith(t) for t in PARAM_ACCEPTING_TYPES):
-        #dst_id is action
-        #src_id is param
-
-        param_name = src_name
-        target_id = dst_id
-        skill_id   = None
-        print("dst_id, ", dst_id)
-        print("param_name, ", param_name)
-    
-        #print("param_id, ", param_id)
-        print("target_id, ", target_id) # this should match the id of hand object to "grabType"
-
-        for cluster_id, actions in cluster2children.items():
-            try:
-                print("actions, ", actions)
-                idx = actions.index(target_id)
-            except ValueError:
-                idx = next(
-                (
-                    i for i, act in enumerate(actions)
-                    if act.split("+", 1)[0] == target_id      # base part
-                ),
-                None,
-                )
-                if idx is None:
-                    continue # check for the next skillset
-
-            #print("existing actions[idx], ", actions[idx])
-
-            # TODO: don't add param_name just yet
-            if f"+{param_name}" not in actions[idx]:
-                actions[idx] = f"{actions[idx]}+{param_name}"
-            skill_id = cluster_id
-            break
-
-        if skill_id is not None:
-            #actions_for_prism = cluster2children[skill_id]
-            #print("this is param into action's branch - actions_for_prism, ", actions_for_prism) # this focuses on the very cluster that we are looking at
-
-            actions_for_prism = [namify_parameterized_action(action_id) for action_id in cluster2children[skill_id]]
-            print("this is param into action's branch - actions_for_prism, ", actions_for_prism)
-
-            # # Write to prism
-            # base_folder = Path.cwd() / "grab-model-checking" / "prisms"
-            # out_folder = out_folder = base_folder / skill_id  
-            # out_folder.mkdir(parents=True, exist_ok=True)      
-            # out_file   = write_prism(actions_for_prism, out_folder)
-            # print("prism written with params")
-        
-    print("this is the param version of cluster2children, ", cluster2children)
-    print("this is program2cluster," ,program2cluster)
-
-    
-    # # LTL model checking
-    # ltl_file = Path.cwd() / "grab-model-checking" / "ltls.txt"
-    # with open(ltl_file, "r") as f:
-    #     for line in f:
-    #         formula = line.strip()
-    #         prism_program = stormpy.parse_prism_program(out_file) #noticed that when parentId don't match, prism file is just not written at all.
-    #         prism_model = stormpy.build_model(prism_program)
-    #         properties = stormpy.parse_properties(formula, prism_program)
-    #         result = stormpy.model_checking(prism_model, properties[0]).at(0)
-    #         print("LTL result:", formula, "→", result)
-
-
+ 
 @app.route("/receive_data", methods=["POST"])
 def receive_data():
     global last_program_data # TODO: pretty sure this need not be a global variable
