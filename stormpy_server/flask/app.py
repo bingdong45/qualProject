@@ -178,7 +178,7 @@ def write_prism(actions_list, out_folder, file_ts):
     outfile.write_text(prism_text)
     return str(outfile)
 
-def generate_prism_files(namified_action_list, skill_id):
+def model_checking(namified_action_list, skill_id):
     """Write / rewrite the PRISM file for one skill cluster."""
 
     base = Path.cwd() / "grab-model-checking" / "prisms" 
@@ -199,8 +199,20 @@ def generate_prism_files(namified_action_list, skill_id):
         return
 
     file_ts = datetime.now(CHI).strftime("%H%M%S")  
-    write_prism(namified_action_list, base, file_ts)          
-    print(f"PRISM written to {base / (file_ts + '_hold.prism')}")
+    write_prism(namified_action_list, base, file_ts)
+    out_file = base / (file_ts + '_hold.prism')          
+    print(f"PRISM written to {out_file}")
+
+    # LTL model checking
+    ltl_file = Path.cwd() / "grab-model-checking" / "ltls.txt"
+    with open(ltl_file, "r") as f:
+        for line in f:
+            formula = line.strip()
+            prism_program = stormpy.parse_prism_program(str(out_file)) #noticed that when parentId don't match, prism file is just not written at all.
+            prism_model = stormpy.build_model(prism_program)
+            properties = stormpy.parse_properties(formula, prism_program)
+            result = stormpy.model_checking(prism_model, properties[0]).at(0)
+            print("LTL result:", formula, "→", result)
 
 
 ##########
@@ -232,10 +244,9 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, childrenIdList
         named_actions = namified_cluster2children[skill_id]
         print("this is action into skill's branch - accumulated named actions, ", named_actions)
 
-        # Write to prism with named_actions
-        generate_prism_files(named_actions, skill_id)
+        # Write to prism with named_actions AND do model checking for that prism
+        model_checking(named_actions, skill_id)
 
-        # maybe don't model check when there are only one action...
 
 
     # Action Cluster into Program 
@@ -286,8 +297,8 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, childrenIdList
             named_actions = namified_cluster2children[skill_id]
             print("this is action into skill's branch - accumulated named actions, ", named_actions)
 
-        # Write to prism with named_actions
-        generate_prism_files(named_actions, skill_id)
+        # Write to prism with named_actions AND do model checking for that prism
+        model_checking(named_actions, skill_id)
 
         
     print("this is cluster2children, ", cluster2children)
@@ -334,8 +345,8 @@ def revise_model(deleted_thing_id, deleted_from_parentId):
             named_actions = namified_cluster2children[deleted_from_parentId]
             print("this is the namified action into skill's branch DELETED - named_actions, ", named_actions)
 
-        # Write to prism with named_actions
-        generate_prism_files(named_actions, deleted_from_parentId)
+        # Write to prism with named_actions AND do model checking for that prism
+        model_checking(named_actions, deleted_from_parentId)
 
     # 3) Parameter removed from Action
     elif any(deleted_from_parentId.startswith(t) for t in PARAM_ACCEPTING_TYPES):
@@ -366,8 +377,8 @@ def revise_model(deleted_thing_id, deleted_from_parentId):
             namified_action_list_of_cluster[idx] = strip_param_suffix(namified_action_list_of_cluster[idx])
             print("this is the namified action into param's branch DELETED - named_actions, ", namified_action_list_of_cluster)
 
-            # Write to prism with named_actions
-            generate_prism_files(namified_cluster2children[cluster_id], cluster_id)
+            # Write to prism with named_actions AND do model checking for that prism
+            model_checking(namified_cluster2children[cluster_id], cluster_id)
             
         actions_for_prism = actions
         print("this is action into param's branch DELETED - actions_for_prism, ", actions_for_prism)
