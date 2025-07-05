@@ -204,6 +204,8 @@ def model_checking(namified_action_list, skill_id):
     global battery20Warning
     global battery5Warning
 
+    results = []
+
     base = Path.cwd() / "grab-model-checking" / "prisms" 
     candidate_folders = sorted(base.glob(f"*_{skill_id}")) 
     if candidate_folders:
@@ -229,16 +231,42 @@ def model_checking(namified_action_list, skill_id):
     # LTL model checking
     ltl_file = Path.cwd() / "grab-model-checking" / "ltls.txt"
     results = []
+    ltl_lines = [line.strip() for line in ltl_file.read_text().splitlines()]
 
-    with open(ltl_file, "r") as f:
-        for line in f:
-            formula = line.strip()
-            prism_program = stormpy.parse_prism_program(str(out_file)) 
-            prism_model = stormpy.build_model(prism_program)
-            properties = stormpy.parse_properties(formula, prism_program)
-            result = stormpy.model_checking(prism_model, properties[0]).at(0)
-            print("LTL result:", formula, "→", result)
-            results.append({"formula": formula, "result": result})
+    keywords = set()
+    for action in namified_action_list:
+        parts = action.split("_")
+        keywords.update(parts)
+
+        if "grab" in action or "hand" in action:
+            if "target_parcel" in action:
+                keywords.update({"delivery", "hand"})
+
+    print("keywords, ", keywords)
+
+    relevant_formulas = []
+    for formula in ltl_lines:
+        match_count = sum(1 for kw in keywords if kw in formula)
+        if match_count >= 2: # at least one match for the action and another match for the parameter
+            relevant_formulas.append(formula)
+    
+    prism_program = stormpy.parse_prism_program(str(out_file))
+    prism_model = stormpy.build_model(prism_program)
+    for formula in relevant_formulas:
+        properties = stormpy.parse_properties(formula, prism_program)
+        result = stormpy.model_checking(prism_model, properties[0]).at(0)
+        print("LTL result:", formula, "→", result)
+        results.append({"formula": formula, "result": result})
+
+    # with open(ltl_file, "r") as f:
+    #     for line in f:
+    #         formula = line.strip()
+    #         prism_program = stormpy.parse_prism_program(str(out_file)) 
+    #         prism_model = stormpy.build_model(prism_program)
+    #         properties = stormpy.parse_properties(formula, prism_program)
+    #         result = stormpy.model_checking(prism_model, properties[0]).at(0)
+    #         print("LTL result:", formula, "→", result)
+    #         results.append({"formula": formula, "result": result})
 
     return results
 
@@ -249,7 +277,7 @@ def model_checking(namified_action_list, skill_id):
 def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, childrenIdList):
     global cluster2children, program2cluster, namified_cluster2children 
 
-    ltl_results = []
+    #ltl_results = []
 
     # Action into Action Cluster
     if "skill" in dst_id:
