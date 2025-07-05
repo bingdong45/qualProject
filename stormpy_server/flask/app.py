@@ -277,7 +277,7 @@ def model_checking(namified_action_list, skill_id):
 def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, childrenIdList):
     global cluster2children, program2cluster, namified_cluster2children 
 
-    #ltl_results = []
+    ltl_results = []
 
     # Action into Action Cluster
     if "skill" in dst_id:
@@ -355,7 +355,7 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, childrenIdList
             named_actions = namified_cluster2children[skill_id]
             print("this is action into skill's branch - accumulated named actions, ", named_actions)
 
-        # Write to prism with named_actions AND do model checking for that prism
+        # Write to prism with named_actions AND do model checking for that prism #TODO: this should be one indentation in
         ltl_results = model_checking(named_actions, skill_id)
 
         
