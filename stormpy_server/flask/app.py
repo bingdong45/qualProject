@@ -228,14 +228,19 @@ def model_checking(namified_action_list, skill_id):
 
     # LTL model checking
     ltl_file = Path.cwd() / "grab-model-checking" / "ltls.txt"
+    results = []
+
     with open(ltl_file, "r") as f:
         for line in f:
             formula = line.strip()
-            prism_program = stormpy.parse_prism_program(str(out_file)) #noticed that when parentId don't match, prism file is just not written at all.
+            prism_program = stormpy.parse_prism_program(str(out_file)) 
             prism_model = stormpy.build_model(prism_program)
             properties = stormpy.parse_properties(formula, prism_program)
             result = stormpy.model_checking(prism_model, properties[0]).at(0)
             print("LTL result:", formula, "→", result)
+            results.append({"formula": formula, "result": result})
+
+    return results
 
 
 ##########
@@ -268,7 +273,7 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, childrenIdList
         print("this is action into skill's branch - accumulated named actions, ", named_actions)
 
         # Write to prism with named_actions AND do model checking for that prism
-        model_checking(named_actions, skill_id)
+        ltl_results = model_checking(named_actions, skill_id)
 
 
 
@@ -321,11 +326,13 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, childrenIdList
             print("this is action into skill's branch - accumulated named actions, ", named_actions)
 
         # Write to prism with named_actions AND do model checking for that prism
-        model_checking(named_actions, skill_id)
+        ltl_results = model_checking(named_actions, skill_id)
 
         
     print("this is cluster2children, ", cluster2children)
     print("this is program2cluster," ,program2cluster)
+
+    return ltl_results
 
 # Main function - 2
 def revise_model(deleted_thing_id, deleted_from_parentId):
@@ -472,9 +479,9 @@ def receive_data():
 
         dst_idx_to_mother = destInfo.get("idx", 0) # this is important because actions can switch places
 
-        build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, childrenIdList)
+        ltl_results = build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, childrenIdList)
 
-        return jsonify({"status": "added"}), 200
+        return jsonify({"status": "added", "ltl_results": ltl_results}), 200
     
     elif op == "delete":
         print("thing deleted!")  
