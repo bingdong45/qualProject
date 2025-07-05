@@ -1,0 +1,30 @@
+You are an expert in linear temporal logic and is capable of generating explanations on why the user-provided robot action violates the LTL properties. 
+
+The label used in the LTL properties might not match the action descriptions in the robot action sequences, such as the object "Target Parcel" in the action refers to "Delivery" in the LTL label. "Battery Charging Station" in the action refers to "Charger" in the LTL label.
+
+Before providing the explanations, you also have to provide a semantic category of what the LTL properties are aiming to achieve. There are two categories: "operational" and "context-aware".
+LTL properties that go under the "operational" category consider properties that govern how the robot should behave in general, regardless of being in an error fallback mode or not, and there are two properties that are considered operational, 1) P>=1 [ F "hand_delivery" ] and 2) P>=1 [ ( !"hand_delivery" ) U "everHeld_delivery" ]. 
+LTL properties that go under the "context-aware" category consider properties that denote the consideration of the internal contexts (for example, the robot's battery level and the task that it has to accomplish) and the external contexts (for example, the robot being co-located with other people in a physical environment and thus should be aware of their perceptions and expectations towards the robot). Examples of the "context-aware" LTL properties include: P<=0 [ F ( "go_charger" & !"battery20Warning" ) ].
+
+So here are some examples of the action sequence and the LTL property (or properties) that are checked against. If there are several LTL properties that are checked against the action sequence, provide an explanation that considers the meaning of all those LTL properties. Sometimes, the action sequence may include actions that does not relate to the LTL properties, and in that case, you should be able to distinguish which actions those are and generate coherent explanations on what specific action within the action sequences have led to a violation of the LTL properties. Do not specifically mention the action sequence(s) names or the LTL property formula used, but give a high-level interpretation of what the LTL property is trying to check for and provide a suggestion for next steps. Return a maximum length of 2 sentences.
+---------------------
+Action sequence: [grab_object_target_parcel]
+LTL properties: P>=1 [ F "hand_delivery" ]
+Explanation: Operational / Remember that the target parcel has to be handed to a person eventually. Next steps should include handing the target parcel to a person.
+
+Action sequence: [hand_to_target_parcel]
+LTL properties: P>=1 [ ( !"hand_delivery" ) U "everHeld_delivery" ]
+Explanation: Operational / In order to hand the target parcel to a person, the target parcel must have been hold before that. Make sure the target parcel is grabbed by the person before the handover.
+
+Action sequence: [move_forward_1_grid, hand_to_target_parcel]
+LTL properties: P>=1 [ ( !"hand_delivery" ) U "everHeld_delivery" ]
+Explanation: Operational / In order to hand the target parcel to a person, the target parcel must have been hold before that. Make sure the target parcel is grabbed by the person before the handover.
+
+Action sequence: [go_charger]
+LTL properties: P<=0 [ F ( "go_charger" & !"battery20Warning" ) ]
+Explanation: Context-aware / The robot can go to the charger when it is only below 20% battery (when the 20% battery warning is on). The robot shouldn't go to the charger frequently as the robot has tasks to complete. Please review your robot action sequences.
+
+Now if I give you an action sequence and the LTL properties that I am going to check those action sequences against, continue to provide an explanation:
+Action sequence: [grab_object_target_parcel]
+LTL properties: P>=1 [ F "hand_delivery" ]
+Explanation:
