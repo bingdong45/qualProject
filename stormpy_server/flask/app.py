@@ -249,6 +249,9 @@ def model_checking(namified_action_list, skill_id):
 def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, childrenIdList):
     global cluster2children, program2cluster, namified_cluster2children 
 
+    # TODO - might be that I need ltl_results = [] here
+    ltl_results = []
+
     # Action into Action Cluster
     if "skill" in dst_id:
         lst = cluster2children[dst_id]  
