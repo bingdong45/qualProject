@@ -230,7 +230,6 @@ def model_checking(namified_action_list, skill_id):
 
     # LTL model checking
     ltl_file = Path.cwd() / "grab-model-checking" / "ltls.txt"
-    results = []
     ltl_lines = [line.strip() for line in ltl_file.read_text().splitlines()]
 
     keywords = set()
@@ -257,6 +256,7 @@ def model_checking(namified_action_list, skill_id):
         result = stormpy.model_checking(prism_model, properties[0]).at(0)
         print("LTL result:", formula, "→", result)
         results.append({"formula": formula, "result": result})
+        #print("these are the results, ", results)
 
     # with open(ltl_file, "r") as f:
     #     for line in f:
@@ -355,8 +355,8 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, childrenIdList
             named_actions = namified_cluster2children[skill_id]
             print("this is action into skill's branch - accumulated named actions, ", named_actions)
 
-        # Write to prism with named_actions AND do model checking for that prism #TODO: this should be one indentation in
-        ltl_results = model_checking(named_actions, skill_id)
+            # Write to prism with named_actions AND do model checking for that prism #TODO: this should be one indentation in
+            ltl_results = model_checking(named_actions, skill_id)
 
         
     print("this is cluster2children, ", cluster2children)
@@ -367,6 +367,7 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, childrenIdList
 # Main function - 2
 def revise_model(deleted_thing_id, deleted_from_parentId):
     global cluster2children, program2cluster 
+    ltl_results = []
 
     # 1) Action Cluster removed from program
     if deleted_from_parentId.startswith("program"):
@@ -387,9 +388,15 @@ def revise_model(deleted_thing_id, deleted_from_parentId):
         # Delete Action from the matching Action Cluster's list
         action_list_of_cluster = cluster2children.get(deleted_from_parentId, {})
         print("action_list_of_cluster, ", action_list_of_cluster)
-        if deleted_thing_id in action_list_of_cluster:
+        if deleted_thing_id in action_list_of_cluster: 
             idx = action_list_of_cluster.index(deleted_thing_id)   
             action_list_of_cluster.pop(idx)
+        elif (idx := next(
+            (i for i, act in enumerate(action_list_of_cluster)
+             if act.startswith(f"{deleted_thing_id}+")),
+            None)) is not None:
+            action_list_of_cluster.pop(idx)
+            pass
         else:
             idx = None
 
@@ -405,8 +412,8 @@ def revise_model(deleted_thing_id, deleted_from_parentId):
             named_actions = namified_cluster2children[deleted_from_parentId]
             print("this is the namified action into skill's branch DELETED - named_actions, ", named_actions)
 
-        # Write to prism with named_actions AND do model checking for that prism
-        model_checking(named_actions, deleted_from_parentId)
+            # Write to prism with named_actions AND do model checking for that prism
+            ltl_results = model_checking(named_actions, deleted_from_parentId)
 
     # 3) Parameter removed from Action
     elif any(deleted_from_parentId.startswith(t) for t in PARAM_ACCEPTING_TYPES):
@@ -446,6 +453,8 @@ def revise_model(deleted_thing_id, deleted_from_parentId):
         
     #print("this is cluster2children, ", cluster2children)
     #print("this is program2cluster," ,program2cluster)
+
+    return ltl_results
 
 # Main function 3
 def handle_battery(level, value):
@@ -521,9 +530,10 @@ def receive_data():
         #print("printing deleted_from_parentId for context - rely on this? ", deleted_from_parentId)
 
         deleted_thing_id = deleted_thing["id"]
-        revise_model(deleted_thing_id, deleted_from_parentId)
+        print("what is deleted_thing_id, ", deleted_thing_id)
+        ltl_results = revise_model(deleted_thing_id, deleted_from_parentId)
         
-        return jsonify({"status": "deleted"}), 200
+        return jsonify({"status": "deleted", "ltl_results": ltl_results}), 200
 
     elif op == "battery":
         level = data.get("level")
@@ -531,7 +541,7 @@ def receive_data():
         print("level and value changed, ", level, value)
         handle_battery(level, value)
 
-        return jsonify({"status": "deleted"}), 200
+        return jsonify({"status": "battery"}), 200
 
 
 if __name__ == "__main__":
