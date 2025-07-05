@@ -275,7 +275,7 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, childrenIdList
         print("this is action into skill's branch - accumulated named actions, ", named_actions)
 
         # Write to prism with named_actions AND do model checking for that prism
-        ltl_results = model_checking(named_actions, skill_id)
+        # ltl_results = model_checking(named_actions, skill_id) # it doesn't even write the prisms
 
 
 
@@ -410,7 +410,7 @@ def revise_model(deleted_thing_id, deleted_from_parentId):
             print("this is the namified action into param's branch DELETED - named_actions, ", namified_action_list_of_cluster)
 
             # Write to prism with named_actions AND do model checking for that prism
-            model_checking(namified_cluster2children[cluster_id], cluster_id)
+            #model_checking(namified_cluster2children[cluster_id], cluster_id)
             
         actions_for_prism = actions
         print("this is action into param's branch DELETED - actions_for_prism, ", actions_for_prism)
