@@ -23,7 +23,6 @@ CORS(
 
 last_program_data = None; childrenIdList = None
 
-states = set(); transitions = set(); labels = list()
         
 actions_list      = []          
 
@@ -195,7 +194,7 @@ def write_prism(actions_list, out_folder, file_ts, warn20 = False, warn5 = False
 
     prism_text = "\n".join([header, *battery_globals, "", *lines, "", footer])
 
-    #outfile = out_folder / f"{ts}_hold.prism" # this holds one prism for one skillType -> TODO: do this in the real version
+    #outfile = out_folder / f"{ts}_hold.prism" # this holds one prism for one skillType -> REMEMBER: do this in the real version
     outfile = out_folder / f"{file_ts}_hold.prism"
     
     outfile.write_text(prism_text)
@@ -306,6 +305,8 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, childrenIdList
 
     ltl_results = []
 
+    # Action into Concurrent Action Cluster #TODO
+
     # Action into Action Cluster
     if "skill" in dst_id:
         lst = cluster2children[dst_id]  
@@ -378,7 +379,7 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, childrenIdList
             named_actions = namified_cluster2children[skill_id]
             print("this is action into skill's branch - accumulated named actions, ", named_actions)
 
-            # Write to prism with named_actions AND do model checking for that prism #TODO: this should be one indentation in
+            # Write to prism with named_actions AND do model checking for that prism 
             ltl_msg = model_checking(named_actions, skill_id)
             print("ltl_msg passing through ok, ", ltl_msg)
             if ltl_msg:
@@ -408,6 +409,7 @@ def revise_model(deleted_thing_id, deleted_from_parentId):
             del cluster2children[deleted_thing_id]
 
 
+    # Action into Concurrent Action Cluster #TODO
     # 2) Action removed from Action Cluster
     elif deleted_from_parentId.startswith("skill"):
 
