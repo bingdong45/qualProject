@@ -1,7 +1,6 @@
-from flask import Flask, request, jsonify, Response
+from flask import Flask, request, jsonify
 from flask_cors import CORS, cross_origin
-import json
-import re
+
 import os, itertools
 from pathlib import Path
 from pprint import pprint
@@ -9,9 +8,9 @@ from datetime import datetime
 from zoneinfo import ZoneInfo 
 from collections import defaultdict
 
-
-#from tulip.interfaces import stormpy as stormpy_int
 import stormpy
+
+from openai import OpenAI
 
 app = Flask(__name__)
 
@@ -41,6 +40,9 @@ with open(full_template_file_path, "r") as file:
 
 HEADER_PATH = "prism_header.txt"
 FOOTER_PATH = "prism_footer.txt"
+
+PROMPT_PATH = Path.cwd() / "llm-prompting-test" / "prompts" / "v3-system-prompt.txt"
+SYSTEM_PROMPT = PROMPT_PATH.read_text()
 
 #ID to real name mapping (only for actions because parameters will be called verbatim using sourceName)
 ID2NAME = {
@@ -199,12 +201,42 @@ def write_prism(actions_list, out_folder, file_ts, warn20 = False, warn5 = False
     outfile.write_text(prism_text)
     return str(outfile)
 
+#########
+# Model checking-related functions
+def explain_ltl(action_sequence, ltl_props):
+    global PROMPT_PATH, SYSTEM_PROMPT
+    
+    # LLM violation interpretation
+    client = OpenAI(api_key=os.getenv("OPENAI_API_KEY"))
+
+    messages = [
+        {"role": "system", "content": SYSTEM_PROMPT},
+        {
+            "role": "user",
+            "content": (
+                f"Action sequence: {action_sequence}\n"
+                f"LTL properties: {ltl_props}\n"
+                "Explanation:"
+            ),
+        },
+    ]
+    #print("messages, ", messages)
+    reply = client.chat.completions.create(
+        model="gpt-4o-mini",
+        messages=messages,
+        temperature=0.2,
+    )
+    #print("reply, ", reply)
+    return reply.choices[0].message.content.strip()
+
+
 def model_checking(namified_action_list, skill_id):
     """Write / rewrite the PRISM file for one skill cluster."""
     global battery20Warning
     global battery5Warning
 
     results = []
+    violated = [] 
 
     base = Path.cwd() / "grab-model-checking" / "prisms" 
     candidate_folders = sorted(base.glob(f"*_{skill_id}")) 
@@ -253,22 +285,17 @@ def model_checking(namified_action_list, skill_id):
     prism_model = stormpy.build_model(prism_program)
     for formula in relevant_formulas:
         properties = stormpy.parse_properties(formula, prism_program)
-        result = stormpy.model_checking(prism_model, properties[0]).at(0)
-        print("LTL result:", formula, "→", result)
-        results.append({"formula": formula, "result": result})
-        #print("these are the results, ", results)
+        ok = stormpy.model_checking(prism_model, properties[0]).at(0)
+        if not ok: 
+            violated.append(formula)
+    if not violated:
+        return ""
+    
+    action_str = "[" + ", ".join(namified_action_list) + "]"
+    props_str  = ", ".join(violated)
 
-    # with open(ltl_file, "r") as f:
-    #     for line in f:
-    #         formula = line.strip()
-    #         prism_program = stormpy.parse_prism_program(str(out_file)) 
-    #         prism_model = stormpy.build_model(prism_program)
-    #         properties = stormpy.parse_properties(formula, prism_program)
-    #         result = stormpy.model_checking(prism_model, properties[0]).at(0)
-    #         print("LTL result:", formula, "→", result)
-    #         results.append({"formula": formula, "result": result})
+    return explain_ltl(action_str, props_str)
 
-    return results
 
 
 ##########
@@ -301,10 +328,6 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, childrenIdList
         skill_id = dst_id
         named_actions = namified_cluster2children[skill_id]
         print("this is action into skill's branch - accumulated named actions, ", named_actions)
-
-        # Write to prism with named_actions AND do model checking for that prism
-        # ltl_results = model_checking(named_actions, skill_id) # it doesn't even write the prisms
-
 
 
     # Action Cluster into Program 
@@ -356,7 +379,10 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, childrenIdList
             print("this is action into skill's branch - accumulated named actions, ", named_actions)
 
             # Write to prism with named_actions AND do model checking for that prism #TODO: this should be one indentation in
-            ltl_results = model_checking(named_actions, skill_id)
+            ltl_msg = model_checking(named_actions, skill_id)
+            print("ltl_msg passing through ok, ", ltl_msg)
+            if ltl_msg:
+                ltl_results.append(ltl_msg)
 
         
     print("this is cluster2children, ", cluster2children)
@@ -413,7 +439,9 @@ def revise_model(deleted_thing_id, deleted_from_parentId):
             print("this is the namified action into skill's branch DELETED - named_actions, ", named_actions)
 
             # Write to prism with named_actions AND do model checking for that prism
-            ltl_results = model_checking(named_actions, deleted_from_parentId)
+            ltl_msg = model_checking(named_actions, deleted_from_parentId)
+            if ltl_msg:
+                ltl_results.append(ltl_msg)
 
     # 3) Parameter removed from Action
     elif any(deleted_from_parentId.startswith(t) for t in PARAM_ACCEPTING_TYPES):
@@ -447,8 +475,8 @@ def revise_model(deleted_thing_id, deleted_from_parentId):
             # Write to prism with named_actions AND do model checking for that prism
             #model_checking(namified_cluster2children[cluster_id], cluster_id)
             
-        actions_for_prism = actions
-        print("this is action into param's branch DELETED - actions_for_prism, ", actions_for_prism)
+            actions_for_prism = actions
+            print("this is action into param's branch DELETED - actions_for_prism, ", actions_for_prism)
         
         
     #print("this is cluster2children, ", cluster2children)
