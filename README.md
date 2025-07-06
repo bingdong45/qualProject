@@ -1,3 +1,33 @@
+### 7/5 - Connecting to OpenAI GPT-4o-mini for LLM interpretation on property violation (instead of raw falsey LTL properties)
+Dockerfile now deleted ``tulip`` as we are no longer using the ``stormpy_int`` from tulip.
+Also note that there is ``pip install --no-cache-dir openai`` inside Dockerfile for installation of the ``openai`` package for LLM response retrieval. 
+
+#### Docker image build: 
+```bash
+sudo docker build -t stormpy-flask .
+```
+
+#### Acquire OPENAI_API_KEY and set as environment variable
+```bash
+vi ~/.bashrc # or ~/.zshrc depending on your setup
+export OPENAI_API_KEY="{PUT_YOUR_OWN_OPENAI_API_KEY}"
+source ~/.bashrc
+echo $OPENAI_API_KEY # check if it prints out correctly
+```
+
+#### Running the container:
+```bash
+docker run \
+  --rm -it \
+  -p 5000:5000 \
+  -v "$PWD/flask/grab-model-checking:/app/grab-model-checking" \
+  -v "$PWD/flask:/app" \
+  -e OPENAI_API_KEY="${PUT_YOUR_OWN_OPENAI_API_KEY}" \
+  --entrypoint bash \
+  stormpy-flask
+```
+
+
 ### 6/19 - Seeing Real-time React changes in Flask while connected to Docker (for stormpy) and TULIP
 
 #### Building the Container - don't build unless major change (`stormpy_flask` is the name of the container)
