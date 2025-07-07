@@ -95,74 +95,111 @@ def timestamp_name(folder: Path, stem: str = "gripper") -> Path:
     return candidate
 
 
-def _const_for(action: str) -> str:
-    parts = action.split("_")
-    if len(parts) < 3 : 
+# def _const_for(action: str) -> str:
+#     parts = action.split("_")
+#     if len(parts) < 3 : 
+#         return "NONE"
+#     param_key = "_".join(parts[2:]).lower() 
+
+#     return OBJECT_CONST.get(param_key, "NONE")
+
+def _const_for(sub_action: str) -> str:
+    """
+    Returns the OBJECT_CONST code (e.g. "CHARGER", "BROADCAST_CHARGER")
+    for one *sub-action* such as
+
+        "say_broadcast_charger"
+        "go_to_battery_charging_station"
+        "grab_target_parcel"
+
+    ─ The leading verb ("go", "say", …) is skipped.
+    ─ If the next token is the preposition "to", that is also skipped.
+    ─ We then look for the *longest* suffix of the remaining tokens that
+      matches a key in OBJECT_CONST.  (That lets you map two-word and
+      three-word objects with the same code table.)
+    """
+    tok = sub_action.split("_")
+
+    # 1) drop the verb
+    if tok and tok[0] in {"grab", "hand", "put", "go", "move", "say"}:
+        tok = tok[1:]
+
+    # 2) drop the optional "to"
+    if tok and tok[0] == "to":
+        tok = tok[1:]
+
+    if not tok:
         return "NONE"
-    param_key = "_".join(parts[2:]).lower() 
 
-    return OBJECT_CONST.get(param_key, "NONE")
+    # 3) try longest-to-shortest suffix against the dictionary
+    for start in range(len(tok)):
+        key = "_".join(tok[start:]).lower()         # longest first
+        if key in OBJECT_CONST:
+            return OBJECT_CONST[key]
 
-def transition_concur (idx, action):
-    guard   = f"pc={idx}"
-    updates = [f"(pc'={idx+1})"]
+    return "NONE"        # nothing matched
 
-    verb = action.split("_")[0] # TODO: should fix
 
-    if verb == "grab":
-        const = _const_for(action) # what to check - if const gives the right parameter
-        guard   += " & held = NONE"
-        updates += [f"(held'={const})"]
-        if const == "OBJ":                  # target object
-            updates += [
-                f"(lastAction'=ACT_GRAB_{const})",
-                "(everHeld_OBJ'=true)"      # remember we’ve held the target
-            ]
-        elif const == "NONE":
-            updates += ["(lastAction'=ACT_NONE)"]
-        else:
-            updates += [f"(lastAction'=ACT_GRAB_{const})"]
-                    
+def transition_concur(actions_list):
+    guard   = f"pc=0" # TODO: this would change when concurrentType reads skillType before or even with several batches of concurrent actions
+    updates = [f"(pc'=1)"] #TODO: same case as well or even with several batches of concurrent actions
 
-    if verb == "put":        
-        const = _const_for(action)
-        #guard   += f" & held = {const}"
-        updates += ["(held'=NONE)"]
-        if const == "NONE":
-            updates += ["(lastAction'=ACT_NONE)"]
-        else:
-            updates += [f"(lastAction'=ACT_MOVE_{const})"]
+    for action in actions_list:
 
-    if verb == "hand":
-        const = _const_for(action)
-        #guard   += f" & held = {const}"
-        updates += ["(held'=NONE)"] 
-        if const == "NONE":
-            updates += ["(lastAction'=ACT_NONE)"]
-        else:
-            updates += [f"(lastAction'=ACT_HAND_{const})"]
-    
-    if verb == "move":
-        const = _const_for(action)
-    
-    if verb == "go":
-        const = _const_for(action)
-        if const == "NONE":
-            updates += ["(lastAction'=ACT_NONE)"]
-        else:
-            updates += [f"(lastAction'=ACT_GO_{const})"]
+        if "grab" in action:
+            const = _const_for(action) # write a different _const_for for concurrent actions
+            guard   += " & held = NONE"
+            updates += [f"(held'={const})"]
+            if const == "OBJ":                  # target object
+                updates += [
+                    f"(lastAction'=ACT_GRAB_{const})",
+                    "(everHeld_OBJ'=true)"      # remember we’ve held the target
+                ]
+            elif const == "NONE":
+                updates += ["(lastAction'=ACT_NONE)"]
+            else:
+                updates += [f"(lastAction'=ACT_GRAB_{const})"]
+                        
 
-    if "say" in action:
-        const = _const_for(action)
-        if const == "NONE":
-            updates += ["(lastSay'=SAY_NONE)"]
-        else:
-            updates += [f"(lastSay'=SAY_{const})"]
+        if "put" in action:        
+            const = _const_for(action)
+            #guard   += f" & held = {const}"
+            updates += ["(held'=NONE)"]
+            if const == "NONE":
+                updates += ["(lastAction'=ACT_NONE)"]
+            else:
+                updates += [f"(lastAction'=ACT_MOVE_{const})"]
 
-    # else:
-    #     raise ValueError(f"Unknown verb in action '{action}'")
+        if "hand" in action:
+            const = _const_for(action)
+            #guard   += f" & held = {const}"
+            updates += ["(held'=NONE)"] 
+            if const == "NONE":
+                updates += ["(lastAction'=ACT_NONE)"]
+            else:
+                updates += [f"(lastAction'=ACT_HAND_{const})"]
+        
+        if "move" in action:
+            const = _const_for(action)
+        
+        if "go" in action:
+            const = _const_for(action)
+            if const == "NONE":
+                updates += ["(lastAction'=ACT_NONE)"]
+            else:
+                updates += [f"(lastAction'=ACT_GO_{const})"]
 
-    return f"[{action}] {guard} -> {' & '.join(updates)};"
+        if "say" in action:
+            const = _const_for(action)
+            if const == "NONE":
+                updates += ["(lastSay'=SAY_NONE)"]
+            else:
+                updates += [f"(lastSay'=SAY_{const})"]
+
+        # else:
+        #     raise ValueError(f"Unknown verb in action '{action}'")
+    concurrent_action = "_".join(actions_list)
+    return f"[{concurrent_action}] {guard} -> {' & '.join(updates)};"
 
 def transition_seq(idx: int, action: str) -> str:
     """
@@ -254,18 +291,26 @@ def write_prism(skill_id, actions_list, out_folder, file_ts, warn20 = False, war
         "module action_sequence",
         f"\tpc : [0..{n}] init 0;",
         "\theld : [0..2] init NONE;",
-        "\tlastAction: [0..8] init ACT_NONE;"
+        "\tlastAction: [0..8] init ACT_NONE;",
         "\tlastSay: [0..1] init SAY_NONE;"
     ]
 
     # either call transition_seq depending on the prefix of skill_id
     # if skill_id.startswith("skill") then call transition_seq
     # elif skill_id.startswith("concurrent") then call transition_concur
+   
+    # for i, act in enumerate(actions_list):
+    #     if skill_id.startswith("skill"):
+    #         lines.append(transition_seq(i, act))
+            
+    #     if skill_id.startswith("concurrent"): # instead of for loop let's just pass the whole actions_list and create action name in ransition_concur
+    #         lines.append(transition_concur(i, act))
+
     if skill_id.startswith("skill"):
         for i, act in enumerate(actions_list):
             lines.append(transition_seq(i, act))
     elif skill_id.startswith("concurrent"):
-            lines.append(transition_concur(i, act))
+        lines.append(transition_concur(actions_list))
     lines.append("endmodule")
 
     prism_text = "\n".join([header, *battery_globals, "", *lines, "", footer])
@@ -347,6 +392,8 @@ def model_checking(namified_action_list, skill_id):
         if "grab" in action or "hand" in action:
             if "target_parcel" in action:
                 keywords.update({"delivery", "hand"})
+        if "charging" in action:
+            keywords.update({"charger"})
 
     print("keywords, ", keywords)
 
@@ -361,6 +408,7 @@ def model_checking(namified_action_list, skill_id):
     for formula in relevant_formulas:
         properties = stormpy.parse_properties(formula, prism_program)
         ok = stormpy.model_checking(prism_model, properties[0]).at(0)
+        print("formula/ok, ", formula, ok)
         if not ok: 
             violated.append(formula)
     if not violated:
@@ -449,8 +497,8 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, childrenIdList
             skill_id = cluster_id
             break
 
-        def collapsed_for_check(names):
-            return ["_".join(names)] if skill_id.startswith("concurrent") else names
+        # def collapsed_for_check(names):
+        #     return ["_".join(names)] if skill_id.startswith("concurrent") else names
 
 
         if skill_id is not None:
@@ -461,7 +509,8 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, childrenIdList
             
 
             # Write to prism with named_actions AND do model checking for that prism 
-            named_actions = collapsed_for_check(namified_cluster2children[skill_id])
+            #named_actions = collapsed_for_check(namified_cluster2children[skill_id])
+            named_actions = namified_cluster2children[skill_id]
             print("this is action into skill's branch - accumulated named actions, ", named_actions)
 
             ltl_msg = model_checking(named_actions, skill_id)
@@ -554,20 +603,21 @@ def revise_model(deleted_thing_id, deleted_from_parentId):
                 return "_".join(parts[:cut])
             
             namified_action_list_of_cluster[idx] = strip_param_suffix(namified_action_list_of_cluster[idx])
-            # HERE: if cluster_id startswith concurrent then join all with _
-            named_actions = (
-            ["_".join(namified_action_list_of_cluster)]    # concurrent → single joined name
-            if cluster_id.startswith("concurrent")
-            else namified_action_list_of_cluster           # sequential → list as-is
-)
+            # # HERE: if cluster_id startswith concurrent then join all with _
+            # named_actions = (
+            # ["_".join(namified_action_list_of_cluster)]    # concurrent → single joined name
+            # if cluster_id.startswith("concurrent")
+            # else namified_action_list_of_cluster           # sequential → list as-is
 
-            print("this is the namified action into param's branch DELETED - named_actions, ", named_actions)
+
+            #print("this is the namified action into param's branch DELETED - named_actions, ", named_actions)
+            print("this is the namified action into param's branch DELETED - named_actions, ", namified_action_list_of_cluster)
 
             # Write to prism with named_actions AND do model checking for that prism
             #model_checking(namified_cluster2children[cluster_id], cluster_id)
             
-            actions_for_prism = actions
-            print("this is action into param's branch DELETED - actions_for_prism, ", actions_for_prism)
+            # actions_for_prism = actions
+            # print("this is action into param's branch DELETED - actions_for_prism, ", actions_for_prism)
         
         
     #print("this is cluster2children, ", cluster2children)
