@@ -1,4 +1,4 @@
 P>=1 [ ( !"hand_delivery" ) U "everHeld_delivery" ]
 P>=1 [ F "hand_delivery" ]
 P<=0 [ F ( "go_charger" & !"battery20Warning" ) ]
-P>=1 [ G ( !"go_charger" | ( "broadcast_charger" U !"go_charger" ) ) ]
+P>=1 [ G ( !"go_charger" | "broadcast_charger" ) ]

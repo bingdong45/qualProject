@@ -27,7 +27,7 @@ last_program_data = None; childrenIdList = None
 actions_list      = []          
 
 cluster2children = defaultdict(list); program2cluster = defaultdict(list); namified_cluster2children = defaultdict(list)
-battery20Warning = False; battery5Warning = False
+battery20Warning = False; battery5Warning = False; chargePending = False
 
 CHI = ZoneInfo("America/Chicago")
 
@@ -354,6 +354,7 @@ def model_checking(namified_action_list, skill_id):
     """Write / rewrite the PRISM file for one skill cluster."""
     global battery20Warning
     global battery5Warning
+    global chargePending
 
     results = []
     violated = [] 
@@ -411,22 +412,40 @@ def model_checking(namified_action_list, skill_id):
         print("formula/ok, ", formula, ok)
         if not ok: 
             violated.append(formula)
-    if not violated:
-        return ""
-    
-    action_str = "[" + ", ".join(namified_action_list) + "]"
-    props_str  = ", ".join(violated)
 
-    return explain_ltl(action_str, props_str)
+    clean = (len(violated) == 0)
+
+
+    result = {
+        "violations": (
+            [] if clean else
+            [explain_ltl("[" + ", ".join(namified_action_list) + "]", ", ".join(violated))]),
+            "clean": clean,
+            "charge_pending": chargePending,     # echo current flag
+    }
+    print("what are results, ", results)
+    if clean and chargePending:
+        battery20Warning = False
+        battery5Warning = False
+        chargePending = False
+    return result
+
+    # if not violated:
+    #     return ""
+    
+    # action_str = "[" + ", ".join(namified_action_list) + "]"
+    # props_str  = ", ".join(violated)
+
+    # return explain_ltl(action_str, props_str)
 
 
 ##########
 # Main function - 1
 
 def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, childrenIdList):
-    global cluster2children, program2cluster, namified_cluster2children 
+    global cluster2children, program2cluster, namified_cluster2children, chargePending 
 
-    ltl_results = []
+    ltl_results = {}
 
 
     # 1) Action into Sequential Action Cluster / Concurrent Action Cluster
@@ -447,7 +466,7 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, childrenIdList
             prefix_name = ID2NAME.get(prefix, f"UNKNOWN:{true_src_id}")
             prism_action_name = prefix_name.strip().lower().replace(" ", "_")
             nlst.insert(dst_idx_to_mother, prism_action_name) # the id2name value-matching thing
-        
+
         skill_id = dst_id
         named_actions = namified_cluster2children[skill_id]
         print("this is action into sequential/concurrent action cluster branch - accumulated named actions, ", named_actions)
@@ -493,6 +512,12 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, childrenIdList
                 # NAMIFY
                 param_in_underscore = param_name.strip().lower().replace(" ", "_")
                 namified_cluster2children[cluster_id][idx] += f"_{param_in_underscore}"
+
+                # Defer decision on charging battery back up to 100
+                if namified_cluster2children[cluster_id][idx].startswith("go_to_battery_charging_station"):
+
+                    chargePending = True
+        
                 
             skill_id = cluster_id
             break
@@ -516,7 +541,8 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, childrenIdList
             ltl_msg = model_checking(named_actions, skill_id)
             print("ltl_msg passing through ok, ", ltl_msg)
             if ltl_msg:
-                ltl_results.append(ltl_msg)
+                #ltl_results.append(ltl_msg)
+                ltl_results = ltl_msg
         
     print("this is cluster2children, ", cluster2children)
     print("this is program2cluster," ,program2cluster)
@@ -526,7 +552,7 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, childrenIdList
 # Main function - 2
 def revise_model(deleted_thing_id, deleted_from_parentId):
     global cluster2children, program2cluster 
-    ltl_results = []
+    ltl_results = {}
 
     # 1) Action Cluster removed from program
     if deleted_from_parentId.startswith("program"):
@@ -574,7 +600,8 @@ def revise_model(deleted_thing_id, deleted_from_parentId):
             # Write to prism with named_actions AND do model checking for that prism
             ltl_msg = model_checking(named_actions, deleted_from_parentId)
             if ltl_msg:
-                ltl_results.append(ltl_msg)
+                #ltl_results.append(ltl_msg)
+                ltl_results = ltl_msg
 
     # 3) Parameter removed from Action
     elif any(deleted_from_parentId.startswith(t) for t in PARAM_ACCEPTING_TYPES):
@@ -689,7 +716,9 @@ def receive_data():
 
         ltl_results = build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, childrenIdList)
 
-        return jsonify({"status": "added", "ltl_results": ltl_results}), 200
+        #return jsonify({"status": "added", "ltl_results": ltl_results}), 200
+        return jsonify({"status": "added", **ltl_results}), 200
+
     
     elif op == "delete":
         print("thing deleted!")  
@@ -702,7 +731,9 @@ def receive_data():
         print("what is deleted_thing_id, ", deleted_thing_id)
         ltl_results = revise_model(deleted_thing_id, deleted_from_parentId)
         
-        return jsonify({"status": "deleted", "ltl_results": ltl_results}), 200
+        #return jsonify({"status": "deleted", "ltl_results": ltl_results}), 200
+        return jsonify({"status": "deleted", **ltl_results}), 200
+
 
     elif op == "battery":
         level = data.get("level")
