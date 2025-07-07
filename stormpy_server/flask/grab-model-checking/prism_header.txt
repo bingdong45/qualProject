@@ -13,4 +13,7 @@ const int ACT_HAND_OBJ = 5;
 const int ACT_HAND_OBS = 6;
 const int ACT_GO_CHARGER = 7;
 
+const int SAY_NONE = 0;
+const int SAY_BROADCAST_CHARGER = 1;
+
 global everHeld_OBJ : bool init false;

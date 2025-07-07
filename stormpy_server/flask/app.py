@@ -75,6 +75,7 @@ OBJECT_CONST = {
     "target_parcel": "OBJ",
     "other_residents_parcel":         "OBS",
     "battery_charging_station": "CHARGER",
+    "broadcast_charger": "BROADCAST_CHARGER",
 }
 
 PARAM_PREFIXES = {          # first word of every parameter you support
@@ -102,7 +103,68 @@ def _const_for(action: str) -> str:
 
     return OBJECT_CONST.get(param_key, "NONE")
 
-def transition(idx: int, action: str) -> str:
+def transition_concur (idx, action):
+    guard   = f"pc={idx}"
+    updates = [f"(pc'={idx+1})"]
+
+    verb = action.split("_")[0] # TODO: should fix
+
+    if verb == "grab":
+        const = _const_for(action) # what to check - if const gives the right parameter
+        guard   += " & held = NONE"
+        updates += [f"(held'={const})"]
+        if const == "OBJ":                  # target object
+            updates += [
+                f"(lastAction'=ACT_GRAB_{const})",
+                "(everHeld_OBJ'=true)"      # remember we’ve held the target
+            ]
+        elif const == "NONE":
+            updates += ["(lastAction'=ACT_NONE)"]
+        else:
+            updates += [f"(lastAction'=ACT_GRAB_{const})"]
+                    
+
+    if verb == "put":        
+        const = _const_for(action)
+        #guard   += f" & held = {const}"
+        updates += ["(held'=NONE)"]
+        if const == "NONE":
+            updates += ["(lastAction'=ACT_NONE)"]
+        else:
+            updates += [f"(lastAction'=ACT_MOVE_{const})"]
+
+    if verb == "hand":
+        const = _const_for(action)
+        #guard   += f" & held = {const}"
+        updates += ["(held'=NONE)"] 
+        if const == "NONE":
+            updates += ["(lastAction'=ACT_NONE)"]
+        else:
+            updates += [f"(lastAction'=ACT_HAND_{const})"]
+    
+    if verb == "move":
+        const = _const_for(action)
+    
+    if verb == "go":
+        const = _const_for(action)
+        if const == "NONE":
+            updates += ["(lastAction'=ACT_NONE)"]
+        else:
+            updates += [f"(lastAction'=ACT_GO_{const})"]
+
+    if "say" in action:
+        const = _const_for(action)
+        if const == "NONE":
+            updates += ["(lastSay'=SAY_NONE)"]
+        else:
+            updates += [f"(lastSay'=SAY_{const})"]
+
+    # else:
+    #     raise ValueError(f"Unknown verb in action '{action}'")
+
+    return f"[{action}] {guard} -> {' & '.join(updates)};"
+
+def transition_seq(idx: int, action: str) -> str:
     """
     Builds a PRISM transition line, even if the action has no parameter
     (e.g. 'grab_object').  Missing constants are mapped to 'GEN'.
@@ -155,6 +217,12 @@ def transition(idx: int, action: str) -> str:
         else:
             updates += [f"(lastAction'=ACT_GO_{const})"]
 
+    elif "say" in action:
+        const = _const_for(action)
+        if const == "NONE":
+            updates += ["(lastSay'=SAY_NONE)"]
+        else:
+            updates += [f"(lastSay'=SAY_{const})"]
 
     else:
         raise ValueError(f"Unknown verb in action '{action}'")
@@ -162,7 +230,7 @@ def transition(idx: int, action: str) -> str:
     return f"[{action}] {guard} -> {' & '.join(updates)};"
 
 
-def write_prism(actions_list, out_folder, file_ts, warn20 = False, warn5 = False):
+def write_prism(skill_id, actions_list, out_folder, file_ts, warn20 = False, warn5 = False):
     global HEADER_PATH
     global FOOTER_PATH
 
@@ -186,10 +254,18 @@ def write_prism(actions_list, out_folder, file_ts, warn20 = False, warn5 = False
         "module action_sequence",
         f"\tpc : [0..{n}] init 0;",
         "\theld : [0..2] init NONE;",
-        "\tlastAction: [0..7] init ACT_NONE;"
+        "\tlastAction: [0..8] init ACT_NONE;"
+        "\tlastSay: [0..1] init SAY_NONE;"
     ]
-    for i, act in enumerate(actions_list):
-        lines.append(transition(i, act))
+
+    # either call transition_seq depending on the prefix of skill_id
+    # if skill_id.startswith("skill") then call transition_seq
+    # elif skill_id.startswith("concurrent") then call transition_concur
+    if skill_id.startswith("skill"):
+        for i, act in enumerate(actions_list):
+            lines.append(transition_seq(i, act))
+    elif skill_id.startswith("concurrent"):
+            lines.append(transition_concur(i, act))
     lines.append("endmodule")
 
     prism_text = "\n".join([header, *battery_globals, "", *lines, "", footer])
@@ -255,7 +331,7 @@ def model_checking(namified_action_list, skill_id):
         return
 
     file_ts = datetime.now(CHI).strftime("%H%M%S")  
-    write_prism(namified_action_list, base, file_ts, battery20Warning, battery5Warning)
+    write_prism(skill_id, namified_action_list, base, file_ts, battery20Warning, battery5Warning)
     out_file = base / (file_ts + '_hold.prism')          
     print(f"PRISM written to {out_file}")
 
@@ -373,7 +449,6 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, childrenIdList
             skill_id = cluster_id
             break
 
-        # No permanent collapsing any more.
         def collapsed_for_check(names):
             return ["_".join(names)] if skill_id.startswith("concurrent") else names
 
