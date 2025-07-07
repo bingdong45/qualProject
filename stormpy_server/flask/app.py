@@ -296,7 +296,6 @@ def model_checking(namified_action_list, skill_id):
     return explain_ltl(action_str, props_str)
 
 
-
 ##########
 # Main function - 1
 
@@ -305,17 +304,16 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, childrenIdList
 
     ltl_results = []
 
-    # Action into Concurrent Action Cluster #TODO
 
-    # Action into Action Cluster
-    if "skill" in dst_id:
+    # 1) Action into Sequential Action Cluster / Concurrent Action Cluster
+    if "skill" in dst_id or "concurrent" in dst_id:
         lst = cluster2children[dst_id]  
         if true_src_id not in lst:
             lst.insert(dst_idx_to_mother, true_src_id)
 
         skill_id = dst_id                                
         actions = cluster2children[skill_id]
-        print("this is action into skill's branch - accumulated actions, ", actions)
+        print("this is action into sequential/concurrent action cluster branch - accumulated actions, ", actions)
 
         #NAMIFY
         #e.g. "grabType - "
@@ -328,10 +326,10 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, childrenIdList
         
         skill_id = dst_id
         named_actions = namified_cluster2children[skill_id]
-        print("this is action into skill's branch - accumulated named actions, ", named_actions)
+        print("this is action into sequential/concurrent action cluster branch - accumulated named actions, ", named_actions)
 
 
-    # Action Cluster into Program 
+    # 2) Action Cluster into Program (both Sequential and Concurrent)
     elif "program" in dst_id:
         #dst_id is program
         #src_id is skill
@@ -339,7 +337,10 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, childrenIdList
         if true_src_id not in lst:
             lst.insert(dst_idx_to_mother, true_src_id)
 
-    # Param into Action 
+    # 3) Param into Action 
+    # divide by - whether the dst_id ("action")'s parent id starts with a skill or a concurrent
+    # if sequential (skill) - leave as is, 
+    # if concurrent (concurrent) - current setup PLUS the concatenation of all namified actions into a single namified action
     elif any(dst_id.startswith(t) for t in PARAM_ACCEPTING_TYPES):
         #dst_id is action
         #src_id is param
@@ -372,19 +373,26 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, childrenIdList
             skill_id = cluster_id
             break
 
+        # No permanent collapsing any more.
+        def collapsed_for_check(names):
+            return ["_".join(names)] if skill_id.startswith("concurrent") else names
+
+
         if skill_id is not None:
             actions = cluster2children[skill_id]
             print("this is param into action's branch - actions, ", actions)
 
-            named_actions = namified_cluster2children[skill_id]
-            print("this is action into skill's branch - accumulated named actions, ", named_actions)
+            #named_actions = namified_cluster2children[skill_id]
+            
 
             # Write to prism with named_actions AND do model checking for that prism 
+            named_actions = collapsed_for_check(namified_cluster2children[skill_id])
+            print("this is action into skill's branch - accumulated named actions, ", named_actions)
+
             ltl_msg = model_checking(named_actions, skill_id)
             print("ltl_msg passing through ok, ", ltl_msg)
             if ltl_msg:
                 ltl_results.append(ltl_msg)
-
         
     print("this is cluster2children, ", cluster2children)
     print("this is program2cluster," ,program2cluster)
@@ -409,9 +417,8 @@ def revise_model(deleted_thing_id, deleted_from_parentId):
             del cluster2children[deleted_thing_id]
 
 
-    # Action into Concurrent Action Cluster #TODO
-    # 2) Action removed from Action Cluster
-    elif deleted_from_parentId.startswith("skill"):
+    # 2) Action removed from Sequential Action Cluster / Concurrent Action Cluster
+    elif deleted_from_parentId.startswith("skill") or deleted_from_parentId.startswith("concurrent"):
 
         # Delete Action from the matching Action Cluster's list
         action_list_of_cluster = cluster2children.get(deleted_from_parentId, {})
@@ -472,7 +479,14 @@ def revise_model(deleted_thing_id, deleted_from_parentId):
                 return "_".join(parts[:cut])
             
             namified_action_list_of_cluster[idx] = strip_param_suffix(namified_action_list_of_cluster[idx])
-            print("this is the namified action into param's branch DELETED - named_actions, ", namified_action_list_of_cluster)
+            # HERE: if cluster_id startswith concurrent then join all with _
+            named_actions = (
+            ["_".join(namified_action_list_of_cluster)]    # concurrent → single joined name
+            if cluster_id.startswith("concurrent")
+            else namified_action_list_of_cluster           # sequential → list as-is
+)
+
+            print("this is the namified action into param's branch DELETED - named_actions, ", named_actions)
 
             # Write to prism with named_actions AND do model checking for that prism
             #model_checking(namified_cluster2children[cluster_id], cluster_id)
