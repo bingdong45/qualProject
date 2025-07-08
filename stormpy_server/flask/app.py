@@ -538,8 +538,8 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, childrenIdList
                 #actions[idx] = f"{actions[idx]}+{param_name}+{true_src_id}" #HERE - pass the classified param_name version
 
 
-            else:
-                param_in_underscore = param_name.strip().lower().replace(" ", "_")
+                else:
+                    param_in_underscore = param_name.strip().lower().replace(" ", "_")
 
             actions[idx] = f"{actions[idx]}+{param_name}+{true_src_id}" #HERE - pass the classified param_name version
             namified_cluster2children[cluster_id][idx] += f"_{param_in_underscore}"
