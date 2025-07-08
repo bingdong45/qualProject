@@ -43,6 +43,8 @@ FOOTER_PATH = "prism_footer.txt"
 EXPLAIN_PROMPT_PATH = Path.cwd() / "llm-explaining-test" / "prompts" / "v3-system-prompt.txt"
 EXPLAIN_SYSTEM_PROMPT = EXPLAIN_PROMPT_PATH.read_text()
 
+CLASSIFY_PROMPT_PATH = Path.cwd() / "llm-classifying-speech" / "prompts" / "v2-final.txt"
+CLASSIFY_SYSTEM_PROMPT = CLASSIFY_PROMPT_PATH.read_text()
 
 #ID to real name mapping (only for actions because parameters will be called verbatim using sourceName)
 ID2NAME = {
@@ -506,20 +508,46 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, childrenIdList
             if f"+{true_src_id}" not in actions[idx]:
 
                 if target_id.startswith("say"):
-                    pass
-                # call LLM for param_name classification into:
-                # either 1) broadcast_charger, 2) ask_for_charger, 3) ask_for_sensor_help, 4) excuse_me, 5) ask_for_grab_help
+                    
+                    # call LLM for param_name classification into:
+                    # either 1) broadcast_charger, 2) ask_for_charger, 3) ask_for_sensor_help, 4) excuse_me, 5) ask_for_grab_help
 
-                actions[idx] = f"{actions[idx]}+{param_name}+{true_src_id}" #HERE - pass the classified param_name version
+                    c_client = OpenAI(api_key=os.getenv("OPENAI_API_KEY"))
 
-                # NAMIFY
+                    c_messages = [
+                        {"role": "system", "content": CLASSIFY_SYSTEM_PROMPT},
+                        {
+                            "role": "user",
+                            "content": (
+                                f"Speech: {param_name}\n"
+                                "Category:"
+                            ),
+                        },
+                    ]
+                    c_reply = c_client.chat.completions.create(
+                        model="gpt-4o-mini",
+                        messages=c_messages,
+                        temperature=0.2,
+                    )
+
+                    param_classification = c_reply.choices[0].message.content.strip()
+                    print("in say - param_classification, ", param_classification)
+                    param_name = param_classification
+                    param_in_underscore = param_classification
+
+                #actions[idx] = f"{actions[idx]}+{param_name}+{true_src_id}" #HERE - pass the classified param_name version
+
+
+            else:
                 param_in_underscore = param_name.strip().lower().replace(" ", "_")
-                namified_cluster2children[cluster_id][idx] += f"_{param_in_underscore}"
 
-                # Defer decision on charging battery back up to 100
-                if namified_cluster2children[cluster_id][idx].startswith("go_to_battery_charging_station"):
+            actions[idx] = f"{actions[idx]}+{param_name}+{true_src_id}" #HERE - pass the classified param_name version
+            namified_cluster2children[cluster_id][idx] += f"_{param_in_underscore}"
 
-                    chargePending = True
+            # Defer decision on charging battery back up to 100
+            if namified_cluster2children[cluster_id][idx].startswith("go_to_battery_charging_station"):
+
+                chargePending = True
         
                 
             skill_id = cluster_id

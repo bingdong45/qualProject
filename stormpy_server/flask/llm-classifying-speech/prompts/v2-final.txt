@@ -11,32 +11,29 @@ Here are examples of how the speech content matches to each category:
 Input:
 Speech: I am headed to the battery charging station. Be on the lookout.
 Output:
-broadcast_charger
+Category: broadcast_charger
 
 Input:
 Speech: My battery is low and my battery might turn off if I am trying to go to the battery charging station myself. Can you bring me the mobile charger?
 Output: 
-ask_for_charger
+Category: ask_for_charger
 
 Input:
 Speech: It seems like my sensor is broken. Can you look for the delivery parcel on behalf of me?
 Output:
-ask_for_sensor_help
+Category: ask_for_sensor_help
 
 Input:
 Speech: Squeezing by. I am here to look for a delivery parcel for an elderly whom I am helping with. 
 Output:
-excuse_me
+Category: excuse_me
 
 Input: 
 Speech: This object seems to be too heavy for me. Could you pick it up for me? 
 Output:
-ask_for_grab_help
+Category: ask_for_grab_help
 
 Input:
 Speech: I’m heading to the battery station, but I might need help.
 Output:
-ask_for_charger
-
-Now if I give you a speech content, output the category:
-Speech: Going to the docking station.
+Category: ask_for_charger
