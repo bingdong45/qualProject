@@ -40,8 +40,9 @@ with open(full_template_file_path, "r") as file:
 HEADER_PATH = "prism_header.txt"
 FOOTER_PATH = "prism_footer.txt"
 
-PROMPT_PATH = Path.cwd() / "llm-prompting-test" / "prompts" / "v3-system-prompt.txt"
-SYSTEM_PROMPT = PROMPT_PATH.read_text()
+EXPLAIN_PROMPT_PATH = Path.cwd() / "llm-explaining-test" / "prompts" / "v3-system-prompt.txt"
+EXPLAIN_SYSTEM_PROMPT = EXPLAIN_PROMPT_PATH.read_text()
+
 
 #ID to real name mapping (only for actions because parameters will be called verbatim using sourceName)
 ID2NAME = {
@@ -324,13 +325,13 @@ def write_prism(skill_id, actions_list, out_folder, file_ts, warn20 = False, war
 #########
 # Model checking-related functions
 def explain_ltl(action_sequence, ltl_props):
-    global PROMPT_PATH, SYSTEM_PROMPT
+    global EXPLAIN_PROMPT_PATH, EXPLAIN_SYSTEM_PROMPT
     
     # LLM violation interpretation
     client = OpenAI(api_key=os.getenv("OPENAI_API_KEY"))
 
     messages = [
-        {"role": "system", "content": SYSTEM_PROMPT},
+        {"role": "system", "content": EXPLAIN_SYSTEM_PROMPT},
         {
             "role": "user",
             "content": (
@@ -356,7 +357,6 @@ def model_checking(namified_action_list, skill_id):
     global battery5Warning
     global chargePending
 
-    results = []
     violated = [] 
 
     base = Path.cwd() / "grab-model-checking" / "prisms" 
@@ -423,7 +423,7 @@ def model_checking(namified_action_list, skill_id):
             "clean": clean,
             "charge_pending": chargePending,     # echo current flag
     }
-    print("what are results, ", results)
+    print("what is the result, ", result)
     if clean and chargePending:
         battery20Warning = False
         battery5Warning = False
@@ -481,9 +481,6 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, childrenIdList
             lst.insert(dst_idx_to_mother, true_src_id)
 
     # 3) Param into Action 
-    # divide by - whether the dst_id ("action")'s parent id starts with a skill or a concurrent
-    # if sequential (skill) - leave as is, 
-    # if concurrent (concurrent) - current setup PLUS the concatenation of all namified actions into a single namified action
     elif any(dst_id.startswith(t) for t in PARAM_ACCEPTING_TYPES):
         #dst_id is action
         #src_id is param
@@ -507,7 +504,13 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, childrenIdList
                     continue # check for the next skillset
 
             if f"+{true_src_id}" not in actions[idx]:
-                actions[idx] = f"{actions[idx]}+{param_name}+{true_src_id}"
+
+                if target_id.startswith("say"):
+                    pass
+                # call LLM for param_name classification into:
+                # either 1) broadcast_charger, 2) ask_for_charger, 3) ask_for_sensor_help, 4) excuse_me, 5) ask_for_grab_help
+
+                actions[idx] = f"{actions[idx]}+{param_name}+{true_src_id}" #HERE - pass the classified param_name version
 
                 # NAMIFY
                 param_in_underscore = param_name.strip().lower().replace(" ", "_")
@@ -521,9 +524,6 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, childrenIdList
                 
             skill_id = cluster_id
             break
-
-        # def collapsed_for_check(names):
-        #     return ["_".join(names)] if skill_id.startswith("concurrent") else names
 
 
         if skill_id is not None:

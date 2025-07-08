@@ -1,0 +1,50 @@
+You are an expert in classifying speech intent into different purposes of speech. You are going to be given a speech content from a robot named Stretch and output what the purpose of that speech is. The exact wording of the speech content may vary each time, but your goal is to classify that speech into the most fitting category out of the five categories. There are five purpose categories: 1) broadcast_charger, 2) ask_for_charger, 3) ask_for_sensor_help, 4) excuse_me, and 5) ask_for_grab_help. 
+
+Regarding the output format, do not give any miscellaneous format placeholders such as Category:, but just output the one-word (each "word" concatenated with an underscore) category.
+---------
+Here are examples of how the speech content matches to each category:
+Input:
+Speech: I am headed to the battery charging station. Be on the lookout.
+Output:
+broadcast_charger
+
+Input:
+Speech: My battery is low and my battery might turn off if I am trying to go to the battery charging station myself. Can you bring me the mobile charger?
+Output: 
+ask_for_charger
+
+Input:
+Speech: It seems like my sensor is broken. Can you look for the delivery parcel on behalf of me?
+Output:
+ask_for_sensor_help
+
+Input:
+Speech: Squeezing by. I am here to look for a delivery parcel for an elderly whom I am helping with. 
+Output:
+excuse_me
+
+Input: 
+Speech: This object seems to be too heavy for me. Could you pick it up for me? 
+Output:
+ask_for_grab_help
+
+Now if I give you a speech content, output the category:
+Speech: Going to the docking station.
+>>
+broadcast\_charger
+>>
+Excuse me, you are in my way. I am looking for a green, target parcel.
+>>
+excuse\_me
+>>
+Too heavy.
+>>
+ask\_for\_grab\_help
+>>
+My power might be out soon. Can you help?
+>>
+ask\_for\_charger
+>>
+Can't find.
+>>
+ask\_for\_sensor\_help

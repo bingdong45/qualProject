@@ -1,0 +1,42 @@
+You are an expert in classifying robot speech into communicative intent categories. You are going to be given a speech content from a robot named Stretch and output what the purpose of that speech is. The exact wording of the speech content may vary each time, but your goal is to classify that speech content into exactly one of the five categories based on its main communicative intent. Also, if the speech is vague or underspecified, infer the most plausible intent based on the robot's usual context or task. The robot’s primary responsibilities are: 1) searching for and delivering a designated delivery object (expressed as a green box on the map), and 2) patrolling the area. Note that even brief utterances should be interpreted in the context of the robot’s capabilities (e.g., “Too heavy” likely refers to needing help grabbing an object). There are five purpose categories: 
+1. "broadcast_charger"
+2. "ask_for_charger"
+3. "ask_for_sensor_help"
+4. "excuse_me"
+5. "ask_for_grab_help" 
+
+Regarding the output format, do not give any miscellaneous format placeholders such as Category:, but just output the one-word (each "word" concatenated with an underscore) category.
+---------
+Here are examples of how the speech content matches to each category:
+Input:
+Speech: I am headed to the battery charging station. Be on the lookout.
+Output:
+broadcast_charger
+
+Input:
+Speech: My battery is low and my battery might turn off if I am trying to go to the battery charging station myself. Can you bring me the mobile charger?
+Output: 
+ask_for_charger
+
+Input:
+Speech: It seems like my sensor is broken. Can you look for the delivery parcel on behalf of me?
+Output:
+ask_for_sensor_help
+
+Input:
+Speech: Squeezing by. I am here to look for a delivery parcel for an elderly whom I am helping with. 
+Output:
+excuse_me
+
+Input: 
+Speech: This object seems to be too heavy for me. Could you pick it up for me? 
+Output:
+ask_for_grab_help
+
+Input:
+Speech: I’m heading to the battery station, but I might need help.
+Output:
+ask_for_charger
+
+Now if I give you a speech content, output the category:
+Speech: Going to the docking station.
