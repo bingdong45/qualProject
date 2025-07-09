@@ -15,5 +15,6 @@ const int ACT_GO_CHARGER = 7;
 
 const int SAY_NONE = 0;
 const int SAY_BROADCAST_CHARGER = 1;
+const int SAY_ASK_FOR_CHARGER = 2;
 
 global everHeld_OBJ : bool init false;

@@ -4,3 +4,4 @@ label "go_charger" = (lastAction = ACT_GO_CHARGER);
 label "battery20Warning" = (battery20Warning);
 label "battery5Warning" = (battery5Warning);
 label "broadcast_charger" = (lastSay = SAY_BROADCAST_CHARGER);
+label "ask_for_charger" = (lastSay = SAY_ASK_FOR_CHARGER);

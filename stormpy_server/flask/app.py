@@ -79,6 +79,7 @@ OBJECT_CONST = {
     "other_residents_parcel":         "OBS",
     "battery_charging_station": "CHARGER",
     "broadcast_charger": "BROADCAST_CHARGER",
+    "ask_for_charger": "ASK_FOR_CHARGER",
 }
 
 PARAM_PREFIXES = {          # first word of every parameter you support
@@ -295,7 +296,7 @@ def write_prism(skill_id, actions_list, out_folder, file_ts, warn20 = False, war
         f"\tpc : [0..{n}] init 0;",
         "\theld : [0..2] init NONE;",
         "\tlastAction: [0..8] init ACT_NONE;",
-        "\tlastSay: [0..1] init SAY_NONE;"
+        "\tlastSay: [0..2] init SAY_NONE;"
     ]
 
     # either call transition_seq depending on the prefix of skill_id
@@ -397,6 +398,9 @@ def model_checking(namified_action_list, skill_id):
                 keywords.update({"delivery", "hand"})
         if "charging" in action:
             keywords.update({"charger"})
+
+    keywords.update(["battery5Warning", "battery20Warning", "ask_for_charger", "broadcast_charger"])
+
 
     print("keywords, ", keywords)
 
