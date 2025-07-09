@@ -26,6 +26,11 @@ last_program_data = None; childrenIdList = None
         
 actions_list      = []          
 
+program2actions = defaultdict(list)
+seq2actions = defaultdict(list)
+
+
+
 cluster2children = defaultdict(list); program2cluster = defaultdict(list); namified_cluster2children = defaultdict(list)
 battery20Warning = False; battery5Warning = False; chargePending = False
 
@@ -561,282 +566,139 @@ def model_checking(namified_action_list, skill_id):
     # props_str  = ", ".join(violated)
 
     # return explain_ltl(action_str, props_str)
+ACTIONS = {
+    "toLocationType", "moveForwardType", "rotateType", "grabType", "putAsideType",
+    "handObjToType", "sayType", "stopStretchType", "saveLogStretchType"
+}
 
+program2actions = {}  # {program_id: ["action", "skill", ...]}
+seq2actions     = {}  # {skill_id:   ["action", "action", ...]}
 
+def starts_with_any(s, prefixes):
+    return any(s.startswith(p) for p in prefixes)
+
+def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, last_program_data):
+    global program2actions, seq2actions
+
+    # CASE 1: action → program
+    if starts_with_any(true_src_id, ACTIONS) and dst_id.startswith("program"):
+        program_id = dst_id
+        program2actions.setdefault(program_id, [])
+        if true_src_id not in program2actions[program_id]:
+            program2actions[program_id].insert(dst_idx_to_mother, true_src_id)
+
+    # CASE 2: skill → program
+    elif true_src_id.startswith("skill") and dst_id.startswith("program"):
+        program_id = dst_id
+        program2actions.setdefault(program_id, [])
+        if true_src_id not in program2actions[program_id]:
+            program2actions[program_id].insert(dst_idx_to_mother, true_src_id)
+            seq2actions[true_src_id] = []  # initialize empty skill action list
+
+    # CASE 3: action → skill
+    elif starts_with_any(true_src_id, ACTIONS) and dst_id.startswith("skill"):
+        skill_id = dst_id
+        seq2actions.setdefault(skill_id, [])
+        if true_src_id not in seq2actions[skill_id]:
+            seq2actions[skill_id].insert(dst_idx_to_mother, true_src_id)
+    print("program2actions", program2actions)
+    print("seq2actions", seq2actions)
+
+#ACTIONS = {"toLocationType", "moveForwardType", "rotateType", "grabType", "putAsideType", "handObjToType", "sayType", "stopStretchType", "saveLogStretchType"}
 ##########
 # Main function - 1
+# def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, lastProgramData):
+#     global program2actions, seq2actions
 
-def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother):
-    global cluster2children, program2cluster, namified_cluster2children, chargePending 
+#     # for any "action type" to anywhere
+#     if any(true_src_id.startswith(t) for t in ACTIONS):
+#         # 1) action -> program
+#         if dst_id.startswith("program"):
+#             program_id = dst_id
 
-    ltl_results = {}
-    program_id = None
+#             program2actions.setdefault(program_id, [])
 
+#             if true_src_id not in program2actions[program_id]:
+#                 program2actions[program_id].insert(dst_idx_to_mother, true_src_id)
+            
+#         # 2) action -> skill
+#         elif dst_id.startswith("skill"):
+#             seq2actions[dst_id].insert(dst_idx_to_mother, true_src_id)
 
-    # 1) Action into Sequential Action Cluster / Concurrent Action Cluster
-    if "skill" in dst_id or "concurrent" in dst_id:
-        lst = cluster2children[dst_id]  
-        if true_src_id not in lst:
-            lst.insert(dst_idx_to_mother, true_src_id)
+#             print("what is program2actions, ", program2actions)
 
-        skill_id = dst_id                                
-        actions = cluster2children[skill_id]
-        print("this is action into sequential/concurrent action cluster branch - accumulated actions, ", actions)
+#             def flatten(lst):
+#                 flat = []
+#                 for item in lst:
+#                     if isinstance(item, list):
+#                         flat.extend(flatten(item))
+#                     else:
+#                         flat.append(item)
+#                 return flat
 
-        #NAMIFY
-        #e.g. "grabType - "
-        nlst = namified_cluster2children[dst_id]
-        if true_src_id not in nlst:
-            prefix = next((k for k in ID2NAME if true_src_id.startswith(k)), None)
-            prefix_name = ID2NAME.get(prefix, f"UNKNOWN:{true_src_id}")
-            prism_action_name = prefix_name.strip().lower().replace(" ", "_")
-            nlst.insert(dst_idx_to_mother, prism_action_name) # the id2name value-matching thing
+#             # program_id = next(
+#             #     (pid for pid, alist in program2actions.items()
+#             #     if dst_id in program2actions[pid]),
+#             #     None
+#             # )
 
-        skill_id = dst_id
-        named_actions = namified_cluster2children[skill_id]
-        print("this is action into sequential/concurrent action cluster branch - accumulated named actions, ", named_actions)
+#             print(flatten(program2actions.values()))
 
-        program_id = next(
-            (pid for pid, clist in program2cluster.items() if skill_id in clist),
-            None
-        )
-        print("[action add] what is program_id passed in here, ", program_id)
+#             program_id = None
+#             for pid in program2actions:
+#                 the_value_of_the_pid = program2actions[pid]
+#                 flattened_values = flatten(the_value_of_the_pid)
+#                 if true_src_id in flattened_values:
+#                     program_id = pid
+#                     break
+#                 # print("flattened values, dst_id ", flattened_values, dst_id)
+#                 # # program_id should be that pid if true_src_id is in flattened_values?
+#                 # program_id = pid
 
-    # 2) Action Cluster into Program (both Sequential and Concurrent)
-    elif "program" in dst_id:
-        #dst_id is program
-        #src_id is skill
-        lst = program2cluster.setdefault(dst_id, [])
-        if true_src_id not in lst:
-            lst.insert(dst_idx_to_mother, true_src_id)
-        
-        program_id = dst_id
-        print("[cluster add] what is program_id passed in here, ", program_id)
+#             # program_id = next(
+#             #     (
 
-    # 3) Param into Action 
-    elif any(dst_id.startswith(t) for t in PARAM_ACCEPTING_TYPES):
-        #dst_id is action
-        #src_id is param
+#             #         pid for pid, alist in program2actions.items()
+#             #         if dst_id in list(flatten(alist))
+#             #     ),
+#             #     None
+#             # )
 
-        param_name = src_name
-        target_id = dst_id
-        skill_id   = None
+#             #print("what is program_id, ", program_id)
+#             #seq2actions[dst_id].insert(dst_idx_to_mother, true_src_id)
+            
+#             #TODO: check skill's position in program
+#             #print("programTypeData in this snapshot, ", programTypeData)
+            
+#             # for p in lastProgramData.values():
+#             #     print(p["id"], program_id)
+#             #print(lastProgramData.values())
+#             program_dict = next(p for p in lastProgramData.values() if p["id"] == program_id)
 
-        for cluster_id, actions in cluster2children.items():
-            try:
-                idx = actions.index(target_id)
-            except ValueError:
-                idx = next(
-                (
-                    i for i, act in enumerate(actions)
-                    if act.split("+", 1)[0] == target_id      
-                ),
-                None,
-                )
-                if idx is None:
-                    continue # check for the next skillset
-
-            if f"+{true_src_id}" not in actions[idx]:
-
-                if target_id.startswith("say"):
-                    
-                    # call LLM for param_name classification into:
-                    # either 1) broadcast_charger, 2) ask_for_charger, 3) ask_for_sensor_help, 4) excuse_me, 5) ask_for_grab_help
-
-                    c_client = OpenAI(api_key=os.getenv("OPENAI_API_KEY"))
-
-                    c_messages = [
-                        {"role": "system", "content": CLASSIFY_SYSTEM_PROMPT},
-                        {
-                            "role": "user",
-                            "content": (
-                                f"Speech: {param_name}\n"
-                                "Category:"
-                            ),
-                        },
-                    ]
-                    c_reply = c_client.chat.completions.create(
-                        model="gpt-4o-mini",
-                        messages=c_messages,
-                        temperature=0.2,
-                    )
-
-                    param_classification = c_reply.choices[0].message.content.strip()
-                    print("in say - param_classification, ", param_classification)
-                    param_name = param_classification
-                    param_in_underscore = param_classification
-
-                #actions[idx] = f"{actions[idx]}+{param_name}+{true_src_id}" #HERE - pass the classified param_name version
-
-
-                else:
-                    param_in_underscore = param_name.strip().lower().replace(" ", "_")
-
-            actions[idx] = f"{actions[idx]}+{param_name}+{true_src_id}" #HERE - pass the classified param_name version
-            namified_cluster2children[cluster_id][idx] += f"_{param_in_underscore}"
-
-            # Defer decision on charging battery back up to 100
-            if namified_cluster2children[cluster_id][idx].startswith("go_to_battery_charging_station"):
-
-                chargePending = True
-        
-                
-            skill_id = cluster_id
-            break
-        program_id = next(
-                (pid for pid, clist in program2cluster.items()
-                if cluster_id in clist),
-                None
-            )
-        
-        # PREVIOUS - model checking per skill_id
-        # if skill_id is not None:
-        #     actions = cluster2children[skill_id]
-        #     print("this is param into action's branch - actions, ", actions)
-
-        #     #named_actions = namified_cluster2children[skill_id]
+#             children = program_dict["properties"]["children"]      # the list you showed
+#             skill_idx_in_program = children.index(dst_id)  
+#             # #print("this must be the children of that program", lastProgramData[program_id]["properties"]["children"])
+#             # #skill_idx_in_program = id matching that to program_id across tuples in programTypeData and in that tuple 
+#             #program2actions[program_id].insert(skill_idx_in_program, seq2actions[dst_id])
+#             #program2actions[program_id][skill_idx_in_program] = seq2actions[dst_id]
+#             print("now this is program2actions, ", program2actions)
             
 
-        #     # Write to prism with named_actions AND do model checking for that prism 
-        #     #named_actions = collapsed_for_check(namified_cluster2children[skill_id])
-        #     named_actions = namified_cluster2children[skill_id]
-        #     print("this is action into skill's branch - accumulated named actions, ", named_actions)
+#     # for skill into program
+#     elif true_src_id.startswith("skill") and dst_id.startswith("program"):
+#         # src is skill
+#         # dst is program
+#         program_id = dst_id
+#         if true_src_id not in program2actions[program_id]:
+#             print("what does program2actions[program_id] look like, ", program2actions[program_id])
+#             program2actions[program_id].insert(dst_idx_to_mother, true_src_id) # {"programA": ["actionA", "skillC"]}
+#             print("after insertion, ", program2actions)
+#             seq2actions[true_src_id] = [] #{"skillC": []}
 
-        #     ltl_msg = model_checking(named_actions, skill_id)
-        #     print("ltl_msg passing through ok, ", ltl_msg)
-        #     if ltl_msg:
-        #         #ltl_results.append(ltl_msg)
-        #         ltl_results = ltl_msg
         
-    print("this is cluster2children, ", cluster2children)
-    print("this is program2cluster," ,program2cluster)
-
-    print("[param add] what is program_id passed in here, ", program_id)
-    if program_id:
-        ltl_results = model_check_program(program_id)
-    return ltl_results
-
-# Main function - 2
-def revise_model(deleted_thing_id, deleted_from_parentId):
-    global cluster2children, program2cluster 
-    ltl_results = {}
-    program_id = None
-
-    # 1) Action Cluster removed from program
-    if deleted_from_parentId.startswith("program"):
-
-        # 1-1) Delete deleted_thing = item in list (e.g., "skillType-xyz") from program2cluster
-        prog_children = program2cluster.get(deleted_from_parentId, {}) # this is the list of skillTypes
-        if deleted_thing_id in prog_children:
-            prog_children.remove(deleted_thing_id)
-      
-        # 1-2) Delete deleted_thing = key from cluster2children
-        if deleted_thing_id in cluster2children:
-            del cluster2children[deleted_thing_id]
-
-        program_id = deleted_from_parentId
-        print("[cluster remove] what is program_id passed in here, ", program_id)
-
-    # 2) Action removed from Sequential Action Cluster / Concurrent Action Cluster
-    elif deleted_from_parentId.startswith("skill") or deleted_from_parentId.startswith("concurrent"):
-
-        # Delete Action from the matching Action Cluster's list
-        action_list_of_cluster = cluster2children.get(deleted_from_parentId, {})
-        print("action_list_of_cluster, ", action_list_of_cluster)
-        if deleted_thing_id in action_list_of_cluster: 
-            idx = action_list_of_cluster.index(deleted_thing_id)   
-            action_list_of_cluster.pop(idx)
-        elif (idx := next(
-            (i for i, act in enumerate(action_list_of_cluster)
-             if act.startswith(f"{deleted_thing_id}+")),
-            None)) is not None:
-            action_list_of_cluster.pop(idx)
-            pass
-        else:
-            idx = None
-
-        actions_for_prism = cluster2children[deleted_from_parentId]
-        print("this is action into skill's branch DELETED - actions_for_prism, ", actions_for_prism)
-
-        # remove from namifiedcluster2children
-        if idx is not None:
-            namified_action_list_of_cluster = namified_cluster2children.get(deleted_from_parentId, {})
-            # get the index of what got deleted in action_list and pop that very same index in namified_action_list_of_cluster
-            namified_action_list_of_cluster.pop(idx)
             
-            named_actions = namified_cluster2children[deleted_from_parentId]
-            print("this is the namified action into skill's branch DELETED - named_actions, ", named_actions)
 
-            # # Write to prism with named_actions AND do model checking for that prism
-            # ltl_msg = model_checking(named_actions, deleted_from_parentId)
-            # if ltl_msg:
-            #     #ltl_results.append(ltl_msg)
-            #     ltl_results = ltl_msg
         
-        # get parent_id
-        program_id = next(
-            (pid for pid, clist in program2cluster.items()
-            if deleted_from_parentId in clist),
-            None
-            )
-
-        print("[action remove] what is program_id passed in here, ", program_id)
-    # 3) Parameter removed from Action
-    elif any(deleted_from_parentId.startswith(t) for t in PARAM_ACCEPTING_TYPES):
-        
-        #####
-        for cluster_id, actions in cluster2children.items():
-            idx = next(
-            (
-                i for i, act in enumerate(actions)
-                if act.startswith(f"{deleted_from_parentId}+")
-            ),
-            None,          
-        )
-            if idx is None:
-                continue        # Nothing to remove in this cluster, move onto the next
-
-            # Remove the parameter in that action
-            actions[idx] = actions[idx].split("+", 1)[0]
-
-            namified_action_list_of_cluster = namified_cluster2children.get(cluster_id, {})
-            
-            def strip_param_suffix(parameterized):
-                parts = parameterized.split("_")
-                cut = next((i for i, seg in enumerate(parts) if seg in PARAM_PREFIXES),
-                        len(parts))       # if no param token, keep all
-                return "_".join(parts[:cut])
-            
-            namified_action_list_of_cluster[idx] = strip_param_suffix(namified_action_list_of_cluster[idx])
-            # # HERE: if cluster_id startswith concurrent then join all with _
-            # named_actions = (
-            # ["_".join(namified_action_list_of_cluster)]    # concurrent → single joined name
-            # if cluster_id.startswith("concurrent")
-            # else namified_action_list_of_cluster           # sequential → list as-is
-
-
-            #print("this is the namified action into param's branch DELETED - named_actions, ", named_actions)
-            print("this is the namified action into param's branch DELETED - named_actions, ", namified_action_list_of_cluster)
-
-            program_id = next(
-                (pid for pid, clist in program2cluster.items()
-                if cluster_id in clist),
-                None
-            )
-
-            print("[param remove] what is program_id passed in here, ", program_id)
-
-            # Write to prism with named_actions AND do model checking for that prism
-            #model_checking(namified_cluster2children[cluster_id], cluster_id)
-            
-            # actions_for_prism = actions
-            # print("this is action into param's branch DELETED - actions_for_prism, ", actions_for_prism)
-
-    if program_id:
-        ltl_results = model_check_program(program_id)
-    return ltl_results
-    #print("this is cluster2children, ", cluster2children)
-    #print("this is program2cluster," ,program2cluster)
 
 
 # Main function 3
@@ -908,10 +770,15 @@ def receive_data():
 
         dst_idx_to_mother = destInfo.get("idx", 0) # this is important because actions can switch places
 
-        ltl_results = build_model(true_src_id, src_name, dst_id, dst_idx_to_mother)
+        #print("what is programTypeData, ", programTypeData)
+
+        #ltl_results = build_model(true_src_id, src_name, dst_id, dst_idx_to_mother)
+        build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, last_program_data)
+
 
         #return jsonify({"status": "added", "ltl_results": ltl_results}), 200
-        return jsonify({"status": "added", **ltl_results}), 200
+        #return jsonify({"status": "added", **ltl_results}), 200
+        return jsonify({"status": "added"}), 200
 
     
     elif op == "delete":
