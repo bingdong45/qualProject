@@ -28,6 +28,7 @@ actions_list      = []
 
 program2actions = defaultdict(list)
 seq2actions = defaultdict(list)
+fallback2components = defaultdict(list)
 
 
 
@@ -578,7 +579,7 @@ def starts_with_any(s, prefixes):
     return any(s.startswith(p) for p in prefixes)
 
 def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, last_program_data):
-    global program2actions, seq2actions
+    global program2actions, seq2actions, fallback2components
 
     # CASE 1: action → program
     if starts_with_any(true_src_id, ACTIONS) and dst_id.startswith("program"):
@@ -601,8 +602,35 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, last_program_d
         seq2actions.setdefault(skill_id, [])
         if true_src_id not in seq2actions[skill_id]:
             seq2actions[skill_id].insert(dst_idx_to_mother, true_src_id)
+
+    # CASE 4: action → fallback
+    elif starts_with_any(true_src_id, ACTIONS) and dst_id.startswith("fallback"):
+        fallback_id = dst_id
+        fallback2components.setdefault(fallback_id, [])
+        if true_src_id not in fallback2components[fallback_id]:
+            fallback2components[fallback_id].insert(dst_idx_to_mother, true_src_id)
+
+    # CASE 5: skill → fallback
+    elif true_src_id.startswith("skill") and dst_id.startswith("fallback"):
+        fallback_id = dst_id
+        fallback2components.setdefault(fallback_id, [])
+        if true_src_id not in fallback2components[fallback_id]:
+            fallback2components[fallback_id].insert(dst_idx_to_mother, true_src_id)
+
+    # CASE 6: fallback → program
+    elif true_src_id.startswith("fallback") and dst_id.startswith("program"):
+        program_id = dst_id
+        program2actions.setdefault(program_id, [])
+        
+        if true_src_id not in program2actions[program_id]:
+            program2actions[program_id].insert(dst_idx_to_mother, true_src_id)
+        
+        fallback2components.setdefault(true_src_id, [])  # init if not yet
+
+
     print("program2actions", program2actions)
     print("seq2actions", seq2actions)
+    print("fallback2components ", fallback2components)
 
 #ACTIONS = {"toLocationType", "moveForwardType", "rotateType", "grabType", "putAsideType", "handObjToType", "sayType", "stopStretchType", "saveLogStretchType"}
 ##########
