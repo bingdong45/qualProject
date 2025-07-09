@@ -143,67 +143,74 @@ def _const_for(sub_action: str) -> str:
 
     return "NONE"        # nothing matched
 
+def transition_concur(actions, pc_idx):
+    guard   = f"pc={pc_idx}"
+    updates = [f"(pc'={pc_idx+1})"]
+    # … build updates exactly as before …
+    name = "_".join(actions)
+    return f"[{name}] {guard} -> {' & '.join(updates)};"
 
-def transition_concur(actions_list):
-    guard   = f"pc=0" # TODO: this would change when concurrentType reads skillType before or even with several batches of concurrent actions
-    updates = [f"(pc'=1)"] #TODO: same case as well or even with several batches of concurrent actions
 
-    for action in actions_list:
+# def transition_concur(actions_list):
+#     guard   = f"pc=0" # TODO: this would change when concurrentType reads skillType before or even with several batches of concurrent actions
+#     updates = [f"(pc'=1)"] #TODO: same case as well or even with several batches of concurrent actions
 
-        if "grab" in action:
-            const = _const_for(action) # write a different _const_for for concurrent actions
-            guard   += " & held = NONE"
-            updates += [f"(held'={const})"]
-            if const == "OBJ":                  # target object
-                updates += [
-                    f"(lastAction'=ACT_GRAB_{const})",
-                    "(everHeld_OBJ'=true)"      # remember we’ve held the target
-                ]
-            elif const == "NONE":
-                updates += ["(lastAction'=ACT_NONE)"]
-            else:
-                updates += [f"(lastAction'=ACT_GRAB_{const})"]
+#     for action in actions_list:
+
+#         if "grab" in action:
+#             const = _const_for(action) # write a different _const_for for concurrent actions
+#             guard   += " & held = NONE"
+#             updates += [f"(held'={const})"]
+#             if const == "OBJ":                  # target object
+#                 updates += [
+#                     f"(lastAction'=ACT_GRAB_{const})",
+#                     "(everHeld_OBJ'=true)"      # remember we’ve held the target
+#                 ]
+#             elif const == "NONE":
+#                 updates += ["(lastAction'=ACT_NONE)"]
+#             else:
+#                 updates += [f"(lastAction'=ACT_GRAB_{const})"]
                         
 
-        if "put" in action:        
-            const = _const_for(action)
-            #guard   += f" & held = {const}"
-            updates += ["(held'=NONE)"]
-            if const == "NONE":
-                updates += ["(lastAction'=ACT_NONE)"]
-            else:
-                updates += [f"(lastAction'=ACT_MOVE_{const})"]
+#         if "put" in action:        
+#             const = _const_for(action)
+#             #guard   += f" & held = {const}"
+#             updates += ["(held'=NONE)"]
+#             if const == "NONE":
+#                 updates += ["(lastAction'=ACT_NONE)"]
+#             else:
+#                 updates += [f"(lastAction'=ACT_MOVE_{const})"]
 
-        if "hand" in action:
-            const = _const_for(action)
-            #guard   += f" & held = {const}"
-            updates += ["(held'=NONE)"] 
-            if const == "NONE":
-                updates += ["(lastAction'=ACT_NONE)"]
-            else:
-                updates += [f"(lastAction'=ACT_HAND_{const})"]
+#         if "hand" in action:
+#             const = _const_for(action)
+#             #guard   += f" & held = {const}"
+#             updates += ["(held'=NONE)"] 
+#             if const == "NONE":
+#                 updates += ["(lastAction'=ACT_NONE)"]
+#             else:
+#                 updates += [f"(lastAction'=ACT_HAND_{const})"]
         
-        if "move" in action:
-            const = _const_for(action)
+#         if "move" in action:
+#             const = _const_for(action)
         
-        if "go" in action:
-            const = _const_for(action)
-            if const == "NONE":
-                updates += ["(lastAction'=ACT_NONE)"]
-            else:
-                updates += [f"(lastAction'=ACT_GO_{const})"]
+#         if "go" in action:
+#             const = _const_for(action)
+#             if const == "NONE":
+#                 updates += ["(lastAction'=ACT_NONE)"]
+#             else:
+#                 updates += [f"(lastAction'=ACT_GO_{const})"]
 
-        if "say" in action:
-            const = _const_for(action)
-            if const == "NONE":
-                updates += ["(lastSay'=SAY_NONE)"]
-            else:
-                updates += [f"(lastSay'=SAY_{const})"]
+#         if "say" in action:
+#             const = _const_for(action)
+#             if const == "NONE":
+#                 updates += ["(lastSay'=SAY_NONE)"]
+#             else:
+#                 updates += [f"(lastSay'=SAY_{const})"]
 
-        # else:
-        #     raise ValueError(f"Unknown verb in action '{action}'")
-    concurrent_action = "_".join(actions_list)
-    return f"[{concurrent_action}] {guard} -> {' & '.join(updates)};"
+#         # else:
+#         #     raise ValueError(f"Unknown verb in action '{action}'")
+#     concurrent_action = "_".join(actions_list)
+#     return f"[{concurrent_action}] {guard} -> {' & '.join(updates)};"
 
 def transition_seq(idx: int, action: str) -> str:
     """
@@ -353,6 +360,117 @@ def explain_ltl(action_sequence, ltl_props):
     #print("reply, ", reply)
     return reply.choices[0].message.content.strip()
 
+def flattened_cluster(cluster_id):
+    """
+    Convert one cluster into the list of *transitions* it contributes
+    to the overall program timeline.
+
+      • skill-…   →  ['grab_target_parcel', 'move_to_kitchen', …]
+      • concurrent-… →  [['grab_target_parcel', 'say_broadcast_charger']]
+                       (wrapped in a list; one element == one transition)
+    """
+    acts = namified_cluster2children[cluster_id]
+
+    if cluster_id.startswith("concurrent"):
+        return [acts]                 # ONE transition = list of sub-actions
+    return acts                       # many transitions (plain strings)
+
+
+def write_prism_for_program(program_id, out_folder, file_ts,
+                            warn20=False, warn5=False):
+
+    clusters = program2cluster[program_id]           # ← order from the GUI
+    transitions = []                                 # lines to append
+    pc = 0
+
+    for cid in clusters:
+        print("cid, ", cid)
+        for unit in flattened_cluster(cid):
+            print("unit, ", unit)
+            if isinstance(unit, list):               # a concurrent cluster
+                transitions.append(transition_concur(unit, pc))
+                pc += 1
+            else:                                    # plain action string
+                transitions.append(transition_seq(pc, unit))
+                pc += 1
+
+    print("transitions, ", transitions)
+    # header / footer identical to your old function … ------------------
+    hd_ft_folder = Path.cwd() / "grab-model-checking"
+    header = (hd_ft_folder / HEADER_PATH).read_text()
+    footer = (hd_ft_folder / FOOTER_PATH ).read_text()
+
+    battery_globals = [
+        f"global battery20Warning: bool init {'true' if warn20 else 'false'};",
+        f"global battery5Warning : bool init {'true' if warn5  else 'false'};",
+        ""
+    ]
+    body = "\n".join(
+        ["module action_sequence",
+         f"\tpc : [0..{pc}] init 0;",
+         "\theld : [0..2] init NONE;",
+         "\tlastAction: [0..8] init ACT_NONE;",
+         "\tlastSay: [0..2] init SAY_NONE;",
+         *transitions,
+         "endmodule"]
+    )
+
+    prism_text = "\n".join([header, *battery_globals, "", body, "", footer])
+
+    # one PRISM file per EDIT, not per cluster
+    outfile = out_folder / f"{file_ts}_{program_id}.prism"
+    outfile.write_text(prism_text)
+    return outfile
+
+
+def model_check_program(program_id):
+    global battery20Warning, battery5Warning, chargePending
+
+    if not program2cluster.get(program_id):
+        return {}
+    
+    ts_folder = Path.cwd() / "grab-model-checking" / "prisms"
+    ts_folder.mkdir(exist_ok=True)
+
+    file_ts = datetime.now(CHI).strftime("%m%d%H%M%S")
+    prism_path = write_prism_for_program(
+        program_id, ts_folder, file_ts,
+        battery20Warning, battery5Warning)
+    
+    keyword_set = set()
+    for cid in program2cluster[program_id]:
+        for act in namified_cluster2children[cid]:
+            keyword_set.update(act.split("_"))
+    keyword_set.update(
+        ["battery5Warning","battery20Warning","ask_for_charger","broadcast_charger"]
+    )
+
+    ltl_file = Path.cwd() / "grab-model-checking" / "ltls.txt"
+    formulas = [
+        f for f in ltl_file.read_text().splitlines()
+        if sum(1 for kw in keyword_set if kw in f) >= 2
+    ]
+
+    violations = []
+    prism = stormpy.parse_prism_program(str(prism_path))
+    model = stormpy.build_model(prism)
+    for f in formulas:
+        ok = stormpy.model_checking(model,
+                                    stormpy.parse_properties(f, prism)[0]).at(0)
+        if not ok:
+            violations.append(f)
+
+    clean = not violations
+    if clean and chargePending:
+        battery20Warning = battery5Warning = chargePending = False
+
+    return {
+        "violations": ([]
+                       if clean
+                       else [explain_ltl("[…whole program…]", ", ".join(violations))]),
+        "clean": clean,
+        "charge_pending": chargePending}
+    
 
 def model_checking(namified_action_list, skill_id):
     """Write / rewrite the PRISM file for one skill cluster."""
@@ -448,10 +566,11 @@ def model_checking(namified_action_list, skill_id):
 ##########
 # Main function - 1
 
-def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, childrenIdList):
+def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother):
     global cluster2children, program2cluster, namified_cluster2children, chargePending 
 
     ltl_results = {}
+    program_id = None
 
 
     # 1) Action into Sequential Action Cluster / Concurrent Action Cluster
@@ -477,6 +596,11 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, childrenIdList
         named_actions = namified_cluster2children[skill_id]
         print("this is action into sequential/concurrent action cluster branch - accumulated named actions, ", named_actions)
 
+        program_id = next(
+            (pid for pid, clist in program2cluster.items() if skill_id in clist),
+            None
+        )
+        print("[action add] what is program_id passed in here, ", program_id)
 
     # 2) Action Cluster into Program (both Sequential and Concurrent)
     elif "program" in dst_id:
@@ -485,6 +609,9 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, childrenIdList
         lst = program2cluster.setdefault(dst_id, [])
         if true_src_id not in lst:
             lst.insert(dst_idx_to_mother, true_src_id)
+        
+        program_id = dst_id
+        print("[cluster add] what is program_id passed in here, ", program_id)
 
     # 3) Param into Action 
     elif any(dst_id.startswith(t) for t in PARAM_ACCEPTING_TYPES):
@@ -556,35 +683,44 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, childrenIdList
                 
             skill_id = cluster_id
             break
+        program_id = next(
+                (pid for pid, clist in program2cluster.items()
+                if cluster_id in clist),
+                None
+            )
+        
+        # PREVIOUS - model checking per skill_id
+        # if skill_id is not None:
+        #     actions = cluster2children[skill_id]
+        #     print("this is param into action's branch - actions, ", actions)
 
-
-        if skill_id is not None:
-            actions = cluster2children[skill_id]
-            print("this is param into action's branch - actions, ", actions)
-
-            #named_actions = namified_cluster2children[skill_id]
+        #     #named_actions = namified_cluster2children[skill_id]
             
 
-            # Write to prism with named_actions AND do model checking for that prism 
-            #named_actions = collapsed_for_check(namified_cluster2children[skill_id])
-            named_actions = namified_cluster2children[skill_id]
-            print("this is action into skill's branch - accumulated named actions, ", named_actions)
+        #     # Write to prism with named_actions AND do model checking for that prism 
+        #     #named_actions = collapsed_for_check(namified_cluster2children[skill_id])
+        #     named_actions = namified_cluster2children[skill_id]
+        #     print("this is action into skill's branch - accumulated named actions, ", named_actions)
 
-            ltl_msg = model_checking(named_actions, skill_id)
-            print("ltl_msg passing through ok, ", ltl_msg)
-            if ltl_msg:
-                #ltl_results.append(ltl_msg)
-                ltl_results = ltl_msg
+        #     ltl_msg = model_checking(named_actions, skill_id)
+        #     print("ltl_msg passing through ok, ", ltl_msg)
+        #     if ltl_msg:
+        #         #ltl_results.append(ltl_msg)
+        #         ltl_results = ltl_msg
         
     print("this is cluster2children, ", cluster2children)
     print("this is program2cluster," ,program2cluster)
 
+    print("[param add] what is program_id passed in here, ", program_id)
+    if program_id:
+        ltl_results = model_check_program(program_id)
     return ltl_results
 
 # Main function - 2
 def revise_model(deleted_thing_id, deleted_from_parentId):
     global cluster2children, program2cluster 
     ltl_results = {}
+    program_id = None
 
     # 1) Action Cluster removed from program
     if deleted_from_parentId.startswith("program"):
@@ -598,6 +734,8 @@ def revise_model(deleted_thing_id, deleted_from_parentId):
         if deleted_thing_id in cluster2children:
             del cluster2children[deleted_thing_id]
 
+        program_id = deleted_from_parentId
+        print("[cluster remove] what is program_id passed in here, ", program_id)
 
     # 2) Action removed from Sequential Action Cluster / Concurrent Action Cluster
     elif deleted_from_parentId.startswith("skill") or deleted_from_parentId.startswith("concurrent"):
@@ -629,12 +767,20 @@ def revise_model(deleted_thing_id, deleted_from_parentId):
             named_actions = namified_cluster2children[deleted_from_parentId]
             print("this is the namified action into skill's branch DELETED - named_actions, ", named_actions)
 
-            # Write to prism with named_actions AND do model checking for that prism
-            ltl_msg = model_checking(named_actions, deleted_from_parentId)
-            if ltl_msg:
-                #ltl_results.append(ltl_msg)
-                ltl_results = ltl_msg
+            # # Write to prism with named_actions AND do model checking for that prism
+            # ltl_msg = model_checking(named_actions, deleted_from_parentId)
+            # if ltl_msg:
+            #     #ltl_results.append(ltl_msg)
+            #     ltl_results = ltl_msg
+        
+        # get parent_id
+        program_id = next(
+            (pid for pid, clist in program2cluster.items()
+            if deleted_from_parentId in clist),
+            None
+            )
 
+        print("[action remove] what is program_id passed in here, ", program_id)
     # 3) Parameter removed from Action
     elif any(deleted_from_parentId.startswith(t) for t in PARAM_ACCEPTING_TYPES):
         
@@ -672,17 +818,26 @@ def revise_model(deleted_thing_id, deleted_from_parentId):
             #print("this is the namified action into param's branch DELETED - named_actions, ", named_actions)
             print("this is the namified action into param's branch DELETED - named_actions, ", namified_action_list_of_cluster)
 
+            program_id = next(
+                (pid for pid, clist in program2cluster.items()
+                if cluster_id in clist),
+                None
+            )
+
+            print("[param remove] what is program_id passed in here, ", program_id)
+
             # Write to prism with named_actions AND do model checking for that prism
             #model_checking(namified_cluster2children[cluster_id], cluster_id)
             
             # actions_for_prism = actions
             # print("this is action into param's branch DELETED - actions_for_prism, ", actions_for_prism)
-        
-        
+
+    if program_id:
+        ltl_results = model_check_program(program_id)
+    return ltl_results
     #print("this is cluster2children, ", cluster2children)
     #print("this is program2cluster," ,program2cluster)
 
-    return ltl_results
 
 # Main function 3
 def handle_battery(level, value):
@@ -718,12 +873,19 @@ def receive_data():
             programTypeData = [value for (key,value) in last_program_data.items() if key.startswith("program")]
             childrenIdList = programTypeData[0]["properties"]["children"]
 
-            program_id   = programTypeData[0]["id"]  
-            skill_ids    = programTypeData[0]["properties"]["children"]
-            lst = program2cluster[program_id]
-            for sid in skill_ids:
-                if sid not in lst:
-                    lst.append(sid)
+            #program_id   = programTypeData[0]["id"]  #TODO: fix
+            # skill_ids    = programTypeData[0]["properties"]["children"]
+            # lst = program2cluster[program_id]
+            # for sid in skill_ids:
+            #     if sid not in lst:
+            #         lst.append(sid)
+
+        #     program_id = next((k for k in last_program_data if k.startswith("program")), None)
+        
+        # if program_id and program_id not in program2cluster:
+        #     # (first time we see the program → prime the map)
+        #     clusters = last_program_data[program_id]["properties"]["children"]
+        #     program2cluster[program_id] = clusters[:]
 
         src_id = sourceInfo["data"]["id"] 
         if src_id[:3] == "new":
@@ -746,7 +908,7 @@ def receive_data():
 
         dst_idx_to_mother = destInfo.get("idx", 0) # this is important because actions can switch places
 
-        ltl_results = build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, childrenIdList)
+        ltl_results = build_model(true_src_id, src_name, dst_id, dst_idx_to_mother)
 
         #return jsonify({"status": "added", "ltl_results": ltl_results}), 200
         return jsonify({"status": "added", **ltl_results}), 200
