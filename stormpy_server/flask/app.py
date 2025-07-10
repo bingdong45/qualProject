@@ -727,6 +727,62 @@ def revise_model(deleted_thing_id, deleted_from_parentId):
             print(f"\n[PRISM_LIST for {program_id}]\n", prism_actions)
             break
 
+    # 3. action from skill
+    # ["actionA", "skill"]
+    # skill -> ["actionB", "actionC"]
+
+    # if remove actionB: ["actionA", "actionC"]
+    # then skill -> ["actionC"]
+
+    # if remove skill: then just print actionA straight from program
+
+    # THIS WORKS.  test this 3 and then 2
+
+    elif starts_with_any(deleted_thing_id, ACTIONS) and deleted_from_parentId.startswith("skill"):
+        seq2actions[deleted_from_parentId].remove(deleted_thing_id)
+
+        for program_id, children in program2actions.items():
+
+            raw_list = parameterize(program_id)
+            print(f"\n[RAW_LIST for {program_id}]\n", raw_list)
+
+            # namify
+            prism_actions = namify(raw_list)
+            print(f"\n[PRISM_LIST for {program_id}]\n", prism_actions)
+            break
+
+    #4. fallback from program
+    elif deleted_thing_id.startswith("fallback") and deleted_from_parentId.startswith("program"):
+        program_id = deleted_from_parentId
+
+        program2actions[program_id].remove(deleted_thing_id)
+
+        for program_id, children in program2actions.items():
+
+            raw_list = parameterize(program_id)
+            print(f"\n[RAW_LIST for {program_id}]\n", raw_list)
+
+            # namify
+            prism_actions = namify(raw_list)
+            print(f"\n[PRISM_LIST for {program_id}]\n", prism_actions)
+            break
+
+    #5. skill from fallback
+    elif deleted_thing_id.startswith("skill") and deleted_from_parentId.startswith("fallback"):
+        fallback2components[deleted_from_parentId].remove(deleted_thing_id)
+
+        for program_id, children in program2actions.items():
+
+            raw_list = parameterize(program_id)
+            print(f"\n[RAW_LIST for {program_id}]\n", raw_list)
+
+            # namify
+            prism_actions = namify(raw_list)
+            print(f"\n[PRISM_LIST for {program_id}]\n", prism_actions)
+            break
+    
+    # THIS WORKS. test #5 (skill removal) and then add skill back in, then #3 (action from skill removal). add action back in.  then test #4 (fallback removal)
+
 
 def revise_model_copy(deleted_thing_id, deleted_from_parentId):
     global program2actions, seq2actions, fallback2components, concurrent2actions, action2param
