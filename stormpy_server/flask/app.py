@@ -783,6 +783,52 @@ def revise_model(deleted_thing_id, deleted_from_parentId):
     
     # THIS WORKS. test #5 (skill removal) and then add skill back in, then #3 (action from skill removal). add action back in.  then test #4 (fallback removal)
 
+    #6. concurrent from program
+    elif deleted_thing_id.startswith("concurrent") and deleted_from_parentId.startswith("program"):
+        program_id = deleted_from_parentId
+        
+        program2actions[program_id].remove(deleted_thing_id)
+
+        for program_id, children in program2actions.items():
+
+            raw_list = parameterize(program_id)
+            print(f"\n[RAW_LIST for {program_id}]\n", raw_list)
+
+            # namify
+            prism_actions = namify(raw_list)
+            print(f"\n[PRISM_LIST for {program_id}]\n", prism_actions)
+            break
+
+    #7. concurrent from fallback
+    elif deleted_thing_id.startswith("concurrent") and deleted_from_parentId.startswith("fallback"):
+        fallback2components[deleted_from_parentId].remove(deleted_thing_id)
+
+        for program_id, children in program2actions.items():
+
+            raw_list = parameterize(program_id)
+            print(f"\n[RAW_LIST for {program_id}]\n", raw_list)
+
+            # namify
+            prism_actions = namify(raw_list)
+            print(f"\n[PRISM_LIST for {program_id}]\n", prism_actions)
+            break
+    
+    #8. action from concurrent
+    elif starts_with_any(deleted_thing_id, ACTIONS) and deleted_from_parentId.startswith("concurrent"):
+        concurrent2actions[deleted_from_parentId].remove(deleted_thing_id)
+
+        for program_id, children in program2actions.items():
+
+            raw_list = parameterize(program_id)
+            print(f"\n[RAW_LIST for {program_id}]\n", raw_list)
+
+            # namify
+            prism_actions = namify(raw_list)
+            print(f"\n[PRISM_LIST for {program_id}]\n", prism_actions)
+            break
+
+    # THIS WORKS. test #8, #6 (concurrent removal) and then trigger fallback, test #7. add concurrent again, add actions, delete actions
+
 
 def revise_model_copy(deleted_thing_id, deleted_from_parentId):
     global program2actions, seq2actions, fallback2components, concurrent2actions, action2param
