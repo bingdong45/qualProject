@@ -23,10 +23,6 @@ CORS(
     allow_headers=["Content-Type"], 
 )
 
-last_program_data = None; childrenIdList = None
-
-        
-actions_list      = []          
 
 program2actions = defaultdict(list)
 seq2actions = defaultdict(list)
@@ -35,8 +31,6 @@ concurrent2actions = defaultdict(list)
 action2param = defaultdict(list)
 
 
-
-cluster2children = defaultdict(list); program2cluster = defaultdict(list); namified_cluster2children = defaultdict(list)
 battery20Warning = False; battery5Warning = False; chargePending = False
 
 CHI = ZoneInfo("America/Chicago")
@@ -108,14 +102,6 @@ def timestamp_name(folder: Path, stem: str = "gripper") -> Path:
         candidate = folder / f"{ts}_{stem}_{n:03}.prism"
     return candidate
 
-
-# def _const_for(action: str) -> str:
-#     parts = action.split("_")
-#     if len(parts) < 3 : 
-#         return "NONE"
-#     param_key = "_".join(parts[2:]).lower() 
-
-#     return OBJECT_CONST.get(param_key, "NONE")
 
 def _const_for(sub_action: str) -> str:
     """
@@ -281,66 +267,13 @@ def transition_seq(idx: int, action: str) -> str:
             updates += ["(lastSay'=SAY_NONE)"]
         else:
             updates += [f"(lastSay'=SAY_{const})"]
-
+    elif "" in action:
+        return
     else:
         raise ValueError(f"Unknown verb in action '{action}'")
 
     return f"[{action}] {guard} -> {' & '.join(updates)};"
 
-
-def write_prism(skill_id, actions_list, out_folder, file_ts, warn20 = False, warn5 = False):
-    global HEADER_PATH
-    global FOOTER_PATH
-
-    hd_ft_folder = os.path.join(os.getcwd(), "grab-model-checking")
-    full_header_path = os.path.join(hd_ft_folder, HEADER_PATH)
-    full_footer_path = os.path.join(hd_ft_folder, FOOTER_PATH)
-
-    n = len(actions_list)
-
-    header = Path(full_header_path).read_text()
-
-    battery_globals = [
-        f"global battery20Warning: bool init {'true' if warn20 else 'false'};",
-        f"global battery5Warning : bool init {'true' if warn5  else 'false'};",
-        ""
-    ]
-
-    footer = Path(full_footer_path).read_text()
-
-    lines = [
-        "module action_sequence",
-        f"\tpc : [0..{n}] init 0;",
-        "\theld : [0..2] init NONE;",
-        "\tlastAction: [0..8] init ACT_NONE;",
-        "\tlastSay: [0..2] init SAY_NONE;"
-    ]
-
-    # either call transition_seq depending on the prefix of skill_id
-    # if skill_id.startswith("skill") then call transition_seq
-    # elif skill_id.startswith("concurrent") then call transition_concur
-   
-    # for i, act in enumerate(actions_list):
-    #     if skill_id.startswith("skill"):
-    #         lines.append(transition_seq(i, act))
-            
-    #     if skill_id.startswith("concurrent"): # instead of for loop let's just pass the whole actions_list and create action name in ransition_concur
-    #         lines.append(transition_concur(i, act))
-
-    if skill_id.startswith("skill"):
-        for i, act in enumerate(actions_list):
-            lines.append(transition_seq(i, act))
-    elif skill_id.startswith("concurrent"):
-        lines.append(transition_concur(actions_list))
-    lines.append("endmodule")
-
-    prism_text = "\n".join([header, *battery_globals, "", *lines, "", footer])
-
-    #outfile = out_folder / f"{ts}_hold.prism" # this holds one prism for one skillType -> REMEMBER: do this in the real version
-    outfile = out_folder / f"{file_ts}_hold.prism"
-    
-    outfile.write_text(prism_text)
-    return str(outfile)
 
 #########
 # Model checking-related functions
@@ -386,57 +319,112 @@ def flattened_cluster(cluster_id):
     return acts                       # many transitions (plain strings)
 
 
-def write_prism_for_program(program_id, out_folder, file_ts,
-                            warn20=False, warn5=False):
+def write_prism_for_program(prism_actions, program_id, out_folder, file_ts, warn20=False, warn5=False):
 
-    clusters = program2cluster[program_id]           # ← order from the GUI
-    transitions = []                                 # lines to append
+    transitions = []           # lines to append
     pc = 0
 
-    for cid in clusters:
-        print("cid, ", cid)
-        for unit in flattened_cluster(cid):
-            print("unit, ", unit)
-            if isinstance(unit, list):               # a concurrent cluster
-                transitions.append(transition_concur(unit, pc))
-                pc += 1
-            else:                                    # plain action string
-                transitions.append(transition_seq(pc, unit))
-                pc += 1
+    for prism_action in prism_actions:
+        
+        parts = prism_action.split("_")
+        # Filter only those parts that map to PARAM_ACCEPTING_TYPES via ID2NAME
+        matching_types = [
+            part for part in parts 
+            if any(part in ID2NAME[typ].lower().replace(" ", "_") for typ in PARAM_ACCEPTING_TYPES)
+        ]
 
-    print("transitions, ", transitions)
-    # header / footer identical to your old function … ------------------
-    hd_ft_folder = Path.cwd() / "grab-model-checking"
-    header = (hd_ft_folder / HEADER_PATH).read_text()
-    footer = (hd_ft_folder / FOOTER_PATH ).read_text()
+        if len(matching_types) >= 4:
+            print("concurrent")
+            print("prism_action, matching_types, ", prism_action, matching_types)
+            transitions.append(transition_concur(parts, pc))
+        else:
+            print("single")
+            print("prism_action, matching_types, ", prism_action, matching_types)
+            transitions.append(transition_seq(pc, prism_action))
 
-    battery_globals = [
-        f"global battery20Warning: bool init {'true' if warn20 else 'false'};",
-        f"global battery5Warning : bool init {'true' if warn5  else 'false'};",
-        ""
-    ]
-    body = "\n".join(
-        ["module action_sequence",
-         f"\tpc : [0..{pc}] init 0;",
-         "\theld : [0..2] init NONE;",
-         "\tlastAction: [0..8] init ACT_NONE;",
-         "\tlastSay: [0..2] init SAY_NONE;",
-         *transitions,
-         "endmodule"]
-    )
-
-    prism_text = "\n".join([header, *battery_globals, "", body, "", footer])
-
-    # one PRISM file per EDIT, not per cluster
-    outfile = out_folder / f"{file_ts}_{program_id}.prism"
-    outfile.write_text(prism_text)
-    return outfile
+        pc += 1
 
 
-def model_check_program(program_id):
+    # print("transitions, ", transitions)
+    # # header / footer identical to your old function … ------------------
+    # hd_ft_folder = Path.cwd() / "grab-model-checking"
+    # header = (hd_ft_folder / HEADER_PATH).read_text()
+    # footer = (hd_ft_folder / FOOTER_PATH ).read_text()
+
+    # battery_globals = [
+    #     f"global battery20Warning: bool init {'true' if warn20 else 'false'};",
+    #     f"global battery5Warning : bool init {'true' if warn5  else 'false'};",
+    #     ""
+    # ]
+    # body = "\n".join(
+    #     ["module action_sequence",
+    #      f"\tpc : [0..{pc}] init 0;",
+    #      "\theld : [0..2] init NONE;",
+    #      "\tlastAction: [0..8] init ACT_NONE;",
+    #      "\tlastSay: [0..2] init SAY_NONE;",
+    #      *transitions,
+    #      "endmodule"]
+    # )
+
+    # prism_text = "\n".join([header, *battery_globals, "", body, "", footer])
+
+    # # one PRISM file per EDIT, not per cluster
+    # outfile = out_folder / f"{file_ts}_{program_id}.prism"
+    # outfile.write_text(prism_text)
+    # return outfile
+
+def model_check_program(prism_actions, program_id):
     global battery20Warning, battery5Warning, chargePending
 
-    if not program2cluster.get(program_id):
+    ts_folder = Path.cwd() / "grab-model-checking" / "prisms"
+    ts_folder.mkdir(exist_ok=True)
+
+    file_ts = datetime.now(CHI).strftime("%m%d%H%M%S")
+    write_prism_for_program(
+        prism_actions, program_id, ts_folder, file_ts,
+        battery20Warning, battery5Warning)
+
+    # prism_path = write_prism_for_program(
+    #     prism_actions, program_id, ts_folder, file_ts,
+    #     battery20Warning, battery5Warning)
+    
+    # keyword_set = set()
+    # for prism_action in prism_actions:
+    #     keyword_set.update(prism_action.split("-"))
+    # keyword_set.update(["battery5Warning","battery20Warning","ask_for_charger","broadcast_charger"])
+
+    # ltl_file = Path.cwd() / "grab-model-checking" / "ltls.txt"
+    # formulas = [
+    #     f for f in ltl_file.read_text().splitlines()
+    #     if sum(1 for kw in keyword_set if kw in f) >= 2
+    # ]
+
+    # violations = []
+    # prism = stormpy.parse_prism_program(str(prism_path))
+    # model = stormpy.build_model(prism)
+    # for f in formulas:
+    #     ok = stormpy.model_checking(model,
+    #                                 stormpy.parse_properties(f, prism)[0]).at(0)
+    #     if not ok:
+    #         violations.append(f)
+
+    # clean = not violations
+    # if clean and chargePending:
+    #     battery20Warning = battery5Warning = chargePending = False
+
+    # return {
+    #     "violations": ([]
+    #                    if clean
+    #                    else [explain_ltl("[…whole program…]", ", ".join(violations))]),
+    #     "clean": clean,
+    #     "charge_pending": chargePending}
+    
+    
+
+def model_check_program_old(program_id):
+    global battery20Warning, battery5Warning, chargePending
+
+    if not program2actions.get(program_id):
         return {}
     
     ts_folder = Path.cwd() / "grab-model-checking" / "prisms"
@@ -448,7 +436,7 @@ def model_check_program(program_id):
         battery20Warning, battery5Warning)
     
     keyword_set = set()
-    for cid in program2cluster[program_id]:
+    for cid in program2actions[program_id]:
         for act in namified_cluster2children[cid]:
             keyword_set.update(act.split("_"))
     keyword_set.update(
@@ -482,95 +470,7 @@ def model_check_program(program_id):
         "charge_pending": chargePending}
     
 
-def model_checking(namified_action_list, skill_id):
-    """Write / rewrite the PRISM file for one skill cluster."""
-    global battery20Warning
-    global battery5Warning
-    global chargePending
 
-    violated = [] 
-
-    base = Path.cwd() / "grab-model-checking" / "prisms" 
-    candidate_folders = sorted(base.glob(f"*_{skill_id}")) 
-    if candidate_folders:
-        base = candidate_folders[0]                          
-        ts   = base.name.split("_", 1)[0]                    # grab the saved HHMMSS
-    else:
-        ts   = datetime.now(CHI).strftime("%m%d%H%M%S")
-        base = base / f"{ts}_{skill_id}"
-        base.mkdir(parents=True, exist_ok=True)              # create only once
-
-    if not namified_action_list:
-        if base.exists():
-            for f in base.glob("*.prism"):
-                f.unlink(missing_ok=True)
-            base.rmdir()
-        return
-
-    file_ts = datetime.now(CHI).strftime("%H%M%S")  
-    write_prism(skill_id, namified_action_list, base, file_ts, battery20Warning, battery5Warning)
-    out_file = base / (file_ts + '_hold.prism')          
-    print(f"PRISM written to {out_file}")
-
-    # LTL model checking
-    ltl_file = Path.cwd() / "grab-model-checking" / "ltls.txt"
-    ltl_lines = [line.strip() for line in ltl_file.read_text().splitlines()]
-
-    keywords = set()
-    for action in namified_action_list:
-        parts = action.split("_")
-        keywords.update(parts)
-
-        if "grab" in action or "hand" in action:
-            if "target_parcel" in action:
-                keywords.update({"delivery", "hand"})
-        if "charging" in action:
-            keywords.update({"charger"})
-
-    keywords.update(["battery5Warning", "battery20Warning", "ask_for_charger", "broadcast_charger"])
-
-
-    print("keywords, ", keywords)
-
-    relevant_formulas = []
-    for formula in ltl_lines:
-        match_count = sum(1 for kw in keywords if kw in formula)
-        if match_count >= 2: # at least one match for the action and another match for the parameter
-            relevant_formulas.append(formula)
-    
-    prism_program = stormpy.parse_prism_program(str(out_file))
-    prism_model = stormpy.build_model(prism_program)
-    for formula in relevant_formulas:
-        properties = stormpy.parse_properties(formula, prism_program)
-        ok = stormpy.model_checking(prism_model, properties[0]).at(0)
-        print("formula/ok, ", formula, ok)
-        if not ok: 
-            violated.append(formula)
-
-    clean = (len(violated) == 0)
-
-
-    result = {
-        "violations": (
-            [] if clean else
-            [explain_ltl("[" + ", ".join(namified_action_list) + "]", ", ".join(violated))]),
-            "clean": clean,
-            "charge_pending": chargePending,     # echo current flag
-    }
-    print("what is the result, ", result)
-    if clean and chargePending:
-        battery20Warning = False
-        battery5Warning = False
-        chargePending = False
-    return result
-
-    # if not violated:
-    #     return ""
-    
-    # action_str = "[" + ", ".join(namified_action_list) + "]"
-    # props_str  = ", ".join(violated)
-
-    # return explain_ltl(action_str, props_str)
 ACTIONS = {
     "toLocationType", "moveForwardType", "rotateType", "grabType", "putAsideType",
     "handObjToType", "sayType", "stopStretchType", "saveLogStretchType"
@@ -671,25 +571,6 @@ def parameterize(program_id):
             raw_list.append(resolve_action(top))
 
     return raw_list
-
-def get_all_action_ids(program_id):
-    """Recursively collects all action IDs in the program."""
-    all_ids = []
-
-    for item in program2actions[program_id]:
-        if starts_with_any(item, ACTIONS):
-            all_ids.append(item)
-
-        elif item.startswith("skill"):
-            all_ids.extend(seq2actions.get(item, []))
-
-        elif item.startswith("fallback"):
-            all_ids.extend(fallback2components.get(item, []))
-
-        elif item.startswith("concurrent"):
-            all_ids.extend(concurrent2actions.get(item, []))
-
-    return all_ids
 
 def revise_model(deleted_thing_id, deleted_from_parentId):
     global program2actions, seq2actions, fallback2components, concurrent2actions, action2param
@@ -954,8 +835,6 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother):
 
         flat_children = [c for c in flatten(program2actions[program_id]) if starts_with_any(c, ACTIONS)]
 
-        #print("this is flat children, ", flat_children)
-
         # fire parameterization when only action or parameter is added
         if true_src_id in flat_children or starts_with_any(dst_id, ACTIONS):
             raw_list = parameterize(program_id)
@@ -964,9 +843,12 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother):
             # namify
             prism_actions = namify(raw_list)
             print(f"\n[PRISM_LIST for {program_id}]\n", prism_actions)
-            break
+
+            # Model check
+            model_check_program(prism_actions, program_id) # returns {"violations", "clean", "charge_pending"}
+
             
-        
+    
         
 
 def flatten(structure):
@@ -996,103 +878,6 @@ def flatten(structure):
     return result
 
 
-#ACTIONS = {"toLocationType", "moveForwardType", "rotateType", "grabType", "putAsideType", "handObjToType", "sayType", "stopStretchType", "saveLogStretchType"}
-##########
-# Main function - 1
-# def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, lastProgramData):
-#     global program2actions, seq2actions
-
-#     # for any "action type" to anywhere
-#     if any(true_src_id.startswith(t) for t in ACTIONS):
-#         # 1) action -> program
-#         if dst_id.startswith("program"):
-#             program_id = dst_id
-
-#             program2actions.setdefault(program_id, [])
-
-#             if true_src_id not in program2actions[program_id]:
-#                 program2actions[program_id].insert(dst_idx_to_mother, true_src_id)
-            
-#         # 2) action -> skill
-#         elif dst_id.startswith("skill"):
-#             seq2actions[dst_id].insert(dst_idx_to_mother, true_src_id)
-
-#             print("what is program2actions, ", program2actions)
-
-#             def flatten(lst):
-#                 flat = []
-#                 for item in lst:
-#                     if isinstance(item, list):
-#                         flat.extend(flatten(item))
-#                     else:
-#                         flat.append(item)
-#                 return flat
-
-#             # program_id = next(
-#             #     (pid for pid, alist in program2actions.items()
-#             #     if dst_id in program2actions[pid]),
-#             #     None
-#             # )
-
-#             print(flatten(program2actions.values()))
-
-#             program_id = None
-#             for pid in program2actions:
-#                 the_value_of_the_pid = program2actions[pid]
-#                 flattened_values = flatten(the_value_of_the_pid)
-#                 if true_src_id in flattened_values:
-#                     program_id = pid
-#                     break
-#                 # print("flattened values, dst_id ", flattened_values, dst_id)
-#                 # # program_id should be that pid if true_src_id is in flattened_values?
-#                 # program_id = pid
-
-#             # program_id = next(
-#             #     (
-
-#             #         pid for pid, alist in program2actions.items()
-#             #         if dst_id in list(flatten(alist))
-#             #     ),
-#             #     None
-#             # )
-
-#             #print("what is program_id, ", program_id)
-#             #seq2actions[dst_id].insert(dst_idx_to_mother, true_src_id)
-            
-#             #TODO: check skill's position in program
-#             #print("programTypeData in this snapshot, ", programTypeData)
-            
-#             # for p in lastProgramData.values():
-#             #     print(p["id"], program_id)
-#             #print(lastProgramData.values())
-#             program_dict = next(p for p in lastProgramData.values() if p["id"] == program_id)
-
-#             children = program_dict["properties"]["children"]      # the list you showed
-#             skill_idx_in_program = children.index(dst_id)  
-#             # #print("this must be the children of that program", lastProgramData[program_id]["properties"]["children"])
-#             # #skill_idx_in_program = id matching that to program_id across tuples in programTypeData and in that tuple 
-#             #program2actions[program_id].insert(skill_idx_in_program, seq2actions[dst_id])
-#             #program2actions[program_id][skill_idx_in_program] = seq2actions[dst_id]
-#             print("now this is program2actions, ", program2actions)
-            
-
-#     # for skill into program
-#     elif true_src_id.startswith("skill") and dst_id.startswith("program"):
-#         # src is skill
-#         # dst is program
-#         program_id = dst_id
-#         if true_src_id not in program2actions[program_id]:
-#             print("what does program2actions[program_id] look like, ", program2actions[program_id])
-#             program2actions[program_id].insert(dst_idx_to_mother, true_src_id) # {"programA": ["actionA", "skillC"]}
-#             print("after insertion, ", program2actions)
-#             seq2actions[true_src_id] = [] #{"skillC": []}
-
-        
-            
-
-        
-
-
 # Main function 3
 def handle_battery(level, value):
     global battery20Warning, battery5Warning
@@ -1107,8 +892,6 @@ def handle_battery(level, value):
  
 @app.route("/receive_data", methods=["POST"])
 def receive_data():
-    global last_program_data # TODO: pretty sure this need not be a global variable
-    global childrenIdList # TODO: pretty sure this need not be a global variable
     global programDataIdList
 
     data = request.get_json()
@@ -1126,20 +909,6 @@ def receive_data():
         if last_program_data:
             programTypeData = [value for (key,value) in last_program_data.items() if key.startswith("program")]
             childrenIdList = programTypeData[0]["properties"]["children"]
-
-            #program_id   = programTypeData[0]["id"]  #TODO: fix
-            # skill_ids    = programTypeData[0]["properties"]["children"]
-            # lst = program2cluster[program_id]
-            # for sid in skill_ids:
-            #     if sid not in lst:
-            #         lst.append(sid)
-
-        #     program_id = next((k for k in last_program_data if k.startswith("program")), None)
-        
-        # if program_id and program_id not in program2cluster:
-        #     # (first time we see the program → prime the map)
-        #     clusters = last_program_data[program_id]["properties"]["children"]
-        #     program2cluster[program_id] = clusters[:]
 
         src_id = sourceInfo["data"]["id"] 
         if src_id[:3] == "new":
@@ -1162,8 +931,6 @@ def receive_data():
 
         dst_idx_to_mother = destInfo.get("idx", 0) # this is important because actions can switch places
 
-        #print("what is programTypeData, ", programTypeData)
-
         #ltl_results = build_model(true_src_id, src_name, dst_id, dst_idx_to_mother)
         build_model(true_src_id, src_name, dst_id, dst_idx_to_mother)
 
@@ -1178,8 +945,6 @@ def receive_data():
         print("thing deleted!")  
         deleted_thing = data.get("data")
         deleted_from_parentId = data.get("parentId")
-        #print("printing data 'the thing that got deleted', ", deleted_thing)
-        #print("printing deleted_from_parentId for context - rely on this? ", deleted_from_parentId)
 
         deleted_thing_id = deleted_thing["id"]
         print("what is deleted_thing_id, ", deleted_thing_id)
