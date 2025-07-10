@@ -8,6 +8,7 @@ from pprint import pprint
 from datetime import datetime
 from zoneinfo import ZoneInfo 
 from collections import defaultdict
+from copy import deepcopy
 
 import stormpy
 
@@ -693,128 +694,288 @@ def get_all_action_ids(program_id):
 def revise_model(deleted_thing_id, deleted_from_parentId):
     global program2actions, seq2actions, fallback2components, concurrent2actions, action2param
 
-    def remove_actions(actions):
-        for act in actions:
-            action2param.pop(act, None)
-
-    # CASE 1: action out of program
+    # 1. action from program
     if starts_with_any(deleted_thing_id, ACTIONS) and deleted_from_parentId.startswith("program"):
         program_id = deleted_from_parentId
 
-        if deleted_thing_id in program2actions.get(program_id, []): # from program2actions
-            program2actions[program_id].remove(deleted_thing_id)
+        program2actions[program_id].remove(deleted_thing_id)
 
-        if deleted_thing_id in action2param: #from action2param
-            action2param.pop(deleted_thing_id)
+        for program_id, children in program2actions.items():
 
-        for skill_id, action_list in seq2actions.items(): # from seq2actions
-            if deleted_thing_id in action_list:
-                action_list.remove(deleted_thing_id)
+            raw_list = parameterize(program_id)
+            print(f"\n[RAW_LIST for {program_id}]\n", raw_list)
 
-        for fb_id, comp_list in fallback2components.items(): #from fallback2components
-            if deleted_thing_id in comp_list:
-                comp_list.remove(deleted_thing_id)
+            # namify
+            prism_actions = namify(raw_list)
+            print(f"\n[PRISM_LIST for {program_id}]\n", prism_actions)
+            break
 
-        for conc_id, conc_list in concurrent2actions.items(): #from concurrent2actions
-            if deleted_thing_id in conc_list:
-                conc_list.remove(deleted_thing_id)
 
-    # CASE 2: skill out of program
+    # 2. skill from program
     elif deleted_thing_id.startswith("skill") and deleted_from_parentId.startswith("program"):
         program_id = deleted_from_parentId
 
-        if deleted_thing_id in program2actions.get(program_id, []): # from program2actions
-            program2actions[program_id].remove(deleted_thing_id)
+        program2actions[program_id].remove(deleted_thing_id)
 
-        remove_actions(seq2actions.get(deleted_thing_id, []))
+        for program_id, children in program2actions.items():
 
-        seq2actions.pop(deleted_thing_id) #from seq2sctions
+            raw_list = parameterize(program_id)
+            print(f"\n[RAW_LIST for {program_id}]\n", raw_list)
 
-        for fb_id, comp_list in fallback2components.items(): #from fallback2components
-            if deleted_thing_id in comp_list:
-                comp_list.remove(deleted_thing_id)
+            # namify
+            prism_actions = namify(raw_list)
+            print(f"\n[PRISM_LIST for {program_id}]\n", prism_actions)
+            break
 
-    # CASE 3: action out of skill
-    elif starts_with_any(deleted_thing_id, ACTIONS) and deleted_from_parentId.startswith("skill"):
 
-        if deleted_thing_id in seq2actions.get(deleted_from_parentId, []): #from seq2actions
-            seq2actions[deleted_from_parentId].remove(deleted_thing_id)
-        
-        action2param.pop(deleted_thing_id) #from action2param
-    
-    # CASE 4: action out of fallback
-    elif starts_with_any(deleted_thing_id, ACTIONS) and deleted_from_parentId.startswith("fallback"):
+def revise_model_copy(deleted_thing_id, deleted_from_parentId):
+    global program2actions, seq2actions, fallback2components, concurrent2actions, action2param
 
-        for fb_id, comp_list in fallback2components.items(): #from fallback2components
-            if deleted_thing_id in comp_list:
-                comp_list.remove(deleted_thing_id)
-        
-        action2param.pop(deleted_thing_id) #from action2param
+    def remove_actions(actions):
+        actions_copy = deepcopy(actions)
+        for act in actions_copy:
+            action2param.pop(act, None)
 
-    # CASE 5: skill out of fallback
-    elif deleted_thing_id.startswith("skill") and deleted_from_parentId.startswith("fallback"):
+    def trigger_param_and_namify():
+        for program_id, children in program2actions.items():
+            flat_children = [c for c in flatten(children) if starts_with_any(c, ACTIONS)]
+            if (
+                deleted_thing_id in flat_children
+                or deleted_from_parentId in flat_children  # useful for param deletion
+            ):
+                raw_list = parameterize(program_id)
+                print(f"\n[RAW_LIST for {program_id}]\n", raw_list)
+                prism_actions = namify(raw_list)
+                print(f"\n[PRISM_LIST for {program_id}]\n", prism_actions)
+                break
+    def remove_shallow(mapping, key, child):
+        if child in mapping.get(key, []):
+            mapping[key].remove(child)
 
-        for fb_id, comp_list in fallback2components.items(): #from fallback2components
-            if deleted_thing_id in comp_list:
-                comp_list.remove(deleted_thing_id)
-        
-        remove_actions(seq2actions.get(deleted_thing_id, []))
+    # CASE 1: Action removed from a parent
+    if starts_with_any(deleted_thing_id, ACTIONS):
+        if deleted_from_parentId.startswith("program"):
+            program2actions[deleted_from_parentId].remove(deleted_thing_id)
+        elif deleted_from_parentId.startswith("skill"):
+            remove_shallow(seq2actions, deleted_from_parentId, deleted_thing_id)
+        elif deleted_from_parentId.startswith("fallback"):
+            remove_shallow(fallback2components, deleted_from_parentId, deleted_thing_id)
+        elif deleted_from_parentId.startswith("concurrent"):
+            remove_shallow(concurrent2actions, deleted_from_parentId, deleted_thing_id)
 
-        seq2actions.pop(deleted_thing_id) #from seq2actions
+        # Only remove param if action is being completely removed
+        action2param.pop(deleted_thing_id, None)
+        trigger_param_and_namify()
 
-    # CASE 6: fallback out of program
+    # CASE 2: Skill deleted
+    elif deleted_thing_id.startswith("skill"):
+        # Remove skill from program or fallback
+        if deleted_from_parentId.startswith("program"):
+            program2actions[deleted_from_parentId].remove(deleted_thing_id)
+        elif deleted_from_parentId.startswith("fallback"):
+            remove_shallow(fallback2components, deleted_from_parentId, deleted_thing_id)
+
+        # We are removing this skill node → clean children
+        for a in seq2actions.get(deleted_thing_id, []):
+            action2param.pop(a, None)
+        seq2actions.pop(deleted_thing_id, None)
+        trigger_param_and_namify()
+
+    # CASE 3: Concurrent deleted
+    elif deleted_thing_id.startswith("concurrent"):
+        if deleted_from_parentId.startswith("program"):
+            program2actions[deleted_from_parentId].remove(deleted_thing_id)
+        elif deleted_from_parentId.startswith("fallback"):
+            remove_shallow(fallback2components, deleted_from_parentId, deleted_thing_id)
+
+        for a in concurrent2actions.get(deleted_thing_id, []):
+            action2param.pop(a, None)
+        concurrent2actions.pop(deleted_thing_id, None)
+        trigger_param_and_namify()
+
+    # CASE 4: Fallback deleted
     elif deleted_thing_id.startswith("fallback") and deleted_from_parentId.startswith("program"):
-        program_id = deleted_from_parentId
+        program2actions[deleted_from_parentId].remove(deleted_thing_id)
 
-        if deleted_thing_id in program2actions.get(program_id, []): # from program2actions
-            program2actions[program_id].remove(deleted_thing_id)
-        
-        for child in fallback2components.get(deleted_thing_id, []):  
+        for child in fallback2components.get(deleted_thing_id, []):
             if starts_with_any(child, ACTIONS):
                 action2param.pop(child, None)
             elif child.startswith("skill"):
-                remove_actions(seq2actions.get(child, []))
+                for a in seq2actions.get(child, []):
+                    action2param.pop(a, None)
                 seq2actions.pop(child, None)
             elif child.startswith("concurrent"):
-                remove_actions(concurrent2actions.get(child, []))
+                for a in concurrent2actions.get(child, []):
+                    action2param.pop(a, None)
                 concurrent2actions.pop(child, None)
-                
-        fallback2components.pop(deleted_thing_id) #from fallback2components
-    
-    # CASE 7: concurrent out of program
-    elif deleted_thing_id.startswith("concurrent") and deleted_from_parentId.startswith("program"):
-        program_id = deleted_from_parentId
 
-        if deleted_thing_id in program2actions.get(program_id, []): # from program2actions
-            program2actions[program_id].remove(deleted_thing_id)
+        fallback2components.pop(deleted_thing_id, None)
+        trigger_param_and_namify()
 
-        remove_actions(concurrent2actions.get(deleted_thing_id, []))
+    # CASE 5: Parameter deleted from action
+    elif any(deleted_from_parentId.startswith(t) for t in PARAM_ACCEPTING_TYPES):
+        action2param[deleted_from_parentId] = ""  # reset param
+        trigger_param_and_namify()
 
-        concurrent2actions.pop(deleted_thing_id) #from concurrent2actions
-    
-    # CASE 8: concurrent out of fallback
-    elif deleted_thing_id.startswith("concurrent") and deleted_from_parentId.startswith("fallback"):
+    # Optional: Debug print
+    print("program2actions", program2actions)
+    print("seq2actions", seq2actions)
+    print("fallback2components", fallback2components)
+    print("concurrent2actions", concurrent2actions)
+    print("action2param", action2param)
 
-        for fb_id, comp_list in fallback2components.items(): #from fallback2components
-            if deleted_thing_id in comp_list:
-                comp_list.remove(deleted_thing_id)
 
-        remove_actions(concurrent2actions.get(deleted_thing_id, []))
 
-        concurrent2actions.pop(deleted_thing_id) #from concurrent2actions
 
-    # CASE 9: action out of concurrent
-    elif starts_with_any(deleted_thing_id, ACTIONS) and deleted_from_parentId.startswith("concurrent"):
+    # # CASE 1: action out of program
+    # if starts_with_any(deleted_thing_id, ACTIONS) and deleted_from_parentId.startswith("program"):
+    #     program_id = deleted_from_parentId
 
-        for conc_id, conc_list in concurrent2actions.items(): #from concurrent2actions
-            if deleted_thing_id in conc_list:
-                conc_list.remove(deleted_thing_id)
+    #     if deleted_thing_id in program2actions.get(program_id, []): # from program2actions
+    #         program2actions[program_id].remove(deleted_thing_id)
+
+    #     if deleted_thing_id in action2param: #from action2param
+    #         action2param.pop(deleted_thing_id)
+
+    #     for skill_id, action_list in seq2actions.items(): # from seq2actions
+    #         if deleted_thing_id in action_list:
+    #             action_list.remove(deleted_thing_id)
+
+    #     for fb_id, comp_list in fallback2components.items(): #from fallback2components
+    #         if deleted_thing_id in comp_list:
+    #             comp_list.remove(deleted_thing_id)
+
+    #     for conc_id, conc_list in concurrent2actions.items(): #from concurrent2actions
+    #         if deleted_thing_id in conc_list:
+    #             conc_list.remove(deleted_thing_id)
+
+    #     trigger_param_and_namify()
+
+    # # CASE 2: skill out of program
+    # elif deleted_thing_id.startswith("skill") and deleted_from_parentId.startswith("program"):
+    #     program_id = deleted_from_parentId
+    #     cached_actions = deepcopy(seq2actions.get(deleted_thing_id, []))
+
+    #     if deleted_thing_id in program2actions.get(program_id, []): # from program2actions
+    #         program2actions[program_id].remove(deleted_thing_id)
+
+    #     remove_actions(cached_actions)
+
+    #     seq2actions.pop(deleted_thing_id) #from seq2sctions
+
+    #     for fb_id, comp_list in fallback2components.items(): #from fallback2components
+    #         if deleted_thing_id in comp_list:
+    #             comp_list.remove(deleted_thing_id)
+
+    #     trigger_param_and_namify()
+
+    # # CASE 3: action out of skill
+    # elif starts_with_any(deleted_thing_id, ACTIONS) and deleted_from_parentId.startswith("skill"):
+    #     cached_actions = deepcopy(seq2actions.get(deleted_thing_id, []))
+
+    #     if deleted_thing_id in seq2actions.get(deleted_from_parentId, []): #from seq2actions
+    #         seq2actions[deleted_from_parentId].remove(deleted_thing_id)
         
-        action2param.pop(deleted_thing_id) # from action2param
+    #     action2param.pop(deleted_thing_id) #from action2param
 
-    # CASE 10; param out of action
-    elif any(deleted_from_parentId.startswith(t) for t in PARAM_ACCEPTING_TYPES): 
-        action2param[deleted_from_parentId] = ""
+    #     trigger_param_and_namify()
+    
+    # # CASE 4: action out of fallback
+    # elif starts_with_any(deleted_thing_id, ACTIONS) and deleted_from_parentId.startswith("fallback"):
+
+    #     for fb_id, comp_list in fallback2components.items(): #from fallback2components
+    #         if deleted_thing_id in comp_list:
+    #             comp_list.remove(deleted_thing_id)
+        
+    #     action2param.pop(deleted_thing_id) #from action2param
+
+    #     trigger_param_and_namify()
+
+    # # CASE 5: skill out of fallback
+    # elif deleted_thing_id.startswith("skill") and deleted_from_parentId.startswith("fallback"):
+    #     cached_actions = deepcopy(seq2actions.get(deleted_thing_id, []))
+
+    #     for fb_id, comp_list in fallback2components.items(): #from fallback2components
+    #         if deleted_thing_id in comp_list:
+    #             comp_list.remove(deleted_thing_id)
+        
+    #     remove_actions(cached_actions)
+
+    #     seq2actions.pop(deleted_thing_id) #from seq2actions
+
+    #     trigger_param_and_namify()
+
+    # # CASE 6: fallback out of program
+    # elif deleted_thing_id.startswith("fallback") and deleted_from_parentId.startswith("program"):
+    #     program_id = deleted_from_parentId
+
+    #     if deleted_thing_id in program2actions.get(program_id, []): # from program2actions
+    #         program2actions[program_id].remove(deleted_thing_id)
+        
+    #     children_copy = deepcopy(fallback2components.get(deleted_thing_id, []))
+
+    #     for child in children_copy:  
+    #         if starts_with_any(child, ACTIONS):
+    #             action2param.pop(child, None)
+    #         elif child.startswith("skill"):
+    #             remove_actions(seq2actions.get(child, []))
+    #             seq2actions.pop(child, None)
+    #         elif child.startswith("concurrent"):
+    #             remove_actions(concurrent2actions.get(child, []))
+    #             concurrent2actions.pop(child, None)
+                
+    #     fallback2components.pop(deleted_thing_id) #from fallback2components
+
+    #     trigger_param_and_namify()
+    
+    # # CASE 7: concurrent out of program
+    # elif deleted_thing_id.startswith("concurrent") and deleted_from_parentId.startswith("program"):
+    #     program_id = deleted_from_parentId
+
+    #     cached_actions = deepcopy(concurrent2actions.get(deleted_thing_id, []))
+
+    #     if deleted_thing_id in program2actions.get(program_id, []): # from program2actions
+    #         program2actions[program_id].remove(deleted_thing_id)
+
+    #     remove_actions(cached_actions) 
+
+    #     concurrent2actions.pop(deleted_thing_id) #from concurrent2actions
+
+    #     trigger_param_and_namify()
+    
+    # # CASE 8: concurrent out of fallback
+    # elif deleted_thing_id.startswith("concurrent") and deleted_from_parentId.startswith("fallback"):
+    #     cached_actions = deepcopy(concurrent2actions.get(deleted_thing_id, []))
+
+    #     for fb_id, comp_list in fallback2components.items(): #from fallback2components
+    #         if deleted_thing_id in comp_list:
+    #             comp_list.remove(deleted_thing_id)
+
+    #     remove_actions(cached_actions)
+
+    #     concurrent2actions.pop(deleted_thing_id) #from concurrent2actions
+
+    #     trigger_param_and_namify()
+
+    # # CASE 9: action out of concurrent
+    # elif starts_with_any(deleted_thing_id, ACTIONS) and deleted_from_parentId.startswith("concurrent"):
+
+    #     for conc_id, conc_list in concurrent2actions.items(): #from concurrent2actions
+    #         if deleted_thing_id in conc_list:
+    #             conc_list.remove(deleted_thing_id)
+        
+    #     action2param.pop(deleted_thing_id) # from action2param
+
+    #     trigger_param_and_namify()
+
+    # # CASE 10; param out of action
+    # elif any(deleted_from_parentId.startswith(t) for t in PARAM_ACCEPTING_TYPES): 
+    #     action2param[deleted_from_parentId] = ""
+
+    #     program2actions_copy = deepcopy(program2actions)
+
+    #     trigger_param_and_namify()
+    
 
     print("program2actions", program2actions)
     print("seq2actions", seq2actions)
@@ -822,33 +983,45 @@ def revise_model(deleted_thing_id, deleted_from_parentId):
     print("concurrent2actions, ", concurrent2actions)
     print("action2param, ", action2param)
 
-    def contains_actions(entity_id):
-        if entity_id.startswith("skill"):
-            return any(starts_with_any(x, ACTIONS) for x in seq2actions.get(entity_id, []))
-        elif entity_id.startswith("concurrent"):
-            return any(starts_with_any(x, ACTIONS) for x in concurrent2actions.get(entity_id, []))
-        elif entity_id.startswith("fallback"):
-            return any(
-                starts_with_any(x, ACTIONS) or contains_actions(x)
-                for x in fallback2components.get(entity_id, [])
-            )
-        return starts_with_any(entity_id, ACTIONS)
+    # def contains_actions(entity_id):
+    #     if entity_id.startswith("skill"):
+    #         return any(starts_with_any(x, ACTIONS) for x in seq2actions.get(entity_id, []))
+    #     elif entity_id.startswith("concurrent"):
+    #         return any(starts_with_any(x, ACTIONS) for x in concurrent2actions.get(entity_id, []))
+    #     elif entity_id.startswith("fallback"):
+    #         return any(
+    #             starts_with_any(x, ACTIONS) or contains_actions(x)
+    #             for x in fallback2components.get(entity_id, [])
+    #         )
+    #     return starts_with_any(entity_id, ACTIONS)
+    
+    # def contains_action_in_children(block_id):
+    #     print("block_id, does it not hit here, ", block_id)
+    #     print("seq2actions at this point, ", seq2actions)
+    #     print("concurrent2actions at this point, ", concurrent2actions)
+    #     return (
+    #         block_id in seq2actions and any(starts_with_any(a, ACTIONS) for a in seq2actions[block_id])
+    #     ) or (
+    #         block_id in concurrent2actions and any(starts_with_any(a, ACTIONS) for a in concurrent2actions[block_id])
+    #     )
 
-    #TODO: if the containers are deleted then so should this print again with the actions that were previously in the containers all gone
-    for program_id, children in program2actions.items():
-        flat_children = [c for c in flatten(children) if starts_with_any(c, ACTIONS)]
 
-        if (
-            deleted_thing_id in flat_children
-            or contains_actions(deleted_thing_id)
-            or starts_with_any(deleted_from_parentId, ACTIONS)
-        ):
-            raw_list = parameterize(program_id)
-            print(f"\n[RAW_LIST for {program_id}]\n", raw_list)
+    # #TODO: if the containers are deleted then so should this print again with the actions that were previously in the containers all gone
+    # for program_id, children in program2actions.items():
+    #     flat_children = [c for c in flatten(children) if starts_with_any(c, ACTIONS)]
 
-            prism_actions = namify(raw_list)
-            print(f"\n[PRISM_LIST for {program_id}]\n", prism_actions)
-            break
+    #     if (
+    #         deleted_thing_id in flat_children
+    #         or contains_actions(deleted_thing_id)
+    #         or contains_action_in_children(deleted_thing_id) 
+    #         or starts_with_any(deleted_from_parentId, ACTIONS)
+    #     ):
+    #         raw_list = parameterize(program_id)
+    #         print(f"\n[RAW_LIST for {program_id}]\n", raw_list)
+
+    #         prism_actions = namify(raw_list)
+    #         print(f"\n[PRISM_LIST for {program_id}]\n", prism_actions)
+    #         break
 
     # for program_id, children in program2actions.items():
 
