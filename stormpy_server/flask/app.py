@@ -829,6 +829,35 @@ def revise_model(deleted_thing_id, deleted_from_parentId):
 
     # THIS WORKS. test #8, #6 (concurrent removal) and then trigger fallback, test #7. add concurrent again, add actions, delete actions
 
+    #9. action from fallback
+    elif starts_with_any(deleted_thing_id, ACTIONS) and deleted_from_parentId.startswith("fallback"):
+        fallback2components[deleted_from_parentId].remove(deleted_thing_id)
+        
+        for program_id, children in program2actions.items():
+
+            raw_list = parameterize(program_id)
+            print(f"\n[RAW_LIST for {program_id}]\n", raw_list)
+
+            # namify
+            prism_actions = namify(raw_list)
+            print(f"\n[PRISM_LIST for {program_id}]\n", prism_actions)
+            break
+
+    #10. param out of action
+    elif any(deleted_from_parentId.startswith(t) for t in PARAM_ACCEPTING_TYPES):
+        action2param[deleted_from_parentId] = ""
+
+        for program_id, children in program2actions.items():
+
+            raw_list = parameterize(program_id)
+            print(f"\n[RAW_LIST for {program_id}]\n", raw_list)
+
+            # namify
+            prism_actions = namify(raw_list)
+            print(f"\n[PRISM_LIST for {program_id}]\n", prism_actions)
+            break
+    
+    #NOW. in sequential move forward - 1 grid + (in fallback) concurrent-say-stop, sequential-grab-object, remove object, add one more action and a parameter
 
 def revise_model_copy(deleted_thing_id, deleted_from_parentId):
     global program2actions, seq2actions, fallback2components, concurrent2actions, action2param
