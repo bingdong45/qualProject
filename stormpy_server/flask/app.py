@@ -30,6 +30,7 @@ program2actions = defaultdict(list)
 seq2actions = defaultdict(list)
 fallback2components = defaultdict(list)
 concurrent2actions = defaultdict(list)
+action2param = defaultdict(list)
 
 
 
@@ -577,8 +578,79 @@ ACTIONS = {
 def starts_with_any(s, prefixes):
     return any(s.startswith(p) for p in prefixes)
 
+def parameterize(program_id):
+    """
+    Given a program_id, return the full list of parameterized and readable
+    actions in execution order.
+    
+    Returns:
+        prism_list: list of strings or list-of-strings (for concurrent groups)
+    """
+    raw_list = []
+
+    def resolve_action(action_id):
+        """Attach param to action if any."""
+        param = action2param.get(action_id, "")
+        return f"{action_id}_{param}" if param else action_id
+
+    def resolve_skill(skill_id):
+        """Convert each action in a skill into its param-augmented form."""
+        return [resolve_action(aid) for aid in seq2actions.get(skill_id, [])]
+
+    def resolve_fallback(fb_id):
+        """Convert fallback into a list of resolved actions or skills."""
+        result = []
+        for c in fallback2components.get(fb_id, []):
+            if c.startswith("skill"):
+                result.extend(resolve_skill(c))
+            elif c.startswith("concurrent"):
+                result.append(resolve_concurrent(c))
+            else:  # plain action
+                result.append(resolve_action(c))
+        return result
+
+    def resolve_concurrent(cid):
+        """Return one list of param-augmented actions for concurrent block."""
+        return [resolve_action(aid) for aid in concurrent2actions.get(cid, [])]
+
+    for top in program2actions.get(program_id, []):
+        if top.startswith("skill"):
+            print("top, ", top)
+            raw_list.extend(resolve_skill(top))
+        elif top.startswith("fallback"):
+            print("top, ", top)
+            raw_list.extend(resolve_fallback(top))
+        elif top.startswith("concurrent"):
+            print("top, ", top)
+            raw_list.append(resolve_concurrent(top))  # single transition
+        else:  # direct action
+            print("top, ", top)
+            raw_list.append(resolve_action(top))
+
+    return raw_list
+
+def get_all_action_ids(program_id):
+    """Recursively collects all action IDs in the program."""
+    all_ids = []
+
+    for item in program2actions[program_id]:
+        if starts_with_any(item, ACTIONS):
+            all_ids.append(item)
+
+        elif item.startswith("skill"):
+            all_ids.extend(seq2actions.get(item, []))
+
+        elif item.startswith("fallback"):
+            all_ids.extend(fallback2components.get(item, []))
+
+        elif item.startswith("concurrent"):
+            all_ids.extend(concurrent2actions.get(item, []))
+
+    return all_ids
+
+
 def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, last_program_data):
-    global program2actions, seq2actions, fallback2components, concurrent2actions
+    global program2actions, seq2actions, fallback2components, concurrent2actions, action2param
 
     # CASE 1: action → program
     if starts_with_any(true_src_id, ACTIONS) and dst_id.startswith("program"):
@@ -586,6 +658,8 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, last_program_d
         program2actions.setdefault(program_id, [])
         if true_src_id not in program2actions[program_id]:
             program2actions[program_id].insert(dst_idx_to_mother, true_src_id)
+
+        action2param.setdefault(true_src_id, "")
 
     # CASE 2: skill → program
     elif true_src_id.startswith("skill") and dst_id.startswith("program"):
@@ -602,12 +676,16 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, last_program_d
         if true_src_id not in seq2actions[skill_id]:
             seq2actions[skill_id].insert(dst_idx_to_mother, true_src_id)
 
+        action2param.setdefault(true_src_id, "")
+
     # CASE 4: action → fallback
     elif starts_with_any(true_src_id, ACTIONS) and dst_id.startswith("fallback"):
         fallback_id = dst_id
         fallback2components.setdefault(fallback_id, [])
         if true_src_id not in fallback2components[fallback_id]:
             fallback2components[fallback_id].insert(dst_idx_to_mother, true_src_id)
+
+        action2param.setdefault(true_src_id, "")
 
     # CASE 5: skill → fallback
     elif true_src_id.startswith("skill") and dst_id.startswith("fallback"):
@@ -626,7 +704,7 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, last_program_d
         
         fallback2components.setdefault(true_src_id, [])  # init if not yet
 
-        # CASE 7: concurrent → program
+    # CASE 7: concurrent → program
     elif true_src_id.startswith("concurrent") and dst_id.startswith("program"):
         program_id = dst_id
         program2actions.setdefault(program_id, [])
@@ -647,11 +725,66 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, last_program_d
         if true_src_id not in concurrent2actions[concurrent_id]:
             concurrent2actions[concurrent_id].insert(dst_idx_to_mother, true_src_id)
 
+        action2param.setdefault(true_src_id, "")
+    
+    # CASE 10: param -> action
+    elif any(dst_id.startswith(t) for t in PARAM_ACCEPTING_TYPES):
+        action_id = dst_id
+
+        action2param[action_id] = f"{src_name}+{true_src_id}"
 
     print("program2actions", program2actions)
     print("seq2actions", seq2actions)
     print("fallback2components ", fallback2components)
     print("concurrent2actions, ", concurrent2actions)
+    print("action2param, ", action2param)
+
+    for program_id, children in program2actions.items():
+        # flat_children = []
+
+        # for item in children:
+        #     if isinstance(item, list):
+        #         flat_children.extend(item)
+        #     else:
+        #         flat_children.append(item)
+
+        #flat_children = get_all_action_ids(program_id)
+        flat_children = [c for c in flatten(program2actions[program_id]) if starts_with_any(c, ACTIONS)]
+
+        print("this is flat children, ", flat_children)
+
+        # fire parameterization when only action or parameter is added
+        if true_src_id in flat_children or starts_with_any(dst_id, ACTIONS):
+            prism_list = parameterize(program_id)
+            print(f"\n[PRISM_LIST for {program_id}]\n", prism_list)
+            break
+
+def flatten(structure):
+    result = []
+
+    def _flatten(item):
+        if item.startswith("skill") and item in seq2actions:
+            for child in seq2actions[item]:
+                _flatten(child)
+        elif item.startswith("fallback") and item in fallback2components:
+            for child in fallback2components[item]:
+                _flatten(child)
+        elif item.startswith("concurrent") and item in concurrent2actions:
+            for child in concurrent2actions[item]:
+                _flatten(child)
+        elif starts_with_any(item, ACTIONS):
+            result.append(item)
+        else:
+            pass  # ignore unknown types like skills themselves
+
+    if isinstance(structure, list):
+        for entry in structure:
+            _flatten(entry)
+    else:
+        _flatten(structure)
+
+    return result
+
 
 #ACTIONS = {"toLocationType", "moveForwardType", "rotateType", "grabType", "putAsideType", "handObjToType", "sayType", "stopStretchType", "saveLogStretchType"}
 ##########
@@ -823,6 +956,7 @@ def receive_data():
 
         #ltl_results = build_model(true_src_id, src_name, dst_id, dst_idx_to_mother)
         build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, last_program_data)
+
 
 
         #return jsonify({"status": "added", "ltl_results": ltl_results}), 200
