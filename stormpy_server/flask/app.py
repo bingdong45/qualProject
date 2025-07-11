@@ -623,6 +623,9 @@ def revise_model(deleted_thing_id, deleted_from_parentId):
             # namify
             prism_actions = namify(raw_list)
             print(f"\n[PRISM_LIST for {program_id}]\n", prism_actions)
+
+            # Model check
+            model_check_program(prism_actions, program_id) # returns {"violations", "clean", "charge_pending"}
             break
 
 
@@ -640,6 +643,9 @@ def revise_model(deleted_thing_id, deleted_from_parentId):
             # namify
             prism_actions = namify(raw_list)
             print(f"\n[PRISM_LIST for {program_id}]\n", prism_actions)
+
+            # Model check
+            model_check_program(prism_actions, program_id) # returns {"violations", "clean", "charge_pending"}
             break
 
     # 3. action from skill
@@ -664,6 +670,9 @@ def revise_model(deleted_thing_id, deleted_from_parentId):
             # namify
             prism_actions = namify(raw_list)
             print(f"\n[PRISM_LIST for {program_id}]\n", prism_actions)
+
+            # Model check
+            model_check_program(prism_actions, program_id) # returns {"violations", "clean", "charge_pending"}
             break
 
     #4. fallback from program
@@ -680,6 +689,9 @@ def revise_model(deleted_thing_id, deleted_from_parentId):
             # namify
             prism_actions = namify(raw_list)
             print(f"\n[PRISM_LIST for {program_id}]\n", prism_actions)
+
+            # Model check
+            model_check_program(prism_actions, program_id) # returns {"violations", "clean", "charge_pending"}
             break
 
     #5. skill from fallback
@@ -694,6 +706,9 @@ def revise_model(deleted_thing_id, deleted_from_parentId):
             # namify
             prism_actions = namify(raw_list)
             print(f"\n[PRISM_LIST for {program_id}]\n", prism_actions)
+
+            # Model check
+            model_check_program(prism_actions, program_id) # returns {"violations", "clean", "charge_pending"}
             break
     
     # THIS WORKS. test #5 (skill removal) and then add skill back in, then #3 (action from skill removal). add action back in.  then test #4 (fallback removal)
@@ -712,6 +727,9 @@ def revise_model(deleted_thing_id, deleted_from_parentId):
             # namify
             prism_actions = namify(raw_list)
             print(f"\n[PRISM_LIST for {program_id}]\n", prism_actions)
+
+            # Model check
+            model_check_program(prism_actions, program_id) # returns {"violations", "clean", "charge_pending"}
             break
 
     #7. concurrent from fallback
@@ -726,6 +744,9 @@ def revise_model(deleted_thing_id, deleted_from_parentId):
             # namify
             prism_actions = namify(raw_list)
             print(f"\n[PRISM_LIST for {program_id}]\n", prism_actions)
+
+            # Model check
+            model_check_program(prism_actions, program_id) # returns {"violations", "clean", "charge_pending"}
             break
     
     #8. action from concurrent
@@ -740,6 +761,9 @@ def revise_model(deleted_thing_id, deleted_from_parentId):
             # namify
             prism_actions = namify(raw_list)
             print(f"\n[PRISM_LIST for {program_id}]\n", prism_actions)
+
+            # Model check
+            model_check_program(prism_actions, program_id) # returns {"violations", "clean", "charge_pending"}
             break
 
     # THIS WORKS. test #8, #6 (concurrent removal) and then trigger fallback, test #7. add concurrent again, add actions, delete actions
@@ -756,6 +780,9 @@ def revise_model(deleted_thing_id, deleted_from_parentId):
             # namify
             prism_actions = namify(raw_list)
             print(f"\n[PRISM_LIST for {program_id}]\n", prism_actions)
+
+            # Model check
+            model_check_program(prism_actions, program_id) # returns {"violations", "clean", "charge_pending"}
             break
 
     #10. param out of action
@@ -770,9 +797,14 @@ def revise_model(deleted_thing_id, deleted_from_parentId):
             # namify
             prism_actions = namify(raw_list)
             print(f"\n[PRISM_LIST for {program_id}]\n", prism_actions)
+
+            # Model check
+            model_check_program(prism_actions, program_id) # returns {"violations", "clean", "charge_pending"}
             break
     
     #NOW. in sequential move forward - 1 grid + (in fallback) concurrent-say-stop, sequential-grab-object, remove object, add one more action and a parameter
+
+
 
 
 def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother):
