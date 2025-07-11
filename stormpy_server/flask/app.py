@@ -608,7 +608,6 @@ def revise_model(deleted_thing_id, deleted_from_parentId):
             print(f"\n[PRISM_LIST for {program_id}]\n", prism_actions)
 
             # Model check
-            #model_check_program(prism_actions, program_id) # returns {"violations", "clean", "charge_pending"}
             return model_check_program(prism_actions, program_id)
 
 
@@ -628,7 +627,6 @@ def revise_model(deleted_thing_id, deleted_from_parentId):
             print(f"\n[PRISM_LIST for {program_id}]\n", prism_actions)
 
             # Model check
-            #model_check_program(prism_actions, program_id) # returns {"violations", "clean", "charge_pending"}
             return model_check_program(prism_actions, program_id)
 
     # 3. action from skill
@@ -655,7 +653,6 @@ def revise_model(deleted_thing_id, deleted_from_parentId):
             print(f"\n[PRISM_LIST for {program_id}]\n", prism_actions)
 
             # Model check
-            #model_check_program(prism_actions, program_id) # returns {"violations", "clean", "charge_pending"}
             return model_check_program(prism_actions, program_id)
 
     #4. fallback from program
@@ -674,7 +671,6 @@ def revise_model(deleted_thing_id, deleted_from_parentId):
             print(f"\n[PRISM_LIST for {program_id}]\n", prism_actions)
 
             # Model check
-            #model_check_program(prism_actions, program_id) # returns {"violations", "clean", "charge_pending"}
             return model_check_program(prism_actions, program_id)
 
     #5. skill from fallback
@@ -691,7 +687,6 @@ def revise_model(deleted_thing_id, deleted_from_parentId):
             print(f"\n[PRISM_LIST for {program_id}]\n", prism_actions)
 
             # Model check
-            #model_check_program(prism_actions, program_id) # returns {"violations", "clean", "charge_pending"}
             return model_check_program(prism_actions, program_id)
     
     # THIS WORKS. test #5 (skill removal) and then add skill back in, then #3 (action from skill removal). add action back in.  then test #4 (fallback removal)
@@ -712,7 +707,6 @@ def revise_model(deleted_thing_id, deleted_from_parentId):
             print(f"\n[PRISM_LIST for {program_id}]\n", prism_actions)
 
             # Model check
-            #model_check_program(prism_actions, program_id) # returns {"violations", "clean", "charge_pending"}
             return model_check_program(prism_actions, program_id)
 
     #7. concurrent from fallback
@@ -729,7 +723,6 @@ def revise_model(deleted_thing_id, deleted_from_parentId):
             print(f"\n[PRISM_LIST for {program_id}]\n", prism_actions)
 
             # Model check
-            #model_check_program(prism_actions, program_id) # returns {"violations", "clean", "charge_pending"}
             return model_check_program(prism_actions, program_id)
     
     #8. action from concurrent
@@ -746,7 +739,6 @@ def revise_model(deleted_thing_id, deleted_from_parentId):
             print(f"\n[PRISM_LIST for {program_id}]\n", prism_actions)
 
             # Model check
-            #_program(prism_actions, program_id) # returns {"violations", "clean", "charge_pending"}
             return model_check_program(prism_actions, program_id)
 
     # THIS WORKS. test #8, #6 (concurrent removal) and then trigger fallback, test #7. add concurrent again, add actions, delete actions
@@ -765,7 +757,6 @@ def revise_model(deleted_thing_id, deleted_from_parentId):
             print(f"\n[PRISM_LIST for {program_id}]\n", prism_actions)
 
             # Model check
-            #model_check_program(prism_actions, program_id) # returns {"violations", "clean", "charge_pending"}
             return model_check_program(prism_actions, program_id)
 
     #10. param out of action
@@ -782,7 +773,6 @@ def revise_model(deleted_thing_id, deleted_from_parentId):
             print(f"\n[PRISM_LIST for {program_id}]\n", prism_actions)
 
             # Model check
-            #model_check_program(prism_actions, program_id) # returns {"violations", "clean", "charge_pending"}
             return model_check_program(prism_actions, program_id)
 
     
@@ -994,25 +984,34 @@ def receive_data():
             filteredProgramDataIdList = {x for x in programDataIdList if src_id in x}
             #print("filtered ", filteredProgramDataIdList) # this shouldn't be empty - this calls whatever it was there in the template id
             true_src_id_set = currentProgramDataIdList - filteredProgramDataIdList
+            print("what is true_src_id_set, ", true_src_id_set)
 
+            # # added!
+            # if true_src_id_set: 
+            #     true_src_id = true_src_id_set.pop()
+            #     programDataIdList |= true_src_id_set
+            # else:
+            #     true_src_id = next(iter(filteredProgramDataIdList), src_id)
+            #     print(f"[REORDER] Moved {true_src_id} to {dst_id} at index {dst_idx_to_mother}")
+
+        
             programDataIdList |= true_src_id_set
 
             true_src_id = true_src_id_set.pop()
-            #print(true_src_id) 
+            print(true_src_id) 
 
         src_name = sourceInfo["data"]["name"]        # e.g.  "Kitchen"
         dst_id = destInfo["parentId"] 
 
         dst_idx_to_mother = destInfo.get("idx", 0) # this is important because actions can switch places
+        print("what is dst_idx_to_mother, ", dst_idx_to_mother)
 
-        #ltl_results = build_model(true_src_id, src_name, dst_id, dst_idx_to_mother)
+
         ltl_results = build_model(true_src_id, src_name, dst_id, dst_idx_to_mother)
         print("ltl_results, ", ltl_results)
 
 
-        #return jsonify({"status": "added", "ltl_results": ltl_results}), 200
         return jsonify({"status": "added", **ltl_results}), 200
-        #return jsonify({"status": "added"}), 200
 
     
     elif op == "delete":
@@ -1024,9 +1023,7 @@ def receive_data():
         print("what is deleted_thing_id, ", deleted_thing_id)
         ltl_results = revise_model(deleted_thing_id, deleted_from_parentId)
         
-        #return jsonify({"status": "deleted", "ltl_results": ltl_results}), 200
         return jsonify({"status": "deleted", **ltl_results}), 200
-        #return jsonify({"status": "deleted"}), 200
 
 
     elif op == "battery":
@@ -1048,18 +1045,6 @@ def receive_data():
                 ltl_results = model_check_program(prism_actions, program_id)
                 print("BATTERY-triggered ltl_results:", ltl_results)
                 return jsonify({"status": "battery", **ltl_results}), 200
-            
-    #     fallback_exists = any(
-    #     fb_id for prog_id, children in program2actions.items()
-    #     for fb_id in children if fb_id.startswith("fallback")
-    # )
-
-    #     if value and level == 20 and fallback_exists and not prev_battery20:
-    #         for program_id in program2actions:
-    #             raw_list = parameterize(program_id)
-    #             prism_actions = namify(raw_list)
-    #             ltl_results = model_check_program(prism_actions, program_id)
-    #             return jsonify({"status": "battery", **ltl_results}), 200
 
         return jsonify({"status": "battery"}), 200
 
