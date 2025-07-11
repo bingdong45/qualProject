@@ -67,6 +67,7 @@ ID2NAME = {
     "handObjToType": "Hand To",
 
 }
+VERBS = set(name.split()[0].lower() for name in ID2NAME.values())
 
 PARAM_ACCEPTING_TYPES = {
     "grabType",
@@ -139,74 +140,96 @@ def _const_for(sub_action: str) -> str:
 
     return "NONE"        # nothing matched
 
-def transition_concur(actions, pc_idx):
-    guard   = f"pc={pc_idx}"
-    updates = [f"(pc'={pc_idx+1})"]
-    # … build updates exactly as before …
-    name = "_".join(actions)
-    return f"[{name}] {guard} -> {' & '.join(updates)};"
+def split_concurrent_action(action: str) -> list[str]:
+        toks = action.split("_")
+        sub_actions = []
+        i = 0
+
+        while i < len(toks):
+            if toks[i] in VERBS:
+                start = i
+                i += 1
+                if i < len(toks) and toks[i] == "to":
+                    i += 1
+                while i < len(toks) and toks[i] not in VERBS:
+                    i += 1
+                sub_actions.append("_".join(toks[start:i]))
+            else:
+                i += 1
+
+        return sub_actions
 
 
-# def transition_concur(actions_list):
-#     guard   = f"pc=0" # TODO: this would change when concurrentType reads skillType before or even with several batches of concurrent actions
-#     updates = [f"(pc'=1)"] #TODO: same case as well or even with several batches of concurrent actions
+def transition_concur(action, pc):
+    guard   = f"pc={pc}"
+    updates = [f"(pc'={pc+1})"]
+    
+    split_actions = split_concurrent_action(action)
+    print("split_actions, ", split_actions)
 
-#     for action in actions_list:
+    for split_action in split_actions:
+        print("action, ", action)
 
-#         if "grab" in action:
-#             const = _const_for(action) # write a different _const_for for concurrent actions
-#             guard   += " & held = NONE"
-#             updates += [f"(held'={const})"]
-#             if const == "OBJ":                  # target object
-#                 updates += [
-#                     f"(lastAction'=ACT_GRAB_{const})",
-#                     "(everHeld_OBJ'=true)"      # remember we’ve held the target
-#                 ]
-#             elif const == "NONE":
-#                 updates += ["(lastAction'=ACT_NONE)"]
-#             else:
-#                 updates += [f"(lastAction'=ACT_GRAB_{const})"]
+        # can hit multiple if conditions
+        if "grab" in split_action:
+            const = _const_for(split_action)
+
+            guard   += " & held = NONE"
+            updates += [f"(held'={const})"]
+            if const == "OBJ":                  # target object
+                updates += [
+                    f"(lastAction'=ACT_GRAB_{const})",
+                    "(everHeld_OBJ'=true)"      # remember we’ve held the target
+                ]
+            elif const == "NONE":
+                updates += ["(lastAction'=ACT_NONE)"]
+            else:
+                updates += [f"(lastAction'=ACT_GRAB_{const})"]
                         
 
-#         if "put" in action:        
-#             const = _const_for(action)
-#             #guard   += f" & held = {const}"
-#             updates += ["(held'=NONE)"]
-#             if const == "NONE":
-#                 updates += ["(lastAction'=ACT_NONE)"]
-#             else:
-#                 updates += [f"(lastAction'=ACT_MOVE_{const})"]
+        if "put" in split_action:        
+            const = _const_for(split_action)
 
-#         if "hand" in action:
-#             const = _const_for(action)
-#             #guard   += f" & held = {const}"
-#             updates += ["(held'=NONE)"] 
-#             if const == "NONE":
-#                 updates += ["(lastAction'=ACT_NONE)"]
-#             else:
-#                 updates += [f"(lastAction'=ACT_HAND_{const})"]
+            #guard   += f" & held = {const}"
+            updates += ["(held'=NONE)"]
+            if const == "NONE":
+                updates += ["(lastAction'=ACT_NONE)"]
+            else:
+                updates += [f"(lastAction'=ACT_MOVE_{const})"]
+
+        if "hand" in split_action:
+            const = _const_for(split_action)
+
+            #guard   += f" & held = {const}"
+            updates += ["(held'=NONE)"] 
+            if const == "NONE":
+                updates += ["(lastAction'=ACT_NONE)"]
+            else:
+                updates += [f"(lastAction'=ACT_HAND_{const})"]
         
-#         if "move" in action:
-#             const = _const_for(action)
+        if "move" in split_action:
+            const = _const_for(split_action)
         
-#         if "go" in action:
-#             const = _const_for(action)
-#             if const == "NONE":
-#                 updates += ["(lastAction'=ACT_NONE)"]
-#             else:
-#                 updates += [f"(lastAction'=ACT_GO_{const})"]
+        if "go" in split_action:
+            const = _const_for(split_action)
 
-#         if "say" in action:
-#             const = _const_for(action)
-#             if const == "NONE":
-#                 updates += ["(lastSay'=SAY_NONE)"]
-#             else:
-#                 updates += [f"(lastSay'=SAY_{const})"]
+            if const == "NONE":
+                updates += ["(lastAction'=ACT_NONE)"]
+            else:
+                updates += [f"(lastAction'=ACT_GO_{const})"]
+                
 
-#         # else:
-#         #     raise ValueError(f"Unknown verb in action '{action}'")
-#     concurrent_action = "_".join(actions_list)
-#     return f"[{concurrent_action}] {guard} -> {' & '.join(updates)};"
+        if "say" in split_action:
+            const = _const_for(split_action)
+
+            if const == "NONE":
+                updates += ["(lastSay'=SAY_NONE)"]
+            else:
+                updates += [f"(lastSay'=SAY_{const})"]
+    return f"[{action}] {guard} -> {' & '.join(updates)};"
+
+
+
 
 def transition_seq(idx: int, action: str) -> str:
     """
@@ -303,26 +326,21 @@ def explain_ltl(action_sequence, ltl_props):
     #print("reply, ", reply)
     return reply.choices[0].message.content.strip()
 
-def flattened_cluster(cluster_id):
-    """
-    Convert one cluster into the list of *transitions* it contributes
-    to the overall program timeline.
-
-      • skill-…   →  ['grab_target_parcel', 'move_to_kitchen', …]
-      • concurrent-… →  [['grab_target_parcel', 'say_broadcast_charger']]
-                       (wrapped in a list; one element == one transition)
-    """
-    acts = namified_cluster2children[cluster_id]
-
-    if cluster_id.startswith("concurrent"):
-        return [acts]                 # ONE transition = list of sub-actions
-    return acts                       # many transitions (plain strings)
-
 
 def write_prism_for_program(prism_actions, program_id, out_folder, file_ts, warn20=False, warn5=False):
 
     transitions = []           # lines to append
     pc = 0
+
+    hd_ft_folder = Path.cwd() / "grab-model-checking"
+    header = (hd_ft_folder / HEADER_PATH).read_text()
+    footer = (hd_ft_folder / FOOTER_PATH ).read_text()
+
+    battery_globals = [
+        f"global battery20Warning: bool init {'true' if warn20 else 'false'};",
+        f"global battery5Warning : bool init {'true' if warn5  else 'false'};",
+        ""
+    ]
 
     for prism_action in prism_actions:
         
@@ -336,7 +354,7 @@ def write_prism_for_program(prism_actions, program_id, out_folder, file_ts, warn
         if len(matching_types) >= 4:
             print("concurrent")
             print("prism_action, matching_types, ", prism_action, matching_types)
-            transitions.append(transition_concur(parts, pc))
+            transitions.append(transition_concur(prism_action, pc)) #TODO fix this
         else:
             print("single")
             print("prism_action, matching_types, ", prism_action, matching_types)
@@ -344,6 +362,22 @@ def write_prism_for_program(prism_actions, program_id, out_folder, file_ts, warn
 
         pc += 1
 
+    body = "\n".join(
+    ["module action_sequence",
+        f"\tpc : [0..{pc - 1}] init 0;",
+        "\theld : [0..2] init NONE;",
+        "\tlastAction: [0..8] init ACT_NONE;",
+        "\tlastSay: [0..2] init SAY_NONE;",
+        *transitions,
+        "endmodule"]
+    )
+
+    prism_text = "\n".join([header, *battery_globals, "", body, "", footer])
+
+    # # one PRISM file per EDIT, not per cluster
+    outfile = out_folder / f"{file_ts}_{program_id}.prism"
+    outfile.write_text(prism_text)
+    return outfile
 
     # print("transitions, ", transitions)
     # # header / footer identical to your old function … ------------------

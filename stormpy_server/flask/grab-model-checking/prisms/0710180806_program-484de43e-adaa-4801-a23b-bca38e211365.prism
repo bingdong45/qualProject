@@ -1,0 +1,39 @@
+mdp 
+
+const int NONE = 0;
+const int OBJ  = 1;
+const int OBS  = 2;
+
+const int ACT_NONE     = 0;
+const int ACT_GRAB_OBJ = 1;
+const int ACT_GRAB_OBS = 2;
+const int ACT_MOVE_OBJ = 3;
+const int ACT_MOVE_OBS = 4;
+const int ACT_HAND_OBJ = 5;
+const int ACT_HAND_OBS = 6;
+const int ACT_GO_CHARGER = 7;
+
+const int SAY_NONE = 0;
+const int SAY_BROADCAST_CHARGER = 1;
+const int SAY_ASK_FOR_CHARGER = 2;
+
+global everHeld_OBJ : bool init false;
+global battery20Warning: bool init false;
+global battery5Warning : bool init false;
+
+
+module action_sequence
+	pc : [0..0] init 0;
+	held : [0..2] init NONE;
+	lastAction: [0..8] init ACT_NONE;
+	lastSay: [0..2] init SAY_NONE;
+[move_forward] pc=0 -> (pc'=1);
+endmodule
+
+label "hand_delivery" = (lastAction = ACT_HAND_OBJ);
+label "everHeld_delivery" = (everHeld_OBJ);
+label "go_charger" = (lastAction = ACT_GO_CHARGER);
+label "battery20Warning" = (battery20Warning);
+label "battery5Warning" = (battery5Warning);
+label "broadcast_charger" = (lastSay = SAY_BROADCAST_CHARGER);
+label "ask_for_charger" = (lastSay = SAY_ASK_FOR_CHARGER);
