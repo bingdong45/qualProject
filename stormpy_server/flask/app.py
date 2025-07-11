@@ -825,11 +825,18 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother):
 
     # CASE 6: fallback → program
     elif true_src_id.startswith("fallback") and dst_id.startswith("program"):
+        print("the user added fallback should hit here, ", true_src_id, dst_id, dst_idx_to_mother)
         program_id = dst_id
         program2actions.setdefault(program_id, [])
         
-        if true_src_id not in program2actions[program_id]:
-            program2actions[program_id].insert(dst_idx_to_mother, true_src_id)
+        # if true_src_id not in program2actions[program_id]:
+        #     program2actions[program_id].insert(dst_idx_to_mother, true_src_id)
+
+        if true_src_id in program2actions[program_id]:
+            program2actions[program_id].remove(true_src_id)
+
+        # Insert at new index (whether it's new or reordered)
+        program2actions[program_id].insert(dst_idx_to_mother, true_src_id)
         
         fallback2components.setdefault(true_src_id, [])  # init if not yet
 
@@ -987,17 +994,20 @@ def receive_data():
             print("what is true_src_id_set, ", true_src_id_set)
 
             # # added!
-            # if true_src_id_set: 
-            #     true_src_id = true_src_id_set.pop()
-            #     programDataIdList |= true_src_id_set
-            # else:
-            #     true_src_id = next(iter(filteredProgramDataIdList), src_id)
-            #     print(f"[REORDER] Moved {true_src_id} to {dst_id} at index {dst_idx_to_mother}")
+            if true_src_id_set: 
+                programDataIdList |= true_src_id_set
+                true_src_id = true_src_id_set.pop()
+                
+            else:
+                true_src_id = next(iter(filteredProgramDataIdList), src_id)
+                dst_id = destInfo["parentId"] 
+                dst_idx_to_mother = destInfo.get("idx", 0)
+                print(f"[REORDER] Moved {true_src_id} to {dst_id} at index {dst_idx_to_mother}")
 
         
-            programDataIdList |= true_src_id_set
+            # programDataIdList |= true_src_id_set
 
-            true_src_id = true_src_id_set.pop()
+            # true_src_id = true_src_id_set.pop()
             print(true_src_id) 
 
         src_name = sourceInfo["data"]["name"]        # e.g.  "Kitchen"
