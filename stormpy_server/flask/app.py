@@ -889,6 +889,30 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother):
     elif any(dst_id.startswith(t) for t in PARAM_ACCEPTING_TYPES):
         action_id = dst_id
 
+        if action_id.startswith("say"):
+            c_client = OpenAI(api_key=os.getenv("OPENAI_API_KEY"))
+
+            c_messages = [
+                {"role": "system", "content": CLASSIFY_SYSTEM_PROMPT},
+                {
+                    "role": "user",
+                    "content": (
+                        f"Speech: {src_name}\n"
+                        "Category:"
+                    ),
+                },
+            ]
+            c_reply = c_client.chat.completions.create(
+                model="gpt-4o-mini",
+                messages=c_messages,
+                temperature=0.2,
+            )
+
+            param_classification = c_reply.choices[0].message.content.strip()
+            print("in say - param_classification, ", param_classification)
+            param_name = param_classification
+            src_name = param_name
+
         action2param[action_id] = f"{src_name}+{true_src_id}"
 
     print("program2actions", program2actions)
