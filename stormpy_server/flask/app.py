@@ -379,34 +379,6 @@ def write_prism_for_program(prism_actions, program_id, out_folder, file_ts, warn
     outfile.write_text(prism_text)
     return outfile
 
-    # print("transitions, ", transitions)
-    # # header / footer identical to your old function … ------------------
-    # hd_ft_folder = Path.cwd() / "grab-model-checking"
-    # header = (hd_ft_folder / HEADER_PATH).read_text()
-    # footer = (hd_ft_folder / FOOTER_PATH ).read_text()
-
-    # battery_globals = [
-    #     f"global battery20Warning: bool init {'true' if warn20 else 'false'};",
-    #     f"global battery5Warning : bool init {'true' if warn5  else 'false'};",
-    #     ""
-    # ]
-    # body = "\n".join(
-    #     ["module action_sequence",
-    #      f"\tpc : [0..{pc}] init 0;",
-    #      "\theld : [0..2] init NONE;",
-    #      "\tlastAction: [0..8] init ACT_NONE;",
-    #      "\tlastSay: [0..2] init SAY_NONE;",
-    #      *transitions,
-    #      "endmodule"]
-    # )
-
-    # prism_text = "\n".join([header, *battery_globals, "", body, "", footer])
-
-    # # one PRISM file per EDIT, not per cluster
-    # outfile = out_folder / f"{file_ts}_{program_id}.prism"
-    # outfile.write_text(prism_text)
-    # return outfile
-
 def model_check_program(prism_actions, program_id):
     global battery20Warning, battery5Warning, chargePending
 
@@ -414,68 +386,14 @@ def model_check_program(prism_actions, program_id):
     ts_folder.mkdir(exist_ok=True)
 
     file_ts = datetime.now(CHI).strftime("%m%d%H%M%S")
-    write_prism_for_program(
+    outfile = write_prism_for_program(
         prism_actions, program_id, ts_folder, file_ts,
         battery20Warning, battery5Warning)
 
-    # prism_path = write_prism_for_program(
-    #     prism_actions, program_id, ts_folder, file_ts,
-    #     battery20Warning, battery5Warning)
-    
-    # keyword_set = set()
-    # for prism_action in prism_actions:
-    #     keyword_set.update(prism_action.split("-"))
-    # keyword_set.update(["battery5Warning","battery20Warning","ask_for_charger","broadcast_charger"])
-
-    # ltl_file = Path.cwd() / "grab-model-checking" / "ltls.txt"
-    # formulas = [
-    #     f for f in ltl_file.read_text().splitlines()
-    #     if sum(1 for kw in keyword_set if kw in f) >= 2
-    # ]
-
-    # violations = []
-    # prism = stormpy.parse_prism_program(str(prism_path))
-    # model = stormpy.build_model(prism)
-    # for f in formulas:
-    #     ok = stormpy.model_checking(model,
-    #                                 stormpy.parse_properties(f, prism)[0]).at(0)
-    #     if not ok:
-    #         violations.append(f)
-
-    # clean = not violations
-    # if clean and chargePending:
-    #     battery20Warning = battery5Warning = chargePending = False
-
-    # return {
-    #     "violations": ([]
-    #                    if clean
-    #                    else [explain_ltl("[…whole program…]", ", ".join(violations))]),
-    #     "clean": clean,
-    #     "charge_pending": chargePending}
-    
-    
-
-def model_check_program_old(program_id):
-    global battery20Warning, battery5Warning, chargePending
-
-    if not program2actions.get(program_id):
-        return {}
-    
-    ts_folder = Path.cwd() / "grab-model-checking" / "prisms"
-    ts_folder.mkdir(exist_ok=True)
-
-    file_ts = datetime.now(CHI).strftime("%m%d%H%M%S")
-    prism_path = write_prism_for_program(
-        program_id, ts_folder, file_ts,
-        battery20Warning, battery5Warning)
-    
     keyword_set = set()
-    for cid in program2actions[program_id]:
-        for act in namified_cluster2children[cid]:
-            keyword_set.update(act.split("_"))
-    keyword_set.update(
-        ["battery5Warning","battery20Warning","ask_for_charger","broadcast_charger"]
-    )
+    for prism_action in prism_actions:
+        keyword_set.update(prism_action.split("-"))
+    keyword_set.update(["battery5Warning","battery20Warning","ask_for_charger","broadcast_charger"])
 
     ltl_file = Path.cwd() / "grab-model-checking" / "ltls.txt"
     formulas = [
@@ -484,11 +402,13 @@ def model_check_program_old(program_id):
     ]
 
     violations = []
-    prism = stormpy.parse_prism_program(str(prism_path))
+    prism = stormpy.parse_prism_program(str(outfile))
     model = stormpy.build_model(prism)
     for f in formulas:
         ok = stormpy.model_checking(model,
                                     stormpy.parse_properties(f, prism)[0]).at(0)
+        
+        print("f, ok, ", f, ok)
         if not ok:
             violations.append(f)
 
@@ -502,6 +422,7 @@ def model_check_program_old(program_id):
                        else [explain_ltl("[…whole program…]", ", ".join(violations))]),
         "clean": clean,
         "charge_pending": chargePending}
+    
     
 
 
@@ -626,7 +547,7 @@ def revise_model(deleted_thing_id, deleted_from_parentId):
 
             # Model check
             model_check_program(prism_actions, program_id) # returns {"violations", "clean", "charge_pending"}
-            break
+            return model_check_program(prism_actions, program_id)
 
 
     # 2. skill from program
@@ -646,7 +567,7 @@ def revise_model(deleted_thing_id, deleted_from_parentId):
 
             # Model check
             model_check_program(prism_actions, program_id) # returns {"violations", "clean", "charge_pending"}
-            break
+            return model_check_program(prism_actions, program_id)
 
     # 3. action from skill
     # ["actionA", "skill"]
@@ -673,7 +594,7 @@ def revise_model(deleted_thing_id, deleted_from_parentId):
 
             # Model check
             model_check_program(prism_actions, program_id) # returns {"violations", "clean", "charge_pending"}
-            break
+            return model_check_program(prism_actions, program_id)
 
     #4. fallback from program
     elif deleted_thing_id.startswith("fallback") and deleted_from_parentId.startswith("program"):
@@ -692,7 +613,7 @@ def revise_model(deleted_thing_id, deleted_from_parentId):
 
             # Model check
             model_check_program(prism_actions, program_id) # returns {"violations", "clean", "charge_pending"}
-            break
+            return model_check_program(prism_actions, program_id)
 
     #5. skill from fallback
     elif deleted_thing_id.startswith("skill") and deleted_from_parentId.startswith("fallback"):
@@ -709,7 +630,7 @@ def revise_model(deleted_thing_id, deleted_from_parentId):
 
             # Model check
             model_check_program(prism_actions, program_id) # returns {"violations", "clean", "charge_pending"}
-            break
+            return model_check_program(prism_actions, program_id)
     
     # THIS WORKS. test #5 (skill removal) and then add skill back in, then #3 (action from skill removal). add action back in.  then test #4 (fallback removal)
 
@@ -730,7 +651,7 @@ def revise_model(deleted_thing_id, deleted_from_parentId):
 
             # Model check
             model_check_program(prism_actions, program_id) # returns {"violations", "clean", "charge_pending"}
-            break
+            return model_check_program(prism_actions, program_id)
 
     #7. concurrent from fallback
     elif deleted_thing_id.startswith("concurrent") and deleted_from_parentId.startswith("fallback"):
@@ -747,7 +668,7 @@ def revise_model(deleted_thing_id, deleted_from_parentId):
 
             # Model check
             model_check_program(prism_actions, program_id) # returns {"violations", "clean", "charge_pending"}
-            break
+            return model_check_program(prism_actions, program_id)
     
     #8. action from concurrent
     elif starts_with_any(deleted_thing_id, ACTIONS) and deleted_from_parentId.startswith("concurrent"):
@@ -764,7 +685,7 @@ def revise_model(deleted_thing_id, deleted_from_parentId):
 
             # Model check
             model_check_program(prism_actions, program_id) # returns {"violations", "clean", "charge_pending"}
-            break
+            return model_check_program(prism_actions, program_id)
 
     # THIS WORKS. test #8, #6 (concurrent removal) and then trigger fallback, test #7. add concurrent again, add actions, delete actions
 
@@ -783,7 +704,7 @@ def revise_model(deleted_thing_id, deleted_from_parentId):
 
             # Model check
             model_check_program(prism_actions, program_id) # returns {"violations", "clean", "charge_pending"}
-            break
+            return model_check_program(prism_actions, program_id)
 
     #10. param out of action
     elif any(deleted_from_parentId.startswith(t) for t in PARAM_ACCEPTING_TYPES):
@@ -800,12 +721,10 @@ def revise_model(deleted_thing_id, deleted_from_parentId):
 
             # Model check
             model_check_program(prism_actions, program_id) # returns {"violations", "clean", "charge_pending"}
-            break
+            return model_check_program(prism_actions, program_id)
+
     
     #NOW. in sequential move forward - 1 grid + (in fallback) concurrent-say-stop, sequential-grab-object, remove object, add one more action and a parameter
-
-
-
 
 def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother):
     global program2actions, seq2actions, fallback2components, concurrent2actions, action2param
@@ -935,11 +854,14 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother):
             print(f"\n[PRISM_LIST for {program_id}]\n", prism_actions)
 
             # Model check
-            model_check_program(prism_actions, program_id) # returns {"violations", "clean", "charge_pending"}
-
-            
-    
-        
+            results = model_check_program(prism_actions, program_id) # returns {"violations", "clean", "charge_pending"}
+            return results
+    return {
+        "violations": [],
+        "clean": True,
+        "charge_pending": False
+    }
+       
 
 def flatten(structure):
     result = []
@@ -1022,13 +944,13 @@ def receive_data():
         dst_idx_to_mother = destInfo.get("idx", 0) # this is important because actions can switch places
 
         #ltl_results = build_model(true_src_id, src_name, dst_id, dst_idx_to_mother)
-        build_model(true_src_id, src_name, dst_id, dst_idx_to_mother)
-
+        ltl_results = build_model(true_src_id, src_name, dst_id, dst_idx_to_mother)
+        print("ltl_results, ", ltl_results)
 
 
         #return jsonify({"status": "added", "ltl_results": ltl_results}), 200
-        #return jsonify({"status": "added", **ltl_results}), 200
-        return jsonify({"status": "added"}), 200
+        return jsonify({"status": "added", **ltl_results}), 200
+        #return jsonify({"status": "added"}), 200
 
     
     elif op == "delete":
@@ -1041,8 +963,8 @@ def receive_data():
         ltl_results = revise_model(deleted_thing_id, deleted_from_parentId)
         
         #return jsonify({"status": "deleted", "ltl_results": ltl_results}), 200
-        #return jsonify({"status": "deleted", **ltl_results}), 200
-        return jsonify({"status": "deleted"}), 200
+        return jsonify({"status": "deleted", **ltl_results}), 200
+        #return jsonify({"status": "deleted"}), 200
 
 
     elif op == "battery":
