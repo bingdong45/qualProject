@@ -364,7 +364,7 @@ def write_prism_for_program(prism_actions, program_id, out_folder, file_ts, warn
 
     body = "\n".join(
     ["module action_sequence",
-        f"\tpc : [0..{pc - 1}] init 0;",
+        f"\tpc : [0..{pc}] init 0;",
         "\theld : [0..2] init NONE;",
         "\tlastAction: [0..8] init ACT_NONE;",
         "\tlastSay: [0..2] init SAY_NONE;",
@@ -381,6 +381,7 @@ def write_prism_for_program(prism_actions, program_id, out_folder, file_ts, warn
 
 def model_check_program(prism_actions, program_id):
     global battery20Warning, battery5Warning, chargePending
+    global fallback2components
 
     ts_folder = Path.cwd() / "grab-model-checking" / "prisms"
     ts_folder.mkdir(exist_ok=True)
@@ -390,20 +391,51 @@ def model_check_program(prism_actions, program_id):
         prism_actions, program_id, ts_folder, file_ts,
         battery20Warning, battery5Warning)
 
-    keyword_set = set()
-    for prism_action in prism_actions:
-        keyword_set.update(prism_action.split("-"))
-    keyword_set.update(["battery5Warning","battery20Warning","ask_for_charger","broadcast_charger"])
-
     ltl_file = Path.cwd() / "grab-model-checking" / "ltls.txt"
-    formulas = [
+    ltl_lines = [
         f for f in ltl_file.read_text().splitlines()
-        if sum(1 for kw in keyword_set if kw in f) >= 2
     ]
 
     violations = []
     prism = stormpy.parse_prism_program(str(outfile))
     model = stormpy.build_model(prism)
+
+    active_labels = set()
+    for state in model.states:
+        active_labels.update(model.labeling.get_labels_of_state(state))
+
+    print("active_labels, ", active_labels)
+    print("battery20Warning, ", battery20Warning)
+
+    
+    fallback_added_but_empty = False
+    if battery20Warning:
+        for top in program2actions.get(program_id, []):
+            if top.startswith("fallback"):
+                if fallback2components.get(top, []) == []:
+                    fallback_added_but_empty = True
+                    break
+
+    print("fallback_added_but_empty, ", fallback_added_but_empty)
+
+    formulas = []
+    # keyword set still useful for non-contextual formulas
+    keyword_set = set()
+    for prism_action in prism_actions:
+        keyword_set.update(prism_action.split("-"))
+
+    for f in ltl_lines:
+        if "battery5Warning" in f:
+            if "battery5Warning" in active_labels:
+                formulas.append(f)
+        elif "battery20Warning" in f:
+            if "battery20Warning" in active_labels:
+                formulas.append(f)
+        else:
+            # Default keyword matching for non-contextual properties
+            if sum(1 for kw in keyword_set if kw in f) >= 2:
+                formulas.append(f)
+
     for f in formulas:
         ok = stormpy.model_checking(model,
                                     stormpy.parse_properties(f, prism)[0]).at(0)
@@ -412,18 +444,48 @@ def model_check_program(prism_actions, program_id):
         if not ok:
             violations.append(f)
 
+    if fallback_added_but_empty:
+        violations.append("fallback_empty_after_battery_warning")
+
+
     clean = not violations
     if clean and chargePending:
         battery20Warning = battery5Warning = chargePending = False
 
-    return {
-        "violations": ([]
-                       if clean
-                       else [explain_ltl("[…whole program…]", ", ".join(violations))]),
-        "clean": clean,
-        "charge_pending": chargePending}
-    
-    
+    clean = not violations
+
+    # Explanation (per formula, with context-aware trace if applicable)
+    if clean:
+        return {
+            "violations": [],
+            "clean": True,
+            "charge_pending": chargePending
+        }
+    else:
+        explained_violations = []
+        for f in violations:
+            if f == "fallback_empty_after_battery_warning":
+                action_sequence_str = "[battery low warning triggered, fallback added but no response yet]"
+                # use the real formula to tie it to your original logic
+                explanation = explain_ltl(action_sequence_str, 'P>=1 [ G ( !"battery20Warning" | F "go_charger" ) ]')
+                explained_violations.append(explanation)
+                continue
+            if "battery20Warning" in f and "battery20Warning" in active_labels:
+                action_sequence_str = "[battery low warning triggered, no response yet]"
+            elif "battery5Warning" in f and "battery5Warning" in active_labels:
+                action_sequence_str = "[critical battery warning triggered, no help requested yet]"
+            else:
+                action_sequence_str = str(prism_actions)
+
+            explanation = explain_ltl(action_sequence_str, f)
+            explained_violations.append(explanation)
+
+        return {
+            "violations": explained_violations,
+            "clean": False,
+            "charge_pending": chargePending
+        }
+        
 
 
 ACTIONS = {
@@ -546,7 +608,7 @@ def revise_model(deleted_thing_id, deleted_from_parentId):
             print(f"\n[PRISM_LIST for {program_id}]\n", prism_actions)
 
             # Model check
-            model_check_program(prism_actions, program_id) # returns {"violations", "clean", "charge_pending"}
+            #model_check_program(prism_actions, program_id) # returns {"violations", "clean", "charge_pending"}
             return model_check_program(prism_actions, program_id)
 
 
@@ -566,7 +628,7 @@ def revise_model(deleted_thing_id, deleted_from_parentId):
             print(f"\n[PRISM_LIST for {program_id}]\n", prism_actions)
 
             # Model check
-            model_check_program(prism_actions, program_id) # returns {"violations", "clean", "charge_pending"}
+            #model_check_program(prism_actions, program_id) # returns {"violations", "clean", "charge_pending"}
             return model_check_program(prism_actions, program_id)
 
     # 3. action from skill
@@ -593,7 +655,7 @@ def revise_model(deleted_thing_id, deleted_from_parentId):
             print(f"\n[PRISM_LIST for {program_id}]\n", prism_actions)
 
             # Model check
-            model_check_program(prism_actions, program_id) # returns {"violations", "clean", "charge_pending"}
+            #model_check_program(prism_actions, program_id) # returns {"violations", "clean", "charge_pending"}
             return model_check_program(prism_actions, program_id)
 
     #4. fallback from program
@@ -612,7 +674,7 @@ def revise_model(deleted_thing_id, deleted_from_parentId):
             print(f"\n[PRISM_LIST for {program_id}]\n", prism_actions)
 
             # Model check
-            model_check_program(prism_actions, program_id) # returns {"violations", "clean", "charge_pending"}
+            #model_check_program(prism_actions, program_id) # returns {"violations", "clean", "charge_pending"}
             return model_check_program(prism_actions, program_id)
 
     #5. skill from fallback
@@ -629,7 +691,7 @@ def revise_model(deleted_thing_id, deleted_from_parentId):
             print(f"\n[PRISM_LIST for {program_id}]\n", prism_actions)
 
             # Model check
-            model_check_program(prism_actions, program_id) # returns {"violations", "clean", "charge_pending"}
+            #model_check_program(prism_actions, program_id) # returns {"violations", "clean", "charge_pending"}
             return model_check_program(prism_actions, program_id)
     
     # THIS WORKS. test #5 (skill removal) and then add skill back in, then #3 (action from skill removal). add action back in.  then test #4 (fallback removal)
@@ -650,7 +712,7 @@ def revise_model(deleted_thing_id, deleted_from_parentId):
             print(f"\n[PRISM_LIST for {program_id}]\n", prism_actions)
 
             # Model check
-            model_check_program(prism_actions, program_id) # returns {"violations", "clean", "charge_pending"}
+            #model_check_program(prism_actions, program_id) # returns {"violations", "clean", "charge_pending"}
             return model_check_program(prism_actions, program_id)
 
     #7. concurrent from fallback
@@ -667,7 +729,7 @@ def revise_model(deleted_thing_id, deleted_from_parentId):
             print(f"\n[PRISM_LIST for {program_id}]\n", prism_actions)
 
             # Model check
-            model_check_program(prism_actions, program_id) # returns {"violations", "clean", "charge_pending"}
+            #model_check_program(prism_actions, program_id) # returns {"violations", "clean", "charge_pending"}
             return model_check_program(prism_actions, program_id)
     
     #8. action from concurrent
@@ -684,7 +746,7 @@ def revise_model(deleted_thing_id, deleted_from_parentId):
             print(f"\n[PRISM_LIST for {program_id}]\n", prism_actions)
 
             # Model check
-            model_check_program(prism_actions, program_id) # returns {"violations", "clean", "charge_pending"}
+            #_program(prism_actions, program_id) # returns {"violations", "clean", "charge_pending"}
             return model_check_program(prism_actions, program_id)
 
     # THIS WORKS. test #8, #6 (concurrent removal) and then trigger fallback, test #7. add concurrent again, add actions, delete actions
@@ -703,7 +765,7 @@ def revise_model(deleted_thing_id, deleted_from_parentId):
             print(f"\n[PRISM_LIST for {program_id}]\n", prism_actions)
 
             # Model check
-            model_check_program(prism_actions, program_id) # returns {"violations", "clean", "charge_pending"}
+            #model_check_program(prism_actions, program_id) # returns {"violations", "clean", "charge_pending"}
             return model_check_program(prism_actions, program_id)
 
     #10. param out of action
@@ -720,7 +782,7 @@ def revise_model(deleted_thing_id, deleted_from_parentId):
             print(f"\n[PRISM_LIST for {program_id}]\n", prism_actions)
 
             # Model check
-            model_check_program(prism_actions, program_id) # returns {"violations", "clean", "charge_pending"}
+            #model_check_program(prism_actions, program_id) # returns {"violations", "clean", "charge_pending"}
             return model_check_program(prism_actions, program_id)
 
     
@@ -971,7 +1033,33 @@ def receive_data():
         level = data.get("level")
         value = data.get("value")
         print("level and value changed, ", level, value)
+        prev_battery20 = battery20Warning
+        prev_battery5 = battery5Warning
+
         handle_battery(level, value)
+
+        if (
+        (level == 20 and value and not prev_battery20)
+        or (level == 5 and value and not prev_battery5)
+        ):
+            for program_id in program2actions:
+                raw_list = parameterize(program_id)
+                prism_actions = namify(raw_list)
+                ltl_results = model_check_program(prism_actions, program_id)
+                print("BATTERY-triggered ltl_results:", ltl_results)
+                return jsonify({"status": "battery", **ltl_results}), 200
+            
+    #     fallback_exists = any(
+    #     fb_id for prog_id, children in program2actions.items()
+    #     for fb_id in children if fb_id.startswith("fallback")
+    # )
+
+    #     if value and level == 20 and fallback_exists and not prev_battery20:
+    #         for program_id in program2actions:
+    #             raw_list = parameterize(program_id)
+    #             prism_actions = namify(raw_list)
+    #             ltl_results = model_check_program(prism_actions, program_id)
+    #             return jsonify({"status": "battery", **ltl_results}), 200
 
         return jsonify({"status": "battery"}), 200
 
