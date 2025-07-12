@@ -407,16 +407,6 @@ def model_check_program(prism_actions, program_id):
     print("active_labels, ", active_labels)
     print("battery20Warning, ", battery20Warning)
 
-    
-    fallback_added_but_empty = False
-    if battery20Warning:
-        for top in program2actions.get(program_id, []):
-            if top.startswith("fallback"):
-                if fallback2components.get(top, []) == []:
-                    fallback_added_but_empty = True
-                    break
-
-    print("fallback_added_but_empty, ", fallback_added_but_empty)
 
     formulas = []
     # keyword set still useful for non-contextual formulas
@@ -444,8 +434,6 @@ def model_check_program(prism_actions, program_id):
         if not ok:
             violations.append(f)
 
-    if fallback_added_but_empty:
-        violations.append("fallback_empty_after_battery_warning")
 
 
     clean = not violations
@@ -464,18 +452,8 @@ def model_check_program(prism_actions, program_id):
     else:
         explained_violations = []
         for f in violations:
-            if f == "fallback_empty_after_battery_warning":
-                action_sequence_str = "[battery low warning triggered, fallback added but no response yet]"
-                # use the real formula to tie it to your original logic
-                explanation = explain_ltl(action_sequence_str, 'P>=1 [ G ( !"battery20Warning" | F "go_charger" ) ]')
-                explained_violations.append(explanation)
-                continue
-            if "battery20Warning" in f and "battery20Warning" in active_labels:
-                action_sequence_str = "[battery low warning triggered, no response yet]"
-            elif "battery5Warning" in f and "battery5Warning" in active_labels:
-                action_sequence_str = "[critical battery warning triggered, no help requested yet]"
-            else:
-                action_sequence_str = str(prism_actions)
+
+            action_sequence_str = str(prism_actions)
 
             explanation = explain_ltl(action_sequence_str, f)
             explained_violations.append(explanation)
@@ -1091,21 +1069,8 @@ def receive_data():
         level = data.get("level")
         value = data.get("value")
         print("level and value changed, ", level, value)
-        prev_battery20 = battery20Warning
-        prev_battery5 = battery5Warning
 
         handle_battery(level, value)
-
-        if (
-        (level == 20 and value and not prev_battery20)
-        or (level == 5 and value and not prev_battery5)
-        ):
-            for program_id in program2actions:
-                raw_list = parameterize(program_id)
-                prism_actions = namify(raw_list)
-                ltl_results = model_check_program(prism_actions, program_id)
-                print("BATTERY-triggered ltl_results:", ltl_results)
-                return jsonify({"status": "battery", **ltl_results}), 200
 
         return jsonify({"status": "battery"}), 200
 
