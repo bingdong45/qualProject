@@ -785,8 +785,13 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother):
     if starts_with_any(true_src_id, ACTIONS) and dst_id.startswith("program"):
         program_id = dst_id
         program2actions.setdefault(program_id, [])
-        if true_src_id not in program2actions[program_id]:
-            program2actions[program_id].insert(dst_idx_to_mother, true_src_id)
+
+        if true_src_id in program2actions[program_id]:
+            program2actions[program_id].remove(true_src_id)
+        program2actions[program_id].insert(dst_idx_to_mother, true_src_id)
+
+        # if true_src_id not in program2actions[program_id]:
+        #     program2actions[program_id].insert(dst_idx_to_mother, true_src_id)
 
         action2param.setdefault(true_src_id, "")
 
@@ -794,16 +799,30 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother):
     elif true_src_id.startswith("skill") and dst_id.startswith("program"):
         program_id = dst_id
         program2actions.setdefault(program_id, [])
-        if true_src_id not in program2actions[program_id]:
-            program2actions[program_id].insert(dst_idx_to_mother, true_src_id)
-            seq2actions[true_src_id] = []  # initialize empty skill action list
+
+        if true_src_id in program2actions[program_id]:
+            program2actions[program_id].remove(true_src_id)
+        else:
+            seq2actions[true_src_id] = []
+
+        program2actions[program_id].insert(dst_idx_to_mother, true_src_id)
+
+        # if true_src_id not in program2actions[program_id]:
+        #     program2actions[program_id].insert(dst_idx_to_mother, true_src_id)
+        #     seq2actions[true_src_id] = []  # initialize empty skill action list
 
     # CASE 3: action → skill
     elif starts_with_any(true_src_id, ACTIONS) and dst_id.startswith("skill"):
         skill_id = dst_id
         seq2actions.setdefault(skill_id, [])
-        if true_src_id not in seq2actions[skill_id]:
-            seq2actions[skill_id].insert(dst_idx_to_mother, true_src_id)
+
+        if true_src_id in seq2actions[skill_id]:
+            seq2actions[skill_id].remove(true_src_id)
+
+        seq2actions[skill_id].insert(dst_idx_to_mother, true_src_id)
+
+        # if true_src_id not in seq2actions[skill_id]:
+        #     seq2actions[skill_id].insert(dst_idx_to_mother, true_src_id)
 
         action2param.setdefault(true_src_id, "")
 
@@ -811,8 +830,14 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother):
     elif starts_with_any(true_src_id, ACTIONS) and dst_id.startswith("fallback"):
         fallback_id = dst_id
         fallback2components.setdefault(fallback_id, [])
-        if true_src_id not in fallback2components[fallback_id]:
-            fallback2components[fallback_id].insert(dst_idx_to_mother, true_src_id)
+
+        if true_src_id in fallback2components[fallback_id]:
+            fallback2components[fallback_id].remove(true_src_id)
+        
+        fallback2components[fallback_id].insert(dst_idx_to_mother, true_src_id)
+
+        # if true_src_id not in fallback2components[fallback_id]:
+        #     fallback2components[fallback_id].insert(dst_idx_to_mother, true_src_id)
 
         action2param.setdefault(true_src_id, "")
 
@@ -820,8 +845,14 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother):
     elif true_src_id.startswith("skill") and dst_id.startswith("fallback"):
         fallback_id = dst_id
         fallback2components.setdefault(fallback_id, [])
-        if true_src_id not in fallback2components[fallback_id]:
-            fallback2components[fallback_id].insert(dst_idx_to_mother, true_src_id)
+
+        if true_src_id in fallback2components[fallback_id]:
+            fallback2components[fallback_id].remove(true_src_id)
+
+        fallback2components[fallback_id].insert(dst_idx_to_mother, true_src_id)
+
+        # if true_src_id not in fallback2components[fallback_id]:
+        #     fallback2components[fallback_id].insert(dst_idx_to_mother, true_src_id)
 
     # CASE 6: fallback → program
     elif true_src_id.startswith("fallback") and dst_id.startswith("program"):
@@ -844,22 +875,39 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother):
     elif true_src_id.startswith("concurrent") and dst_id.startswith("program"):
         program_id = dst_id
         program2actions.setdefault(program_id, [])
-        if true_src_id not in program2actions[program_id]:
-            program2actions[program_id].insert(dst_idx_to_mother, true_src_id)
+
+        if true_src_id in program2actions[program_id]:
+            program2actions[program_id].remove(true_src_id)
+        program2actions[program_id].insert(dst_idx_to_mother, true_src_id)
+
+        # if true_src_id not in program2actions[program_id]:
+        #     program2actions[program_id].insert(dst_idx_to_mother, true_src_id)
+
+        concurrent2actions.setdefault(true_src_id, [])
 
     # CASE 8: concurrent → fallback
     elif true_src_id.startswith("concurrent") and dst_id.startswith("fallback"):
         fallback_id = dst_id
         fallback2components.setdefault(fallback_id, [])
-        if true_src_id not in fallback2components[fallback_id]:
-            fallback2components[fallback_id].insert(dst_idx_to_mother, true_src_id)
+
+        if true_src_id in fallback2components[fallback_id]:
+            fallback2components[fallback_id].remove(true_src_id)
+        fallback2components[fallback_id].insert(dst_idx_to_mother, true_src_id)
+
+        # if true_src_id not in fallback2components[fallback_id]:
+        #     fallback2components[fallback_id].insert(dst_idx_to_mother, true_src_id)
 
     # CASE 9: action → concurrent
     elif starts_with_any(true_src_id, ACTIONS) and dst_id.startswith("concurrent"):
         concurrent_id = dst_id
         concurrent2actions.setdefault(concurrent_id, [])
-        if true_src_id not in concurrent2actions[concurrent_id]:
-            concurrent2actions[concurrent_id].insert(dst_idx_to_mother, true_src_id)
+
+        if true_src_id in concurrent2actions[concurrent_id]:
+            concurrent2actions[concurrent_id].remove(true_src_id)
+        concurrent2actions[concurrent_id].insert(dst_idx_to_mother, true_src_id)
+
+        # if true_src_id not in concurrent2actions[concurrent_id]:
+        #     concurrent2actions[concurrent_id].insert(dst_idx_to_mother, true_src_id)
 
         action2param.setdefault(true_src_id, "")
     
