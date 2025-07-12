@@ -951,7 +951,7 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother):
 
         flat_children = [c for c in flatten(program2actions[program_id]) if starts_with_any(c, ACTIONS)]
 
-        # fire parameterization when only action or parameter is added
+        # fire model checking when only action or parameter is added
         if true_src_id in flat_children or starts_with_any(dst_id, ACTIONS):
             raw_list = parameterize(program_id)
             print(f"\n[RAW_LIST for {program_id}]\n", raw_list)
