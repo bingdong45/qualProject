@@ -781,6 +781,7 @@ def revise_model(deleted_thing_id, deleted_from_parentId):
 def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother):
     global program2actions, seq2actions, fallback2components, concurrent2actions, action2param
 
+
     # CASE 1: action → program
     if starts_with_any(true_src_id, ACTIONS) and dst_id.startswith("program"):
         program_id = dst_id
@@ -872,6 +873,7 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother):
         fallback2components.setdefault(true_src_id, [])  # init if not yet
 
     # CASE 7: concurrent → program
+    # TEST applying the model_check_needed logic
     elif true_src_id.startswith("concurrent") and dst_id.startswith("program"):
         program_id = dst_id
         program2actions.setdefault(program_id, [])
@@ -947,22 +949,23 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother):
     print("concurrent2actions, ", concurrent2actions)
     print("action2param, ", action2param)
 
+
     for program_id, children in program2actions.items():
 
         flat_children = [c for c in flatten(program2actions[program_id]) if starts_with_any(c, ACTIONS)]
 
-        # fire model checking when only action or parameter is added
-        if true_src_id in flat_children or starts_with_any(dst_id, ACTIONS):
-            raw_list = parameterize(program_id)
-            print(f"\n[RAW_LIST for {program_id}]\n", raw_list)
+        # fire model checking all the time
+        raw_list = parameterize(program_id)
+        print(f"\n[RAW_LIST for {program_id}]\n", raw_list)
 
-            # namify
-            prism_actions = namify(raw_list)
-            print(f"\n[PRISM_LIST for {program_id}]\n", prism_actions)
+        # namify
+        prism_actions = namify(raw_list)
+        print(f"\n[PRISM_LIST for {program_id}]\n", prism_actions)
 
-            # Model check
-            results = model_check_program(prism_actions, program_id) # returns {"violations", "clean", "charge_pending"}
-            return results
+        # Model check
+        results = model_check_program(prism_actions, program_id) # returns {"violations", "clean", "charge_pending"}
+        return results
+        
     return {
         "violations": [],
         "clean": True,
