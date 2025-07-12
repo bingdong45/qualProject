@@ -581,6 +581,8 @@ def parameterize(program_id):
 def revise_model(deleted_thing_id, deleted_from_parentId, programData):
     global program2actions, seq2actions, fallback2components, fallbackSet2fallback, concurrent2actions, action2param
 
+    ui_fallback_set_update = None
+
     fallbackSet2fallback.clear()
     for obj_id, obj in programData.items():
         if obj.get("type", "").startswith("fallbackSetType"):
@@ -727,6 +729,11 @@ def revise_model(deleted_thing_id, deleted_from_parentId, programData):
     elif deleted_thing_id.startswith("fallbackType") and deleted_from_parentId.startswith("fallbackSetType"):
         fallbackSet2fallback[deleted_from_parentId].remove(deleted_thing_id)
 
+        ui_fallback_set_update = {
+        "fallbackSetId": deleted_from_parentId,
+        "fallbacks": fallbackSet2fallback[deleted_thing_id]
+        }
+        
         for program_id, children in program2actions.items():
 
             raw_list = parameterize(program_id)
@@ -750,7 +757,10 @@ def revise_model(deleted_thing_id, deleted_from_parentId, programData):
             print("----------")
 
             # Model check
-            return model_check_program(prism_actions, program_id)
+            results = model_check_program(prism_actions, program_id)
+            if ui_fallback_set_update:
+                results.update(ui_fallback_set_update)
+            return results
 
     #5. skill from fallbackType
     elif deleted_thing_id.startswith("skill") and deleted_from_parentId.startswith("fallbackType"):
@@ -937,12 +947,23 @@ def revise_model(deleted_thing_id, deleted_from_parentId, programData):
     return {
     "violations": [],
     "clean": True,
-    "charge_pending": False
+    "charge_pending": False,
+    "fallbackSetId": "",
+    "fallbacks": []
     }
 
 def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, programData):
     global program2actions, seq2actions, fallback2components, fallbackSet2fallback, concurrent2actions, action2param
 
+    ui_fallback_set_update = None
+
+    fallbackSet2fallback.clear()
+    for obj_id, obj in programData.items():
+        if obj.get("type", "").startswith("fallbackSetType"):
+            fallbackSet2fallback[obj_id] = []
+            for child_id in obj.get("properties", {}).get("children", []):
+                if child_id in programData and programData[child_id]["type"].startswith("fallbackType"):
+                    fallbackSet2fallback[obj_id].append(child_id)
 
     # CASE 1: action → program
     if starts_with_any(true_src_id, ACTIONS) and dst_id.startswith("program"):
@@ -1046,6 +1067,11 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, programData):
 
         fallbackSet2fallback[fallbackSetId].insert(dst_idx_to_mother, true_src_id)
 
+        ui_fallback_set_update = {
+        "fallbackSetId": fallbackSetId,
+        "fallbacks": fallbackSet2fallback[fallbackSetId]
+    }
+
     # CASE 8: concurrent → program
     # TEST applying the model_check_needed logic
     elif true_src_id.startswith("concurrent") and dst_id.startswith("program"):
@@ -1131,13 +1157,6 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, programData):
     print("action2param, ", action2param)
     print("----------")
 
-    fallbackSet2fallback.clear()
-    for obj_id, obj in programData.items():
-        if obj.get("type", "").startswith("fallbackSetType"):
-            fallbackSet2fallback[obj_id] = []
-            for child_id in obj.get("properties", {}).get("children", []):
-                if child_id in programData and programData[child_id]["type"].startswith("fallbackType"):
-                    fallbackSet2fallback[obj_id].append(child_id)
 
     for program_id, children in program2actions.items():
 
@@ -1153,12 +1172,16 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, programData):
 
         # Model check
         results = model_check_program(prism_actions, program_id) # returns {"violations", "clean", "charge_pending"}
+        if ui_fallback_set_update:
+            results.update(ui_fallback_set_update)
         return results
         
     return {
         "violations": [],
         "clean": True,
-        "charge_pending": False
+        "charge_pending": False,
+        "fallbackSetId": "",
+        "fallbacks": []
     }
        
 
