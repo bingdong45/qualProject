@@ -731,7 +731,11 @@ def revise_model(deleted_thing_id, deleted_from_parentId, programData):
 
         ui_fallback_set_update = {
         "fallbackSetId": deleted_from_parentId,
-        "fallbacks": fallbackSet2fallback[deleted_thing_id]
+        "fallbacks": fallbackSet2fallback[deleted_thing_id],
+        "fallbackNames": {
+            fid: programData.get(fid, {}).get("name", "")
+            for fid in fallbackSet2fallback[deleted_from_parentId]
+            }
         }
         
         for program_id, children in program2actions.items():
@@ -949,7 +953,8 @@ def revise_model(deleted_thing_id, deleted_from_parentId, programData):
     "clean": True,
     "charge_pending": False,
     "fallbackSetId": "",
-    "fallbacks": []
+    "fallbacks": [],
+    "fallbackNames": dict(),
     }
 
 def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, programData):
@@ -1069,7 +1074,11 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, programData):
 
         ui_fallback_set_update = {
         "fallbackSetId": fallbackSetId,
-        "fallbacks": fallbackSet2fallback[fallbackSetId]
+        "fallbacks": fallbackSet2fallback[fallbackSetId],
+        "fallbackNames": {
+            fid: programData.get(fid, {}).get("name", "")
+            for fid in fallbackSet2fallback[fallbackSetId]
+            }
     }
 
     # CASE 8: concurrent → program
@@ -1181,7 +1190,8 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, programData):
         "clean": True,
         "charge_pending": False,
         "fallbackSetId": "",
-        "fallbacks": []
+        "fallbacks": [],
+        "fallbackNames": dict(),
     }
        
 
@@ -1222,6 +1232,10 @@ def handle_battery(level, value):
         battery20Warning = value
     elif level == 5:
         battery5Warning = value
+
+    # return {
+    # "fallbackSetId": fallbackSetId,
+    # "fallbacks": fallbackSet2fallback[fallbackSetId]}
 
  
 @app.route("/receive_data", methods=["POST"])
@@ -1305,10 +1319,11 @@ def receive_data():
         value = data.get("value")
         print("level and value changed, ", level, value)
 
+        #fallback_info = handle_battery(level, value) or {}
+
+        #return jsonify({"status": "battery", **fallback_info}), 200
         handle_battery(level, value)
-
         return jsonify({"status": "battery"}), 200
-
 
 if __name__ == "__main__":
     # app.run(port=5000) <-uncomment this when you are only using Flask-React
