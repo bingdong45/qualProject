@@ -521,11 +521,21 @@ def parameterize(program_id):
     """
     Given a program_id, return the full list of parameterized and readable
     actions in execution order.
-    
-    Returns:
-        prism_list: list of strings or list-of-strings (for concurrent groups)
+
     """
     raw_list = []
+    battery20Warning_flips = []
+    battery = 100
+
+    def battery_flip_for(action_str):
+        nonlocal battery
+        lowered = action_str.lower()
+        if ("1 grid" in lowered) or ("go" in lowered and not "charge" in lowered):
+            battery -= 80
+            return True if battery == 20 else None
+        elif "battery charging station" in lowered or "ask_for_charger" in lowered: # TODO: should fix this snake case
+            return False
+        return None
 
     def resolve_action(action_id):
         """Attach param to action if any."""
@@ -543,8 +553,8 @@ def parameterize(program_id):
             if c.startswith("skill"):
                 result.extend(resolve_skill(c))
             elif c.startswith("concurrent"):
-                result.append(resolve_concurrent(c))
-            else:  # plain action
+                result.append(resolve_concurrent(c))  # group
+            else:
                 result.append(resolve_action(c))
         return result
 
@@ -557,26 +567,44 @@ def parameterize(program_id):
 
     def resolve_concurrent(cid):
         """Return one list of param-augmented actions for concurrent block."""
-        return [resolve_action(aid) for aid in concurrent2actions.get(cid, [])]
+        actions = [resolve_action(aid) for aid in concurrent2actions.get(cid, [])]
+        return actions
 
     for top in program2actions.get(program_id, []):
         if top.startswith("skill"):
-            print("top, ", top)
-            raw_list.extend(resolve_skill(top))
-        elif top.startswith("fallbackType"):
-            print("top, ", top)
-            raw_list.extend(resolve_fallback(top))
-        elif top.startswith("fallbackSetType"):
-            print("top, ", top)
-            raw_list.extend(resolve_fallback_set(top))
-        elif top.startswith("concurrent"):
-            print("top, ", top)
-            raw_list.append(resolve_concurrent(top))  # single transition
-        else:  # direct action
-            print("top, ", top)
-            raw_list.append(resolve_action(top))
+            for act in resolve_skill(top):
+                raw_list.append(act)
+                battery20Warning_flips.append(battery_flip_for(act))
 
-    return raw_list
+        elif top.startswith("fallbackType"):
+            for act in resolve_fallback(top):
+                if isinstance(act, list):  # concurrent group
+                    raw_list.append(act)
+                    battery20Warning_flips.append(None)
+                else:
+                    raw_list.append(act)
+                    battery20Warning_flips.append(battery_flip_for(act))
+
+        elif top.startswith("fallbackSetType"):
+            for act in resolve_fallback_set(top):
+                if isinstance(act, list):
+                    raw_list.append(act)
+                    battery20Warning_flips.append(None)
+                else:
+                    raw_list.append(act)
+                    battery20Warning_flips.append(battery_flip_for(act))
+
+        elif top.startswith("concurrent"):
+            acts = resolve_concurrent(top)
+            raw_list.append(acts)
+            battery20Warning_flips.append(None)
+
+        else:  # direct action
+            act = resolve_action(top)
+            raw_list.append(act)
+            battery20Warning_flips.append(battery_flip_for(act))
+
+    return raw_list, battery20Warning_flips
 
 def revise_model(deleted_thing_id, deleted_from_parentId, programData):
     global program2actions, seq2actions, fallback2components, fallbackSet2fallback, concurrent2actions, action2param
@@ -1172,8 +1200,11 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, programData):
         flat_children = [c for c in flatten(program2actions[program_id]) if starts_with_any(c, ACTIONS)]
 
         # fire model checking all the time
-        raw_list = parameterize(program_id)
+        raw_list, battery20_flips = parameterize(program_id)
         print(f"\n[RAW_LIST for {program_id}]\n", raw_list)
+        print(f"\n[BATTERY20_FLIPS for {program_id}]\n", battery20_flips)
+
+        assert len(raw_list) == len(battery20_flips)
 
         # namify
         prism_actions = namify(raw_list)
@@ -1251,7 +1282,7 @@ def receive_data():
         last_program_data = data.get("programData")
         sourceInfo  = data.get("sourceInfo")
         destInfo    = data.get("destInfo")
-        print("last_program_data, sourceInfo, and destInfo read due to adding things")
+        #print("last_program_data, sourceInfo, and destInfo read due to adding things")
         #print("printing sourceInfo for context, ", sourceInfo)
 
         if last_program_data:
@@ -1268,7 +1299,7 @@ def receive_data():
             filteredProgramDataIdList = {x for x in programDataIdList if src_id in x}
             #print("filtered ", filteredProgramDataIdList) # this shouldn't be empty - this calls whatever it was there in the template id
             true_src_id_set = currentProgramDataIdList - filteredProgramDataIdList
-            print("what is true_src_id_set, ", true_src_id_set)
+            #print("what is true_src_id_set, ", true_src_id_set)
 
             # # added!
             if true_src_id_set: 
@@ -1291,7 +1322,7 @@ def receive_data():
         dst_id = destInfo["parentId"] 
 
         dst_idx_to_mother = destInfo.get("idx", 0) # this is important because actions can switch places
-        print("what is dst_idx_to_mother, ", dst_idx_to_mother)
+        #print("what is dst_idx_to_mother, ", dst_idx_to_mother)
 
 
         ltl_results = build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, last_program_data)
