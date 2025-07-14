@@ -328,7 +328,7 @@ def explain_ltl(action_sequence, ltl_props):
     return reply.choices[0].message.content.strip()
 
 
-def write_prism_for_program(prism_actions, program_id, out_folder, file_ts, warn20=False, warn5=False):
+def write_prism_for_program(prism_actions, program_id, out_folder, file_ts, battery20_flips, battery5_flips):
 
     transitions = []           # lines to append
     pc = 0
@@ -338,13 +338,16 @@ def write_prism_for_program(prism_actions, program_id, out_folder, file_ts, warn
     footer = (hd_ft_folder / FOOTER_PATH ).read_text()
 
     battery_globals = [
-        f"global battery20Warning: bool init {'true' if warn20 else 'false'};",
-        f"global battery5Warning : bool init {'true' if warn5  else 'false'};",
+        f"global battery20Warning: bool init false;",
+        f"global battery5Warning : bool init false;",
         ""
     ]
 
-    for prism_action in prism_actions:
-        
+    for i, prism_action in enumerate(prism_actions):
+
+        battery20_flip = battery20_flips[i]
+        battery5_flip = battery5_flips[i]
+
         parts = prism_action.split("_")
         # Filter only those parts that map to PARAM_ACCEPTING_TYPES via ID2NAME
         matching_types = [
@@ -355,13 +358,31 @@ def write_prism_for_program(prism_actions, program_id, out_folder, file_ts, warn
         if len(matching_types) >= 4:
             print("concurrent")
             print("prism_action, matching_types, ", prism_action, matching_types)
-            transitions.append(transition_concur(prism_action, pc)) #TODO fix this
+            #transitions.append(transition_concur(prism_action, pc)) 
+            base = transition_concur(prism_action, pc)
         else:
             print("single")
             print("prism_action, matching_types, ", prism_action, matching_types)
-            transitions.append(transition_seq(pc, prism_action))
+            #transitions.append(transition_seq(pc, prism_action))
+            base = transition_seq(pc, prism_action)
 
-        pc += 1
+        if base:
+            guard, updates = base.split("->")
+            update_parts = updates.strip().rstrip(";").split(" & ")
+
+            if battery20_flip is True:
+                update_parts.append("(battery20Warning'=true)")
+            elif battery20_flip is False:
+                update_parts.append("(battery20Warning'=false)")
+
+            if battery5_flip is True:
+                update_parts.append("(battery5Warning'=true)")
+            elif battery5_flip is False:
+                update_parts.append("(battery5Warning'=false)")
+
+            new_transition = f"{guard}-> {' & '.join(update_parts)};"
+            transitions.append(new_transition)
+            pc += 1
 
     body = "\n".join(
     ["module action_sequence",
@@ -380,9 +401,8 @@ def write_prism_for_program(prism_actions, program_id, out_folder, file_ts, warn
     outfile.write_text(prism_text)
     return outfile
 
-def model_check_program(prism_actions, program_id):
+def model_check_program(prism_actions, program_id, battery20_flips, battery5_flips):
     global battery20Warning, battery5Warning, chargePending
-    global fallback2components
 
     ts_folder = Path.cwd() / "grab-model-checking" / "prisms"
     ts_folder.mkdir(exist_ok=True)
@@ -390,7 +410,7 @@ def model_check_program(prism_actions, program_id):
     file_ts = datetime.now(CHI).strftime("%m%d%H%M%S")
     outfile = write_prism_for_program(
         prism_actions, program_id, ts_folder, file_ts,
-        battery20Warning, battery5Warning)
+        battery20_flips, battery5_flips)
 
     ltl_file = Path.cwd() / "grab-model-checking" / "ltls.txt"
     ltl_lines = [
@@ -406,7 +426,7 @@ def model_check_program(prism_actions, program_id):
         active_labels.update(model.labeling.get_labels_of_state(state))
 
     print("active_labels, ", active_labels)
-    print("battery20Warning, ", battery20Warning)
+    #print("battery20Warning, ", battery20Warning)
 
 
     formulas = []
@@ -1237,7 +1257,7 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, programData):
         print(f"\n[PRISM_LIST for {program_id}]\n", prism_actions)
 
         # Model check
-        results = model_check_program(prism_actions, program_id) # returns {"violations", "clean", "charge_pending"}
+        results = model_check_program(prism_actions, program_id, battery20_flips, battery5_flips) 
         if ui_fallback_set_update:
             results.update(ui_fallback_set_update)
         return results
