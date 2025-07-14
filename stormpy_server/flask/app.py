@@ -524,18 +524,37 @@ def parameterize(program_id):
 
     """
     raw_list = []
-    battery20Warning_flips = []
+
+    battery20Warning_flips = []; battery5Warning_flips = []
+
+    battery20Warning_active = False; battery5Warning_active = False
+
     battery = 100
 
     def battery_flip_for(action_str):
-        nonlocal battery
+        nonlocal battery, battery20Warning_active, battery5Warning_active
+
         lowered = action_str.lower()
+
+        flipped20 = None
+        flipped5 = None
+
         if ("1 grid" in lowered) or ("go" in lowered and not "charge" in lowered):
             battery -= 80
-            return True if battery == 20 else None
-        elif "battery charging station" in lowered or "ask_for_charger" in lowered: # TODO: should fix this snake case
-            return False
-        return None
+            if battery <= 20 and not battery20Warning_active:
+                battery20Warning_active = True
+                flipped20 = True
+
+            if battery <= 5 and not battery5Warning_active:
+                battery5Warning_active = True
+                flipped5 = True
+            
+        if "battery charging station" in lowered or "ask_for_charger" in lowered: # TODO: should fix this snake case
+            battery20Warning_active = False
+            battery5Warning_active = False
+            flipped20 = False
+            flipped5 = False
+        return flipped20, flipped5
 
     def resolve_action(action_id):
         """Attach param to action if any."""
@@ -574,37 +593,41 @@ def parameterize(program_id):
         if top.startswith("skill"):
             for act in resolve_skill(top):
                 raw_list.append(act)
-                battery20Warning_flips.append(battery_flip_for(act))
+                battery20_flip, battery5_flip = battery_flip_for(act)
+                battery20Warning_flips.append(battery20_flip); battery5Warning_flips.append(battery5_flip)
 
         elif top.startswith("fallbackType"):
             for act in resolve_fallback(top):
                 if isinstance(act, list):  # concurrent group
                     raw_list.append(act)
-                    battery20Warning_flips.append(None)
+                    battery20Warning_flips.append(None); battery5Warning_flips.append(None)
                 else:
                     raw_list.append(act)
-                    battery20Warning_flips.append(battery_flip_for(act))
+                    battery20_flip, battery5_flip = battery_flip_for(act)
+                    battery20Warning_flips.append(battery20_flip); battery5Warning_flips.append(battery5_flip)
 
         elif top.startswith("fallbackSetType"):
             for act in resolve_fallback_set(top):
                 if isinstance(act, list):
                     raw_list.append(act)
-                    battery20Warning_flips.append(None)
+                    battery20Warning_flips.append(None); battery5Warning_flips.append(None)
                 else:
                     raw_list.append(act)
-                    battery20Warning_flips.append(battery_flip_for(act))
+                    battery20_flip, battery5_flip = battery_flip_for(act)
+                    battery20Warning_flips.append(battery20_flip); battery5Warning_flips.append(battery5_flip)
 
         elif top.startswith("concurrent"):
             acts = resolve_concurrent(top)
             raw_list.append(acts)
-            battery20Warning_flips.append(None)
+            battery20Warning_flips.append(None); battery5Warning_flips.append(None)
 
         else:  # direct action
             act = resolve_action(top)
             raw_list.append(act)
-            battery20Warning_flips.append(battery_flip_for(act))
+            battery20_flip, battery5_flip = battery_flip_for(act)
+            battery20Warning_flips.append(battery20_flip); battery5Warning_flips.append(battery5_flip)
 
-    return raw_list, battery20Warning_flips
+    return raw_list, battery20Warning_flips, battery5Warning_flips
 
 def revise_model(deleted_thing_id, deleted_from_parentId, programData):
     global program2actions, seq2actions, fallback2components, fallbackSet2fallback, concurrent2actions, action2param
@@ -1200,11 +1223,14 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, programData):
         flat_children = [c for c in flatten(program2actions[program_id]) if starts_with_any(c, ACTIONS)]
 
         # fire model checking all the time
-        raw_list, battery20_flips = parameterize(program_id)
+        raw_list, battery20_flips, battery5_flips = parameterize(program_id)
         print(f"\n[RAW_LIST for {program_id}]\n", raw_list)
         print(f"\n[BATTERY20_FLIPS for {program_id}]\n", battery20_flips)
+        print(f"\n[BATTERY5_FLIPS for {program_id}]\n", battery5_flips)
 
         assert len(raw_list) == len(battery20_flips)
+        assert len(raw_list) == len(battery5_flips)
+        assert len(battery20_flips) == len(battery5_flips)
 
         # namify
         prism_actions = namify(raw_list)
