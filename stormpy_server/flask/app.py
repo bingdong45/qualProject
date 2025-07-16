@@ -54,7 +54,7 @@ CLASSIFY_SYSTEM_PROMPT = CLASSIFY_PROMPT_PATH.read_text()
 #ID to real name mapping (only for actions because parameters will be called verbatim using sourceName)
 ID2NAME = {
     "locationType": "Go From",
-    "toLocationType": "Go To",
+    "toLocationType": "Go",
     "stopStretchType": "Stop Stretch Action",
     "saveLogStretchType": "Save Stretch Log",
     "putAsideType": "Put Aside Object",
@@ -83,7 +83,7 @@ PARAM_ACCEPTING_TYPES = {
 OBJECT_CONST = {                     
     "target_parcel": "OBJ",
     "other_residents_parcel":         "OBS",
-    "battery_charging_station": "CHARGER",
+    "battery_charging_station": "BATTERY_CHARGING_STATION",
     "broadcast_charger": "BROADCAST_CHARGER",
     "ask_for_charger": "ASK_FOR_CHARGER",
 }
@@ -167,6 +167,16 @@ def transition_concur(action, pc):
     
     split_actions = split_concurrent_action(action)
     print("split_actions, ", split_actions)
+
+    # only concurrent action pair that denotes context-aware battery charging
+    has_broadcast = any("broadcast" in a for a in split_actions)
+    has_go_charger = any("go_to_battery_charging_station" in a for a in split_actions)
+
+    if has_go_charger:
+        if has_broadcast:
+            updates += ["(battery20Warning'=false)"]
+        else:
+            updates += ["(battery20Warning'=true)"]
 
     for split_action in split_actions:
         print("action, ", action)
@@ -367,10 +377,13 @@ def write_prism_for_program(prism_actions, program_id, out_folder, file_ts, batt
             base = transition_seq(pc, prism_action)
 
         if base:
+            print("base, prism_action, ",base, prism_action)
             guard, updates = base.split("->")
             update_parts = updates.strip().rstrip(";").split(" & ")
 
-            if battery20_flip is True:
+            if "go_battery_charging_station" in prism_action and "broadcast" not in prism_action:
+                update_parts.append("(battery20Warning'=true)")
+            elif battery20_flip is True:
                 update_parts.append("(battery20Warning'=true)")
             elif battery20_flip is False:
                 update_parts.append("(battery20Warning'=false)")
@@ -379,6 +392,7 @@ def write_prism_for_program(prism_actions, program_id, out_folder, file_ts, batt
                 update_parts.append("(battery5Warning'=true)")
             elif battery5_flip is False:
                 update_parts.append("(battery5Warning'=false)")
+
 
             new_transition = f"{guard}-> {' & '.join(update_parts)};"
             transitions.append(new_transition)
@@ -416,6 +430,7 @@ def model_check_program(prism_actions, program_id, battery20_flips, battery5_fli
     ltl_lines = [
         f for f in ltl_file.read_text().splitlines()
     ]
+    print("ltl_lines, ",ltl_lines)
 
     violations = []
     prism = stormpy.parse_prism_program(str(outfile))
@@ -429,23 +444,51 @@ def model_check_program(prism_actions, program_id, battery20_flips, battery5_fli
     #print("battery20Warning, ", battery20Warning)
 
 
-    formulas = []
-    # keyword set still useful for non-contextual formulas
+    formulas = set()
+
     keyword_set = set()
-    for prism_action in prism_actions:
-        keyword_set.update(prism_action.split("-"))
+
+    for label in prism_actions:
+        if isinstance(label, list):  # for concurrent groups
+            keyword_set.update(label)
+        else:
+            keyword_set.add(label)
+
+
+    keyword_set = {kw.lower() for kw in keyword_set if kw}
+
 
     for f in ltl_lines:
         if "battery5Warning" in f:
             if "battery5Warning" in active_labels:
-                formulas.append(f)
+                formulas.add(f)
         elif "battery20Warning" in f:
             if "battery20Warning" in active_labels:
-                formulas.append(f)
+                formulas.add(f)
+        # else:
+        #     # Default keyword matching for non-contextual properties
+        #     if sum(1 for kw in keyword_set if kw in f) >= 2:
+        #         formulas.append(f)
         else:
-            # Default keyword matching for non-contextual properties
-            if sum(1 for kw in keyword_set if kw in f) >= 2:
-                formulas.append(f)
+            # for f in ltl_lines:
+            #     quoted_tokens = set(re.findall(r'"([^"]+)"', f.lower()))
+            #     print("FORMULA:", f)
+            #     print("QUOTED TOKENS:", quoted_tokens)
+            #     print("KEYWORD SET:", keyword_set)
+            #     if keyword_set & quoted_tokens:
+            #         print("MATCHED")
+            #         formulas.append(f)
+            #     else:
+            #         print("NOT MATCHED")
+
+            for kw in keyword_set:
+                for f in ltl_lines:
+                    if kw in f:
+                        formulas.add(f)
+
+    print("keyword_set, ", keyword_set)
+    print("formulas, ", formulas)
+            
 
     for f in formulas:
         ok = stormpy.model_checking(model,
@@ -1033,6 +1076,8 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, programData):
 
     ui_fallback_set_update = None
 
+    model_check_needed = False
+
     fallbackSet2fallback.clear()
     for obj_id, obj in programData.items():
         if obj.get("type", "").startswith("fallbackSetType"):
@@ -1050,10 +1095,9 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, programData):
             program2actions[program_id].remove(true_src_id)
         program2actions[program_id].insert(dst_idx_to_mother, true_src_id)
 
-        # if true_src_id not in program2actions[program_id]:
-        #     program2actions[program_id].insert(dst_idx_to_mother, true_src_id)
-
         action2param.setdefault(true_src_id, "")
+
+        model_check_needed = True
 
     # CASE 2: skill → program
     elif true_src_id.startswith("skill") and dst_id.startswith("program"):
@@ -1067,10 +1111,6 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, programData):
 
         program2actions[program_id].insert(dst_idx_to_mother, true_src_id)
 
-        # if true_src_id not in program2actions[program_id]:
-        #     program2actions[program_id].insert(dst_idx_to_mother, true_src_id)
-        #     seq2actions[true_src_id] = []  # initialize empty skill action list
-
     # CASE 3: action → skill
     elif starts_with_any(true_src_id, ACTIONS) and dst_id.startswith("skill"):
         skill_id = dst_id
@@ -1081,10 +1121,9 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, programData):
 
         seq2actions[skill_id].insert(dst_idx_to_mother, true_src_id)
 
-        # if true_src_id not in seq2actions[skill_id]:
-        #     seq2actions[skill_id].insert(dst_idx_to_mother, true_src_id)
-
         action2param.setdefault(true_src_id, "")
+
+        model_check_needed = True
 
     # CASE 4: action → fallbackType
     elif starts_with_any(true_src_id, ACTIONS) and dst_id.startswith("fallbackType"):
@@ -1096,10 +1135,9 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, programData):
         
         fallback2components[fallback_id].insert(dst_idx_to_mother, true_src_id)
 
-        # if true_src_id not in fallback2components[fallback_id]:
-        #     fallback2components[fallback_id].insert(dst_idx_to_mother, true_src_id)
-
         action2param.setdefault(true_src_id, "")
+
+        model_check_needed = True
 
     # CASE 5: skill → fallbackType
     elif true_src_id.startswith("skill") and dst_id.startswith("fallbackType"):
@@ -1111,8 +1149,6 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, programData):
 
         fallback2components[fallback_id].insert(dst_idx_to_mother, true_src_id)
 
-        # if true_src_id not in fallback2components[fallback_id]:
-        #     fallback2components[fallback_id].insert(dst_idx_to_mother, true_src_id)
 
     # CASE 6: fallbackSetType → program 
     elif true_src_id.startswith("fallbackSetType") and dst_id.startswith("program"):
@@ -1120,8 +1156,6 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, programData):
         program_id = dst_id
         program2actions.setdefault(program_id, [])
         
-        # if true_src_id not in program2actions[program_id]:
-        #     program2actions[program_id].insert(dst_idx_to_mother, true_src_id)
 
         if true_src_id in program2actions[program_id]:
             program2actions[program_id].remove(true_src_id)
@@ -1130,7 +1164,6 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, programData):
         program2actions[program_id].insert(dst_idx_to_mother, true_src_id)
         
         fallbackSet2fallback.setdefault(true_src_id, [])
-        #fallback2components.setdefault(true_src_id, [])  # init if not yet 
 
     # CASE 7: fallbackType -> fallbackSetType
     elif true_src_id.startswith("fallbackType") and dst_id.startswith("fallbackSetType"):
@@ -1150,7 +1183,9 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, programData):
             fid: programData.get(fid, {}).get("name", "")
             for fid in fallbackSet2fallback[fallbackSetId]
             }
-    }
+        }
+
+        model_check_needed = True
 
     # CASE 8: concurrent → program
     # TEST applying the model_check_needed logic
@@ -1161,9 +1196,6 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, programData):
         if true_src_id in program2actions[program_id]:
             program2actions[program_id].remove(true_src_id)
         program2actions[program_id].insert(dst_idx_to_mother, true_src_id)
-
-        # if true_src_id not in program2actions[program_id]:
-        #     program2actions[program_id].insert(dst_idx_to_mother, true_src_id)
 
         concurrent2actions.setdefault(true_src_id, [])
 
@@ -1176,8 +1208,6 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, programData):
             fallback2components[fallback_id].remove(true_src_id)
         fallback2components[fallback_id].insert(dst_idx_to_mother, true_src_id)
 
-        # if true_src_id not in fallback2components[fallback_id]:
-        #     fallback2components[fallback_id].insert(dst_idx_to_mother, true_src_id)
 
     # CASE 10: action → concurrent
     elif starts_with_any(true_src_id, ACTIONS) and dst_id.startswith("concurrent"):
@@ -1188,10 +1218,9 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, programData):
             concurrent2actions[concurrent_id].remove(true_src_id)
         concurrent2actions[concurrent_id].insert(dst_idx_to_mother, true_src_id)
 
-        # if true_src_id not in concurrent2actions[concurrent_id]:
-        #     concurrent2actions[concurrent_id].insert(dst_idx_to_mother, true_src_id)
-
         action2param.setdefault(true_src_id, "")
+
+        model_check_needed = True
     
     # CASE 11: param -> action
     elif any(dst_id.startswith(t) for t in PARAM_ACCEPTING_TYPES):
@@ -1223,44 +1252,47 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, programData):
 
         action2param[action_id] = f"{src_name}+{true_src_id}"
 
-
-    print("program2actions", program2actions)
-    print("----------")
-    print("seq2actions", seq2actions)
-    print("----------")
-    print("fallbackSet2fallback", fallbackSet2fallback) #fallbackSet to fallbacks
-    print("----------")
-    print("fallback2components ", fallback2components) #fallback to other things
-    print("----------")
-    print("concurrent2actions, ", concurrent2actions)
-    print("----------")
-    print("action2param, ", action2param)
-    print("----------")
+        model_check_needed = True
 
 
-    for program_id, children in program2actions.items():
+    # print("program2actions", program2actions)
+    # print("----------")
+    # print("seq2actions", seq2actions)
+    # print("----------")
+    # print("fallbackSet2fallback", fallbackSet2fallback) #fallbackSet to fallbacks
+    # print("----------")
+    # print("fallback2components ", fallback2components) #fallback to other things
+    # print("----------")
+    # print("concurrent2actions, ", concurrent2actions)
+    # print("----------")
+    # print("action2param, ", action2param)
+    # print("----------")
 
-        flat_children = [c for c in flatten(program2actions[program_id]) if starts_with_any(c, ACTIONS)]
+    if model_check_needed:
+        for program_id, children in program2actions.items():
 
-        # fire model checking all the time
-        raw_list, battery20_flips, battery5_flips = parameterize(program_id)
-        print(f"\n[RAW_LIST for {program_id}]\n", raw_list)
-        print(f"\n[BATTERY20_FLIPS for {program_id}]\n", battery20_flips)
-        print(f"\n[BATTERY5_FLIPS for {program_id}]\n", battery5_flips)
+            flat_children = [c for c in flatten(program2actions[program_id]) if starts_with_any(c, ACTIONS)]
 
-        assert len(raw_list) == len(battery20_flips)
-        assert len(raw_list) == len(battery5_flips)
-        assert len(battery20_flips) == len(battery5_flips)
+            # fire model checking when action/parameter addition, fallbackType reordering
 
-        # namify
-        prism_actions = namify(raw_list)
-        print(f"\n[PRISM_LIST for {program_id}]\n", prism_actions)
+            raw_list, battery20_flips, battery5_flips = parameterize(program_id)
+            print(f"\n[RAW_LIST for {program_id}]\n", raw_list)
+            print(f"\n[BATTERY20_FLIPS for {program_id}]\n", battery20_flips)
+            print(f"\n[BATTERY5_FLIPS for {program_id}]\n", battery5_flips)
 
-        # Model check
-        results = model_check_program(prism_actions, program_id, battery20_flips, battery5_flips) 
-        if ui_fallback_set_update:
-            results.update(ui_fallback_set_update)
-        return results
+            assert len(raw_list) == len(battery20_flips)
+            assert len(raw_list) == len(battery5_flips)
+            assert len(battery20_flips) == len(battery5_flips)
+
+            # namify
+            prism_actions = namify(raw_list)
+            print(f"\n[PRISM_LIST for {program_id}]\n", prism_actions)
+
+            # Model check
+            results = model_check_program(prism_actions, program_id, battery20_flips, battery5_flips) 
+            if ui_fallback_set_update:
+                results.update(ui_fallback_set_update)
+            return results
         
     return {
         "violations": [],

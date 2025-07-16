@@ -1,7 +1,8 @@
 label "hand_delivery" = (lastAction = ACT_HAND_OBJ);
 label "everHeld_delivery" = (everHeld_OBJ);
-label "go_charger" = (lastAction = ACT_GO_CHARGER);
+label "go_battery_charging_station" = (lastAction = ACT_GO_BATTERY_CHARGING_STATION);
 label "battery20Warning" = (battery20Warning);
 label "battery5Warning" = (battery5Warning);
 label "broadcast_charger" = (lastSay = SAY_BROADCAST_CHARGER);
 label "ask_for_charger" = (lastSay = SAY_ASK_FOR_CHARGER);
+label "go_battery_charging_station_and_broadcast" = (lastAction = ACT_GO_BATTERY_CHARGING_STATION) & (lastSay = SAY_BROADCAST_CHARGER);
