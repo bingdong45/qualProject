@@ -1,0 +1,114 @@
+from store import *
+
+def parameterize(program_id):
+    """
+    Given a program_id, return the full list of parameterized and readable
+    actions in execution order.
+
+    """
+    raw_list = []
+
+    battery20Warning_flips = []; battery5Warning_flips = []
+
+    battery20Warning_active = False; battery5Warning_active = False
+
+    battery = 100
+
+    def battery_flip_for(action_str):
+        nonlocal battery, battery20Warning_active, battery5Warning_active
+
+        lowered = action_str.lower()
+
+        flipped20 = None
+        flipped5 = None
+
+        if ("1 grid" in lowered) or ("go" in lowered and not "charge" in lowered):
+            battery -= 80
+            if battery <= 20 and not battery20Warning_active:
+                battery20Warning_active = True
+                flipped20 = True
+
+            if battery <= 5 and not battery5Warning_active:
+                battery5Warning_active = True
+                flipped5 = True
+            
+        if "battery charging station" in lowered or "ask_for_charger" in lowered: # TODO: should fix this snake case
+            battery20Warning_active = False
+            battery5Warning_active = False
+            flipped20 = False
+            flipped5 = False
+        return flipped20, flipped5
+
+    def resolve_action(action_id):
+        """Attach param to action if any."""
+        param = action2param.get(action_id, "")
+        return f"{action_id}_{param}" if param else action_id
+
+    def resolve_skill(skill_id):
+        """Convert each action in a skill into its param-augmented form."""
+        return [resolve_action(aid) for aid in seq2actions.get(skill_id, [])]
+
+    def resolve_fallback(fb_id):
+        """Convert fallback into a list of resolved actions or skills."""
+        result = []
+        for c in fallback2components.get(fb_id, []):
+            if c.startswith("skill"):
+                result.extend(resolve_skill(c))
+            elif c.startswith("concurrent"):
+                result.append(resolve_concurrent(c))  # group
+            else:
+                result.append(resolve_action(c))
+        return result
+
+    def resolve_fallback_set(fallback_set_id):
+        """Given a fallbackSetType, return flattened list of fallbackType actions"""
+        result = []
+        for fallback_id in fallbackSet2fallback.get(fallback_set_id, []):
+            result.extend(resolve_fallback(fallback_id))
+        return result
+
+    def resolve_concurrent(cid):
+        """Return one list of param-augmented actions for concurrent block."""
+        actions = [resolve_action(aid) for aid in concurrent2actions.get(cid, [])]
+        return actions
+
+    for top in program2actions.get(program_id, []):
+        if top.startswith("skill"):
+            for act in resolve_skill(top):
+                raw_list.append(act)
+                battery20_flip, battery5_flip = battery_flip_for(act)
+                battery20Warning_flips.append(battery20_flip); battery5Warning_flips.append(battery5_flip)
+
+        elif top.startswith("fallbackType"):
+            for act in resolve_fallback(top):
+                if isinstance(act, list):  # concurrent group
+                    raw_list.append(act)
+                    battery20Warning_flips.append(None); battery5Warning_flips.append(None)
+                else:
+                    raw_list.append(act)
+                    battery20_flip, battery5_flip = battery_flip_for(act)
+                    battery20Warning_flips.append(battery20_flip); battery5Warning_flips.append(battery5_flip)
+
+        elif top.startswith("fallbackSetType"):
+            for act in resolve_fallback_set(top):
+                if isinstance(act, list):
+                    raw_list.append(act)
+                    battery20Warning_flips.append(None); battery5Warning_flips.append(None)
+                else:
+                    raw_list.append(act)
+                    battery20_flip, battery5_flip = battery_flip_for(act)
+                    battery20Warning_flips.append(battery20_flip); battery5Warning_flips.append(battery5_flip)
+
+        elif top.startswith("concurrent"):
+            acts = resolve_concurrent(top)
+            raw_list.append(acts)
+            battery20Warning_flips.append(None); battery5Warning_flips.append(None)
+
+        else:  # direct action
+            act = resolve_action(top)
+            raw_list.append(act)
+            battery20_flip, battery5_flip = battery_flip_for(act)
+            battery20Warning_flips.append(battery20_flip); battery5Warning_flips.append(battery5_flip)
+
+    return raw_list, battery20Warning_flips, battery5Warning_flips
+

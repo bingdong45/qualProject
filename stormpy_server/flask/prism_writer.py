@@ -1,0 +1,284 @@
+from pathlib import Path
+from constants import *
+
+
+def write_prism_for_program(prism_actions, program_id, out_folder, file_ts, battery20_flips, battery5_flips):
+
+    transitions = []           # lines to append
+    pc = 0
+
+    hd_ft_folder = Path.cwd() / "grab-model-checking"
+    header = (hd_ft_folder / HEADER_PATH).read_text()
+    footer = (hd_ft_folder / FOOTER_PATH).read_text()
+
+    battery_globals = [
+        f"global battery20Warning: bool init false;",
+        f"global battery5Warning : bool init false;",
+        ""
+    ]
+
+    for i, prism_action in enumerate(prism_actions):
+
+        battery20_flip = battery20_flips[i]
+        battery5_flip = battery5_flips[i]
+
+        parts = prism_action.split("_")
+        # Filter only those parts that map to PARAM_ACCEPTING_TYPES via ID2NAME
+        matching_types = [
+            part for part in parts 
+            if any(part in ID2NAME[typ].lower().replace(" ", "_") for typ in PARAM_ACCEPTING_TYPES)
+        ]
+
+        if len(matching_types) >= 4:
+            print("concurrent")
+            print("prism_action, matching_types, ", prism_action, matching_types)
+            #transitions.append(transition_concur(prism_action, pc)) 
+            base = transition_concur(prism_action, pc)
+        else:
+            print("single")
+            print("prism_action, matching_types, ", prism_action, matching_types)
+            #transitions.append(transition_seq(pc, prism_action))
+            base = transition_seq(pc, prism_action)
+
+        if base:
+            print("base, prism_action, ",base, prism_action)
+            guard, updates = base.split("->")
+            update_parts = updates.strip().rstrip(";").split(" & ")
+
+            if "go_battery_charging_station" in prism_action and "broadcast" not in prism_action:
+                update_parts.append("(battery20Warning'=true)")
+            elif battery20_flip is True:
+                update_parts.append("(battery20Warning'=true)")
+            elif battery20_flip is False:
+                update_parts.append("(battery20Warning'=false)")
+
+            if battery5_flip is True:
+                update_parts.append("(battery5Warning'=true)")
+            elif battery5_flip is False:
+                update_parts.append("(battery5Warning'=false)")
+
+
+            new_transition = f"{guard}-> {' & '.join(update_parts)};"
+            transitions.append(new_transition)
+            pc += 1
+
+    body = "\n".join(
+    ["module action_sequence",
+        f"\tpc : [0..{pc}] init 0;",
+        "\theld : [0..2] init NONE;",
+        "\tlastAction: [0..8] init ACT_NONE;",
+        "\tlastSay: [0..2] init SAY_NONE;",
+        *transitions,
+        "endmodule"]
+    )
+
+    prism_text = "\n".join([header, *battery_globals, "", body, "", footer])
+
+    # # one PRISM file per EDIT, not per cluster
+    outfile = out_folder / f"{file_ts}_{program_id}.prism"
+    outfile.write_text(prism_text)
+    return outfile
+
+def transition_seq(idx: int, action: str) -> str:
+    """
+    Builds a PRISM transition line, even if the action has no parameter
+    (e.g. 'grab_object').  Missing constants are mapped to 'GEN'.
+    """
+    guard   = f"pc={idx}"
+    updates = [f"(pc'={idx+1})"]
+
+    verb = action.split("_")[0]
+
+    if verb == "grab":
+        const = _const_for(action) # what to check - if const gives the right parameter
+        guard   += " & held = NONE"
+        updates += [f"(held'={const})"]
+        if const == "OBJ":                  # target object
+            updates += [
+                f"(lastAction'=ACT_GRAB_{const})",
+                "(everHeld_OBJ'=true)"      # remember we’ve held the target
+            ]
+        elif const == "NONE":
+            updates += ["(lastAction'=ACT_NONE)"]
+        else:
+            updates += [f"(lastAction'=ACT_GRAB_{const})"]
+                    
+
+    elif verb == "put":        
+        const = _const_for(action)
+        #guard   += f" & held = {const}"
+        updates += ["(held'=NONE)"]
+        if const == "NONE":
+            updates += ["(lastAction'=ACT_NONE)"]
+        else:
+            updates += [f"(lastAction'=ACT_MOVE_{const})"]
+
+    elif verb == "hand":
+        const = _const_for(action)
+        #guard   += f" & held = {const}"
+        updates += ["(held'=NONE)"] 
+        if const == "NONE":
+            updates += ["(lastAction'=ACT_NONE)"]
+        else:
+            updates += [f"(lastAction'=ACT_HAND_{const})"]
+    
+    elif verb == "move":
+        const = _const_for(action)
+    
+    elif verb == "go":
+        const = _const_for(action)
+        if const == "NONE":
+            updates += ["(lastAction'=ACT_NONE)"]
+        else:
+            updates += [f"(lastAction'=ACT_GO_{const})"]
+
+    elif "say" in action:
+        const = _const_for(action)
+        if const == "NONE":
+            updates += ["(lastSay'=SAY_NONE)"]
+        else:
+            updates += [f"(lastSay'=SAY_{const})"]
+    elif "" in action:
+        return
+    else:
+        raise ValueError(f"Unknown verb in action '{action}'")
+
+    return f"[{action}] {guard} -> {' & '.join(updates)};"
+
+
+def transition_concur(action, pc):
+    guard   = f"pc={pc}"
+    updates = [f"(pc'={pc+1})"]
+    
+    split_actions = split_concurrent_action(action)
+    print("split_actions, ", split_actions)
+
+    # only concurrent action pair that denotes context-aware battery charging
+    has_broadcast = any("broadcast" in a for a in split_actions)
+    has_go_charger = any("go_to_battery_charging_station" in a for a in split_actions)
+
+    if has_go_charger:
+        if has_broadcast:
+            updates += ["(battery20Warning'=false)"]
+        else:
+            updates += ["(battery20Warning'=true)"]
+
+    for split_action in split_actions:
+        print("action, ", action)
+
+        # can hit multiple if conditions
+        if "grab" in split_action:
+            const = _const_for(split_action)
+
+            guard   += " & held = NONE"
+            updates += [f"(held'={const})"]
+            if const == "OBJ":                  # target object
+                updates += [
+                    f"(lastAction'=ACT_GRAB_{const})",
+                    "(everHeld_OBJ'=true)"      # remember we’ve held the target
+                ]
+            elif const == "NONE":
+                updates += ["(lastAction'=ACT_NONE)"]
+            else:
+                updates += [f"(lastAction'=ACT_GRAB_{const})"]
+                        
+
+        if "put" in split_action:        
+            const = _const_for(split_action)
+
+            #guard   += f" & held = {const}"
+            updates += ["(held'=NONE)"]
+            if const == "NONE":
+                updates += ["(lastAction'=ACT_NONE)"]
+            else:
+                updates += [f"(lastAction'=ACT_MOVE_{const})"]
+
+        if "hand" in split_action:
+            const = _const_for(split_action)
+
+            #guard   += f" & held = {const}"
+            updates += ["(held'=NONE)"] 
+            if const == "NONE":
+                updates += ["(lastAction'=ACT_NONE)"]
+            else:
+                updates += [f"(lastAction'=ACT_HAND_{const})"]
+        
+        if "move" in split_action:
+            const = _const_for(split_action)
+        
+        if "go" in split_action:
+            const = _const_for(split_action)
+
+            if const == "NONE":
+                updates += ["(lastAction'=ACT_NONE)"]
+            else:
+                updates += [f"(lastAction'=ACT_GO_{const})"]
+                
+
+        if "say" in split_action:
+            const = _const_for(split_action)
+
+            if const == "NONE":
+                updates += ["(lastSay'=SAY_NONE)"]
+            else:
+                updates += [f"(lastSay'=SAY_{const})"]
+    return f"[{action}] {guard} -> {' & '.join(updates)};"
+
+
+
+def _const_for(sub_action: str) -> str:
+    """
+    Returns the OBJECT_CONST code (e.g. "CHARGER", "BROADCAST_CHARGER")
+    for one *sub-action* such as
+
+        "say_broadcast_charger"
+        "go_to_battery_charging_station"
+        "grab_target_parcel"
+
+    ─ The leading verb ("go", "say", …) is skipped.
+    ─ If the next token is the preposition "to", that is also skipped.
+    ─ We then look for the *longest* suffix of the remaining tokens that
+      matches a key in OBJECT_CONST.  (That lets you map two-word and
+      three-word objects with the same code table.)
+    """
+    tok = sub_action.split("_")
+
+    # 1) drop the verb
+    if tok and tok[0] in {"grab", "hand", "put", "go", "move", "say"}:
+        tok = tok[1:]
+
+    # 2) drop the optional "to"
+    if tok and tok[0] == "to":
+        tok = tok[1:]
+
+    if not tok:
+        return "NONE"
+
+    # 3) try longest-to-shortest suffix against the dictionary
+    for start in range(len(tok)):
+        key = "_".join(tok[start:]).lower()         # longest first
+        if key in OBJECT_CONST:
+            return OBJECT_CONST[key]
+
+    return "NONE"        # nothing matched
+
+def split_concurrent_action(action: str) -> list[str]:
+        toks = action.split("_")
+        sub_actions = []
+        i = 0
+
+        while i < len(toks):
+            if toks[i] in VERBS:
+                start = i
+                i += 1
+                if i < len(toks) and toks[i] == "to":
+                    i += 1
+                while i < len(toks) and toks[i] not in VERBS:
+                    i += 1
+                sub_actions.append("_".join(toks[start:i]))
+            else:
+                i += 1
+
+        return sub_actions
+
+

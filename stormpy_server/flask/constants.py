@@ -1,0 +1,62 @@
+from pathlib import Path
+
+from zoneinfo import ZoneInfo 
+
+HEADER_PATH = "prism_header.txt"
+FOOTER_PATH = "prism_footer.txt"
+
+EXPLAIN_PROMPT_PATH = Path.cwd() / "llm-explaining-test" / "prompts" / "v3-system-prompt.txt"
+EXPLAIN_SYSTEM_PROMPT = EXPLAIN_PROMPT_PATH.read_text()
+
+CLASSIFY_PROMPT_PATH = Path.cwd() / "llm-classifying-speech" / "prompts" / "v2-final.txt"
+CLASSIFY_SYSTEM_PROMPT = CLASSIFY_PROMPT_PATH.read_text()
+
+#ID to real name mapping (only for actions because parameters will be called verbatim using sourceName)
+ID2NAME = {
+    "locationType": "Go From",
+    "toLocationType": "Go",
+    "stopStretchType": "Stop Stretch Action",
+    "saveLogStretchType": "Save Stretch Log",
+    "putAsideType": "Put Aside Object",
+    "grabType": "Grab Object",
+    "sayType": "Stretch Say",
+    "moveForwardType": "Move Forward",
+    "rotateType": "Rotate Stretch",
+    "slowerStretchType": "Move Slower",
+    "fasterStretchType": "Move Faster",
+    "skillType": "Action Cluster",
+    "handObjToType": "Hand To",
+
+}
+VERBS = set(name.split()[0].lower() for name in ID2NAME.values())
+
+PARAM_ACCEPTING_TYPES = {
+    "grabType",
+    "putAsideType",
+    "handObjToType", # this takes in two params
+    "sayType",
+    "moveForwardType",
+    "rotateType",
+    "toLocationType"
+}
+
+OBJECT_CONST = {                     
+    "target_parcel": "OBJ",
+    "other_residents_parcel":         "OBS",
+    "battery_charging_station": "BATTERY_CHARGING_STATION",
+    "broadcast_charger": "BROADCAST_CHARGER",
+    "ask_for_charger": "ASK_FOR_CHARGER",
+}
+
+PARAM_PREFIXES = {          # first word of every parameter you support
+    "target", "other", "elderly", "facility", "person"
+}
+
+
+CHI = ZoneInfo("America/Chicago")
+
+
+ACTIONS = {
+    "toLocationType", "moveForwardType", "rotateType", "grabType", "putAsideType",
+    "handObjToType", "sayType", "stopStretchType", "saveLogStretchType"
+}
