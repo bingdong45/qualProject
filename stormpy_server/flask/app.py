@@ -712,63 +712,13 @@ def revise_model(deleted_thing_id, deleted_from_parentId, programData):
 
         program2actions[program_id].remove(deleted_thing_id)
 
-        for program_id, children in program2actions.items():
-
-            raw_list = parameterize(program_id)
-            print(f"\n[RAW_LIST for {program_id}]\n", raw_list)
-
-            # namify
-            prism_actions = namify(raw_list)
-            print(f"\n[PRISM_LIST for {program_id}]\n", prism_actions)
-
-            print("program2actions", program2actions)
-            print("----------")
-            print("seq2actions", seq2actions)
-            print("----------")
-            print("fallbackSet2fallback", fallbackSet2fallback) #fallbackSet to fallbacks
-            print("----------")
-            print("fallback2components ", fallback2components) #fallback to other things
-            print("----------")
-            print("concurrent2actions, ", concurrent2actions)
-            print("----------")
-            print("action2param, ", action2param)
-            print("----------")
-
-            # Model check
-            return model_check_program(prism_actions, program_id)
-
-
     # 2. skill from program
     elif deleted_thing_id.startswith("skill") and deleted_from_parentId.startswith("program"):
         program_id = deleted_from_parentId
 
         program2actions[program_id].remove(deleted_thing_id)
 
-        for program_id, children in program2actions.items():
-
-            raw_list = parameterize(program_id)
-            print(f"\n[RAW_LIST for {program_id}]\n", raw_list)
-
-            # namify
-            prism_actions = namify(raw_list)
-            print(f"\n[PRISM_LIST for {program_id}]\n", prism_actions)
-
-            print("program2actions", program2actions)
-            print("----------")
-            print("seq2actions", seq2actions)
-            print("----------")
-            print("fallbackSet2fallback", fallbackSet2fallback) #fallbackSet to fallbacks
-            print("----------")
-            print("fallback2components ", fallback2components) #fallback to other things
-            print("----------")
-            print("concurrent2actions, ", concurrent2actions)
-            print("----------")
-            print("action2param, ", action2param)
-            print("----------")
-
-            # Model check
-            return model_check_program(prism_actions, program_id)
-
+       
     # 3. action from skill
     # ["actionA", "skill"]
     # skill -> ["actionB", "actionC"]
@@ -783,30 +733,6 @@ def revise_model(deleted_thing_id, deleted_from_parentId, programData):
     elif starts_with_any(deleted_thing_id, ACTIONS) and deleted_from_parentId.startswith("skill"):
         seq2actions[deleted_from_parentId].remove(deleted_thing_id)
 
-        for program_id, children in program2actions.items():
-
-            raw_list = parameterize(program_id)
-            print(f"\n[RAW_LIST for {program_id}]\n", raw_list)
-
-            # namify
-            prism_actions = namify(raw_list)
-            print(f"\n[PRISM_LIST for {program_id}]\n", prism_actions)
-
-            print("program2actions", program2actions)
-            print("----------")
-            print("seq2actions", seq2actions)
-            print("----------")
-            print("fallbackSet2fallback", fallbackSet2fallback) #fallbackSet to fallbacks
-            print("----------")
-            print("fallback2components ", fallback2components) #fallback to other things
-            print("----------")
-            print("concurrent2actions, ", concurrent2actions)
-            print("----------")
-            print("action2param, ", action2param)
-            print("----------")
-
-            # Model check
-            return model_check_program(prism_actions, program_id)
 
     #4. fallbackSetType from program
     elif deleted_thing_id.startswith("fallbackSetType") and deleted_from_parentId.startswith("program"):
@@ -814,30 +740,6 @@ def revise_model(deleted_thing_id, deleted_from_parentId, programData):
 
         program2actions[program_id].remove(deleted_thing_id)
 
-        for program_id, children in program2actions.items():
-
-            raw_list = parameterize(program_id)
-            print(f"\n[RAW_LIST for {program_id}]\n", raw_list)
-
-            # namify
-            prism_actions = namify(raw_list)
-            print(f"\n[PRISM_LIST for {program_id}]\n", prism_actions)
-
-            print("program2actions", program2actions)
-            print("----------")
-            print("seq2actions", seq2actions)
-            print("----------")
-            print("fallbackSet2fallback", fallbackSet2fallback) #fallbackSet to fallbacks
-            print("----------")
-            print("fallback2components ", fallback2components) #fallback to other things
-            print("----------")
-            print("concurrent2actions, ", concurrent2actions)
-            print("----------")
-            print("action2param, ", action2param)
-            print("----------")
-
-            # Model check
-            return model_check_program(prism_actions, program_id)
 
     #5. fallbackType from fallbackSetType
     elif deleted_thing_id.startswith("fallbackType") and deleted_from_parentId.startswith("fallbackSetType"):
@@ -852,62 +754,11 @@ def revise_model(deleted_thing_id, deleted_from_parentId, programData):
             }
         }
         
-        for program_id, children in program2actions.items():
-
-            raw_list = parameterize(program_id)
-            print(f"\n[RAW_LIST for {program_id}]\n", raw_list)
-
-            # namify
-            prism_actions = namify(raw_list)
-            print(f"\n[PRISM_LIST for {program_id}]\n", prism_actions)
-
-            print("program2actions", program2actions)
-            print("----------")
-            print("seq2actions", seq2actions)
-            print("----------")
-            print("fallbackSet2fallback", fallbackSet2fallback) #fallbackSet to fallbacks
-            print("----------")
-            print("fallback2components ", fallback2components) #fallback to other things
-            print("----------")
-            print("concurrent2actions, ", concurrent2actions)
-            print("----------")
-            print("action2param, ", action2param)
-            print("----------")
-
-            # Model check
-            results = model_check_program(prism_actions, program_id)
-            if ui_fallback_set_update:
-                results.update(ui_fallback_set_update)
-            return results
 
     #5. skill from fallbackType
     elif deleted_thing_id.startswith("skill") and deleted_from_parentId.startswith("fallbackType"):
         fallback2components[deleted_from_parentId].remove(deleted_thing_id)
 
-        for program_id, children in program2actions.items():
-
-            raw_list = parameterize(program_id)
-            print(f"\n[RAW_LIST for {program_id}]\n", raw_list)
-
-            # namify
-            prism_actions = namify(raw_list)
-            print(f"\n[PRISM_LIST for {program_id}]\n", prism_actions)
-
-            print("program2actions", program2actions)
-            print("----------")
-            print("seq2actions", seq2actions)
-            print("----------")
-            print("fallbackSet2fallback", fallbackSet2fallback) #fallbackSet to fallbacks
-            print("----------")
-            print("fallback2components ", fallback2components) #fallback to other things
-            print("----------")
-            print("concurrent2actions, ", concurrent2actions)
-            print("----------")
-            print("action2param, ", action2param)
-            print("----------")
-
-            # Model check
-            return model_check_program(prism_actions, program_id)
     
     # THIS WORKS. test #5 (skill removal) and then add skill back in, then #3 (action from skill removal). add action back in.  then test #4 (fallback removal)
 
@@ -917,149 +768,48 @@ def revise_model(deleted_thing_id, deleted_from_parentId, programData):
         
         program2actions[program_id].remove(deleted_thing_id)
 
-        for program_id, children in program2actions.items():
-
-            raw_list = parameterize(program_id)
-            print(f"\n[RAW_LIST for {program_id}]\n", raw_list)
-
-            # namify
-            prism_actions = namify(raw_list)
-            print(f"\n[PRISM_LIST for {program_id}]\n", prism_actions)
-
-            print("program2actions", program2actions)
-            print("----------")
-            print("seq2actions", seq2actions)
-            print("----------")
-            print("fallbackSet2fallback", fallbackSet2fallback) #fallbackSet to fallbacks
-            print("----------")
-            print("fallback2components ", fallback2components) #fallback to other things
-            print("----------")
-            print("concurrent2actions, ", concurrent2actions)
-            print("----------")
-            print("action2param, ", action2param)
-            print("----------")
-
-            # Model check
-            return model_check_program(prism_actions, program_id)
-
     #7. concurrent from fallbackType
     elif deleted_thing_id.startswith("concurrent") and deleted_from_parentId.startswith("fallbackType"):
         fallback2components[deleted_from_parentId].remove(deleted_thing_id)
-
-        for program_id, children in program2actions.items():
-
-            raw_list = parameterize(program_id)
-            print(f"\n[RAW_LIST for {program_id}]\n", raw_list)
-
-            # namify
-            prism_actions = namify(raw_list)
-            print(f"\n[PRISM_LIST for {program_id}]\n", prism_actions)
-
-            print("program2actions", program2actions)
-            print("----------")
-            print("seq2actions", seq2actions)
-            print("----------")
-            print("fallbackSet2fallback", fallbackSet2fallback) #fallbackSet to fallbacks
-            print("----------")
-            print("fallback2components ", fallback2components) #fallback to other things
-            print("----------")
-            print("concurrent2actions, ", concurrent2actions)
-            print("----------")
-            print("action2param, ", action2param)
-            print("----------")
-
-            # Model check
-            return model_check_program(prism_actions, program_id)
     
     #8. action from concurrent
     elif starts_with_any(deleted_thing_id, ACTIONS) and deleted_from_parentId.startswith("concurrent"):
         concurrent2actions[deleted_from_parentId].remove(deleted_thing_id)
-
-        for program_id, children in program2actions.items():
-
-            raw_list = parameterize(program_id)
-            print(f"\n[RAW_LIST for {program_id}]\n", raw_list)
-
-            # namify
-            prism_actions = namify(raw_list)
-            print(f"\n[PRISM_LIST for {program_id}]\n", prism_actions)
-
-            print("program2actions", program2actions)
-            print("----------")
-            print("seq2actions", seq2actions)
-            print("----------")
-            print("fallbackSet2fallback", fallbackSet2fallback) #fallbackSet to fallbacks
-            print("----------")
-            print("fallback2components ", fallback2components) #fallback to other things
-            print("----------")
-            print("concurrent2actions, ", concurrent2actions)
-            print("----------")
-            print("action2param, ", action2param)
-            print("----------")
-
-            # Model check
-            return model_check_program(prism_actions, program_id)
 
     # THIS WORKS. test #8, #6 (concurrent removal) and then trigger fallback, test #7. add concurrent again, add actions, delete actions
 
     #9. action from fallbackType
     elif starts_with_any(deleted_thing_id, ACTIONS) and deleted_from_parentId.startswith("fallbackType"):
         fallback2components[deleted_from_parentId].remove(deleted_thing_id)
-        
-        for program_id, children in program2actions.items():
-
-            raw_list = parameterize(program_id)
-            print(f"\n[RAW_LIST for {program_id}]\n", raw_list)
-
-            # namify
-            prism_actions = namify(raw_list)
-            print(f"\n[PRISM_LIST for {program_id}]\n", prism_actions)
-
-            print("program2actions", program2actions)
-            print("----------")
-            print("seq2actions", seq2actions)
-            print("----------")
-            print("fallbackSet2fallback", fallbackSet2fallback) #fallbackSet to fallbacks
-            print("----------")
-            print("fallback2components ", fallback2components) #fallback to other things
-            print("----------")
-            print("concurrent2actions, ", concurrent2actions)
-            print("----------")
-            print("action2param, ", action2param)
-            print("----------")
-
-            # Model check
-            return model_check_program(prism_actions, program_id)
 
     #10. param out of action
     elif any(deleted_from_parentId.startswith(t) for t in PARAM_ACCEPTING_TYPES):
         action2param[deleted_from_parentId] = ""
 
-        for program_id, children in program2actions.items():
+    for program_id, children in program2actions.items():
 
-            raw_list = parameterize(program_id)
-            print(f"\n[RAW_LIST for {program_id}]\n", raw_list)
+        raw_list = parameterize(program_id)
+        print(f"\n[RAW_LIST for {program_id}]\n", raw_list)
 
-            # namify
-            prism_actions = namify(raw_list)
-            print(f"\n[PRISM_LIST for {program_id}]\n", prism_actions)
+        # namify
+        prism_actions = namify(raw_list)
+        print(f"\n[PRISM_LIST for {program_id}]\n", prism_actions)
 
-            print("program2actions", program2actions)
-            print("----------")
-            print("seq2actions", seq2actions)
-            print("----------")
-            print("fallbackSet2fallback", fallbackSet2fallback) #fallbackSet to fallbacks
-            print("----------")
-            print("fallback2components ", fallback2components) #fallback to other things
-            print("----------")
-            print("concurrent2actions, ", concurrent2actions)
-            print("----------")
-            print("action2param, ", action2param)
-            print("----------")
+        print("program2actions", program2actions)
+        print("----------")
+        print("seq2actions", seq2actions)
+        print("----------")
+        print("fallbackSet2fallback", fallbackSet2fallback) #fallbackSet to fallbacks
+        print("----------")
+        print("fallback2components ", fallback2components) #fallback to other things
+        print("----------")
+        print("concurrent2actions, ", concurrent2actions)
+        print("----------")
+        print("action2param, ", action2param)
+        print("----------")
 
-            # Model check
-            return model_check_program(prism_actions, program_id)
-
+        # Model check
+        return model_check_program(prism_actions, program_id)
 
     #NOW. in sequential move forward - 1 grid + (in fallback) concurrent-say-stop, sequential-grab-object, remove object, add one more action and a parameter
     return {
