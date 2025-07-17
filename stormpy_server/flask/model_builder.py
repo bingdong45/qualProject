@@ -102,6 +102,8 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, programData):
         
         fallbackSet2fallback.setdefault(true_src_id, [])
 
+        model_check_needed = True
+
     # CASE 7: fallbackType -> fallbackSetType
     elif true_src_id.startswith("fallbackType") and dst_id.startswith("fallbackSetType"):
         fallbackSetId = dst_id

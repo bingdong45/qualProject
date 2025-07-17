@@ -26,7 +26,7 @@ def model_check_program(prism_actions, program_id, battery20_flips, battery5_fli
     ltl_lines = [
         f for f in ltl_file.read_text().splitlines()
     ]
-    print("ltl_lines, ",ltl_lines)
+    #print("ltl_lines, ",ltl_lines)
 
     violations = []
     prism = stormpy.parse_prism_program(str(outfile))
@@ -99,8 +99,6 @@ def model_check_program(prism_actions, program_id, battery20_flips, battery5_fli
     clean = not violations
     if clean and chargePending:
         battery20Warning = battery5Warning = chargePending = False
-
-    clean = not violations
 
     # Explanation (per formula, with context-aware trace if applicable)
     if clean:
