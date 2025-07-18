@@ -95,7 +95,7 @@ def receive_data():
 
 
         ltl_results = build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, last_program_data)
-        print("ltl_results, ", ltl_results)
+        #print("ltl_results, ", ltl_results)
 
 
         return jsonify({"status": "added", **ltl_results}), 200

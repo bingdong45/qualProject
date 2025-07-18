@@ -36,7 +36,7 @@ def model_check_program(prism_actions, program_id, battery20_flips, battery5_fli
     for state in model.states:
         active_labels.update(model.labeling.get_labels_of_state(state))
 
-    print("active_labels, ", active_labels)
+    # print("active_labels, ", active_labels)
     #print("battery20Warning, ", battery20Warning)
 
 
@@ -82,15 +82,15 @@ def model_check_program(prism_actions, program_id, battery20_flips, battery5_fli
                     if kw in f:
                         formulas.add(f)
 
-    print("keyword_set, ", keyword_set)
-    print("formulas, ", formulas)
+    # print("keyword_set, ", keyword_set)
+    # print("formulas, ", formulas)
             
 
     for f in formulas:
         ok = stormpy.model_checking(model,
                                     stormpy.parse_properties(f, prism)[0]).at(0)
         
-        print("f, ok, ", f, ok)
+        # print("f, ok, ", f, ok)
         if not ok:
             violations.append(f)
 

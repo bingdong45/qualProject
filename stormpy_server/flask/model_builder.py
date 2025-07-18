@@ -91,6 +91,7 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, programData):
     elif true_src_id.startswith("fallbackSetType") and dst_id.startswith("program"):
         #print("the user added fallback should hit here, ", true_src_id, dst_id, dst_idx_to_mother)
         program_id = dst_id
+        fallbackSetId = true_src_id
         program2actions.setdefault(program_id, [])
         
 
@@ -101,6 +102,19 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, programData):
         program2actions[program_id].insert(dst_idx_to_mother, true_src_id)
         
         fallbackSet2fallback.setdefault(true_src_id, [])
+
+        ui_fallback_set_update = {
+        "fallbackSetId": fallbackSetId,
+        "fallbacks": fallbackSet2fallback[fallbackSetId],
+        "fallbackNames": {
+            fid: programData.get(fid, {}).get("name", "")
+            for fid in fallbackSet2fallback[fallbackSetId]
+            }
+        }
+
+        print("when fallbackSet added")
+        print("fallbackSetId sent to front, ", fallbackSetId)
+        print("fallbackSet2fallback[fallbackSetId] sent to front, ", fallbackSet2fallback[fallbackSetId])
 
         model_check_needed = True
 
@@ -123,6 +137,10 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, programData):
             for fid in fallbackSet2fallback[fallbackSetId]
             }
         }
+
+        print("when fallback added (for the second, third, ... time)")
+        print("fallbackSetId sent to front, ", fallbackSetId)
+        print("fallbackSet2fallback[fallbackSetId] sent to front, ", fallbackSet2fallback[fallbackSetId])
 
         model_check_needed = True
 
@@ -194,18 +212,18 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, programData):
         model_check_needed = True
 
 
-    # print("program2actions", program2actions)
-    # print("----------")
-    # print("seq2actions", seq2actions)
-    # print("----------")
-    # print("fallbackSet2fallback", fallbackSet2fallback) #fallbackSet to fallbacks
-    # print("----------")
-    # print("fallback2components ", fallback2components) #fallback to other things
-    # print("----------")
-    # print("concurrent2actions, ", concurrent2actions)
-    # print("----------")
-    # print("action2param, ", action2param)
-    # print("----------")
+    print("program2actions", program2actions)
+    print("----------")
+    print("seq2actions", seq2actions)
+    print("----------")
+    print("fallbackSet2fallback", fallbackSet2fallback) #fallbackSet to fallbacks
+    print("----------")
+    print("fallback2components ", fallback2components) #fallback to other things
+    print("----------")
+    print("concurrent2actions, ", concurrent2actions)
+    print("----------")
+    print("action2param, ", action2param)
+    print("----------")
 
     if model_check_needed:
         for program_id, children in program2actions.items():
@@ -213,9 +231,9 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, programData):
             # fire model checking when action/parameter addition, fallbackType reordering
 
             raw_list, battery20_flips, battery5_flips = parameterize(program_id)
-            print(f"\n[RAW_LIST for {program_id}]\n", raw_list)
-            print(f"\n[BATTERY20_FLIPS for {program_id}]\n", battery20_flips)
-            print(f"\n[BATTERY5_FLIPS for {program_id}]\n", battery5_flips)
+            # print(f"\n[RAW_LIST for {program_id}]\n", raw_list)
+            # print(f"\n[BATTERY20_FLIPS for {program_id}]\n", battery20_flips)
+            # print(f"\n[BATTERY5_FLIPS for {program_id}]\n", battery5_flips)
 
             assert len(raw_list) == len(battery20_flips)
             assert len(raw_list) == len(battery5_flips)

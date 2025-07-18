@@ -35,13 +35,13 @@ def write_prism_for_program(prism_actions, program_id, out_folder, file_ts, batt
             #transitions.append(transition_concur(prism_action, pc)) 
             base = transition_concur(prism_action, pc)
         else:
-            print("single")
-            print("prism_action, matching_types, ", prism_action, matching_types)
+            #print("single")
+            #print("prism_action, matching_types, ", prism_action, matching_types)
             #transitions.append(transition_seq(pc, prism_action))
             base = transition_seq(pc, prism_action)
 
         if base:
-            print("base, prism_action, ",base, prism_action)
+            #print("base, prism_action, ",base, prism_action)
             guard, updates = base.split("->")
             update_parts = updates.strip().rstrip(";").split(" & ")
 
