@@ -4,9 +4,49 @@ from constants import ACTIONS, PARAM_ACCEPTING_TYPES, CLASSIFY_SYSTEM_PROMPT
 from openai import OpenAI
 import os
 
-from parameterizer import parameterize
+from parameterizer import parameterize, resolve_fallback
 from utils import starts_with_any, namify
 from model_checker import model_check_program
+
+def get_signal_for_fallbackType(fallbackTypeId, action_signals):
+    """
+    Given a fallbackTypeId and a global action_signals dictionary (from parameterize),
+    return the overall signal (red/yellow/green) for that fallbackType block.
+    """
+
+    actions = resolve_fallback(fallbackTypeId)  # flattened list of actions
+    signal_list = []
+
+    for a in actions:
+        if isinstance(a, list):  # concurrent group 
+            continue
+        sig = action_signals.get(a)
+        if sig:
+            signal_list.append(sig)
+
+    if not signal_list:
+        return None
+
+    if signal_list[-1] == "green":
+        return "green"
+    elif all(sig == "yellow" for sig in signal_list):
+        return "yellow"
+    elif all(sig == "red" for sig in signal_list):
+        return "red"
+    else:
+        return "red"  # any mix of red/yellow, or incomplete resolution
+
+def compute_fallback_signals_for_set(fallbackSetId, action_signals):
+
+    fallback_ids = fallbackSet2fallback.get(fallbackSetId, [])
+    fallbackType2signal = {}
+
+    for fb_id in fallback_ids:
+        signal = get_signal_for_fallbackType(fb_id, action_signals)
+        fallbackType2signal[fb_id] = signal
+
+    return fallback_ids, fallbackType2signal
+
 
 def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, programData):
     global program2actions, seq2actions, fallback2components, fallbackSet2fallback, concurrent2actions, action2param
@@ -14,6 +54,8 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, programData):
     ui_fallback_set_update = None
 
     model_check_needed = False
+
+    current_fallbackSetId = None
 
     fallbackSet2fallback.clear()
     for obj_id, obj in programData.items():
@@ -76,6 +118,12 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, programData):
 
         model_check_needed = True
 
+        # set current_fallbackSetId
+        for fsid, fallback_ids in fallbackSet2fallback.items():
+            if fallback_id in fallback_ids:
+                current_fallbackSetId = fsid
+                break
+
     # CASE 5: skill → fallbackType
     elif true_src_id.startswith("skill") and dst_id.startswith("fallbackType"):
         fallback_id = dst_id
@@ -85,6 +133,12 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, programData):
             fallback2components[fallback_id].remove(true_src_id)
 
         fallback2components[fallback_id].insert(dst_idx_to_mother, true_src_id)
+
+        # set current_fallbackSetId
+        for fsid, fallback_ids in fallbackSet2fallback.items():
+            if fallback_id in fallback_ids:
+                current_fallbackSetId = fsid
+                break
 
 
     # CASE 6: fallbackSetType → program 
@@ -103,14 +157,20 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, programData):
         
         fallbackSet2fallback.setdefault(true_src_id, [])
 
-        ui_fallback_set_update = {
-        "fallbackSetId": fallbackSetId,
-        "fallbacks": fallbackSet2fallback[fallbackSetId],
-        "fallbackNames": {
+        fallback_ids = fallbackSet2fallback[fallbackSetId]
+        fallback_names = {
             fid: programData.get(fid, {}).get("name", "")
-            for fid in fallbackSet2fallback[fallbackSetId]
-            }
+            for fid in fallback_ids
         }
+
+        ui_fallback_set_update = {
+            "fallbackSetId": fallbackSetId,
+            "fallbacks": fallback_ids,
+            "fallbackNames": fallback_names,
+        }
+
+        current_fallbackSetId = fallbackSetId
+
 
         print("when fallbackSet added")
         print("fallbackSetId sent to front, ", fallbackSetId)
@@ -129,14 +189,21 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, programData):
 
         fallbackSet2fallback[fallbackSetId].insert(dst_idx_to_mother, true_src_id)
 
-        ui_fallback_set_update = {
-        "fallbackSetId": fallbackSetId,
-        "fallbacks": fallbackSet2fallback[fallbackSetId],
-        "fallbackNames": {
+        fallbackSet2fallback.setdefault(true_src_id, [])
+
+        fallback_ids = fallbackSet2fallback[fallbackSetId]
+        fallback_names = {
             fid: programData.get(fid, {}).get("name", "")
-            for fid in fallbackSet2fallback[fallbackSetId]
-            }
+            for fid in fallback_ids
         }
+
+        ui_fallback_set_update = {
+            "fallbackSetId": fallbackSetId,
+            "fallbacks": fallback_ids,
+            "fallbackNames": fallback_names,
+        }
+
+        current_fallbackSetId = fallbackSetId
 
         print("when fallback added (for the second, third, ... time)")
         print("fallbackSetId sent to front, ", fallbackSetId)
@@ -165,6 +232,12 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, programData):
             fallback2components[fallback_id].remove(true_src_id)
         fallback2components[fallback_id].insert(dst_idx_to_mother, true_src_id)
 
+        # set current_fallbackSetId
+        for fsid, fallback_ids in fallbackSet2fallback.items():
+            if fallback_id in fallback_ids:
+                current_fallbackSetId = fsid
+                break
+
 
     # CASE 10: action → concurrent
     elif starts_with_any(true_src_id, ACTIONS) and dst_id.startswith("concurrent"):
@@ -178,6 +251,16 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, programData):
         action2param.setdefault(true_src_id, "")
 
         model_check_needed = True
+
+        # set current_fallbackSetId
+        for fb_id, components in fallback2components.items():
+            if concurrent_id in components:
+                for fsid, fallback_ids in fallbackSet2fallback.items():
+                    if fb_id in fallback_ids:
+                        current_fallbackSetId = fsid
+                        break
+                break
+
     
     # CASE 11: param -> action
     elif any(dst_id.startswith(t) for t in PARAM_ACCEPTING_TYPES):
@@ -211,6 +294,15 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, programData):
 
         model_check_needed = True
 
+        # set current_fallbackSetId
+        for fb_id, components in fallback2components.items():
+            if action_id in components:
+                for fsid, fallback_ids in fallbackSet2fallback.items():
+                    if fb_id in fallback_ids:
+                        current_fallbackSetId = fsid
+                        break
+                break
+
 
     print("program2actions", program2actions)
     print("----------")
@@ -229,15 +321,18 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, programData):
         for program_id, children in program2actions.items():
 
             # fire model checking when action/parameter addition, fallbackType reordering
+            # TODO: maybe switch parameterize and namify order
 
-            raw_list, battery20_flips, battery5_flips = parameterize(program_id)
+            raw_list, battery20_flips, battery5_flips, action_signals_20, action_signals_5 = parameterize(program_id)
             # print(f"\n[RAW_LIST for {program_id}]\n", raw_list)
-            # print(f"\n[BATTERY20_FLIPS for {program_id}]\n", battery20_flips)
-            # print(f"\n[BATTERY5_FLIPS for {program_id}]\n", battery5_flips)
+            print(f"\n[BATTERY20_FLIPS for {program_id}]\n", battery20_flips)
+            print(f"\n[BATTERY5_FLIPS for {program_id}]\n", battery5_flips)
 
             assert len(raw_list) == len(battery20_flips)
             assert len(raw_list) == len(battery5_flips)
-            assert len(battery20_flips) == len(battery5_flips)
+            
+            assert len(battery20_flips) == len(action_signals_20)
+            assert len(battery5_flips) == len(action_signals_5)
 
             # namify
             prism_actions = namify(raw_list)
@@ -245,17 +340,51 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, programData):
 
             # Model check
             results = model_check_program(prism_actions, program_id, battery20_flips, battery5_flips) 
+
+
+            active_error_signals = []
+            if True in battery20_flips:
+                active_error_signals.append(("battery20Warning", action_signals_20))
+            if True in battery5_flips:
+                active_error_signals.append(("battery5Warning", action_signals_5))
+
+            print("this is active_error_signals, ", active_error_signals)
+
+            fallbackset_signal_updates = []
+
+            if current_fallbackSetId:
+                fallback_ids = fallbackSet2fallback.get(current_fallbackSetId, [])
+                fallback_names = {
+                        fid: programData.get(fid, {}).get("name", "")
+                        for fid in fallback_ids
+                    }
+                
+                for error_type, signal_map in active_error_signals:
+                    _, fallbackType2signal = compute_fallback_signals_for_set(current_fallbackSetId, signal_map)
+                    print("this is fallbackType2signal, ", fallbackType2signal)
+
+
+                    fallbackset_signal_updates.append({
+                        "fallbackSetId": current_fallbackSetId,
+                        "errorType": error_type,
+                        "fallbacks": fallback_ids,
+                        "fallbackNames": fallback_names,
+                        "actionSignals": fallbackType2signal
+                    })
+
+                results["fallbackSetSignals"] = fallbackset_signal_updates
+
             if ui_fallback_set_update:
                 results.update(ui_fallback_set_update)
+
+
             return results
         
     return {
         "violations": [],
         "clean": True,
         "charge_pending": False,
-        "fallbackSetId": "",
-        "fallbacks": [],
-        "fallbackNames": dict(),
+        "fallbackSetSignals": []
     }
        
 
