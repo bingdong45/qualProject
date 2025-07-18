@@ -104,6 +104,15 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, programData):
 
         model_check_needed = True
 
+        # set current_fallbackSetId
+        for fb_id, components in fallback2components.items():
+            if skill_id in components:
+                for fsid, fallback_ids in fallbackSet2fallback.items():
+                    if fb_id in fallback_ids:
+                        current_fallbackSetId = fsid
+                        break
+                break
+
     # CASE 4: action → fallbackType
     elif starts_with_any(true_src_id, ACTIONS) and dst_id.startswith("fallbackType"):
         fallback_id = dst_id
@@ -342,13 +351,12 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, programData):
             results = model_check_program(prism_actions, program_id, battery20_flips, battery5_flips) 
 
 
+            # Fallback results signaling
             active_error_signals = []
             if True in battery20_flips:
                 active_error_signals.append(("battery20Warning", action_signals_20))
             if True in battery5_flips:
                 active_error_signals.append(("battery5Warning", action_signals_5))
-
-            print("this is active_error_signals, ", active_error_signals)
 
             fallbackset_signal_updates = []
 
@@ -363,7 +371,7 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, programData):
                     _, fallbackType2signal = compute_fallback_signals_for_set(current_fallbackSetId, signal_map)
                     print("this is fallbackType2signal, ", fallbackType2signal)
 
-
+                    
                     fallbackset_signal_updates.append({
                         "fallbackSetId": current_fallbackSetId,
                         "errorType": error_type,
@@ -374,8 +382,8 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, programData):
 
                 results["fallbackSetSignals"] = fallbackset_signal_updates
 
-            if ui_fallback_set_update:
-                results.update(ui_fallback_set_update)
+            # if ui_fallback_set_update:
+            #     results.update(ui_fallback_set_update)
 
 
             return results
@@ -392,6 +400,8 @@ def revise_model(deleted_thing_id, deleted_from_parentId, programData):
     global program2actions, seq2actions, fallback2components, fallbackSet2fallback, concurrent2actions, action2param
 
     ui_fallback_set_update = None
+    
+    current_fallbackSetId = None
 
     fallbackSet2fallback.clear()
     for obj_id, obj in programData.items():
@@ -402,20 +412,23 @@ def revise_model(deleted_thing_id, deleted_from_parentId, programData):
                     fallbackSet2fallback[obj_id].append(child_id)
 
 
-    # 1. action from program
+    # CASE 1: action from program
     if starts_with_any(deleted_thing_id, ACTIONS) and deleted_from_parentId.startswith("program"):
         program_id = deleted_from_parentId
 
         program2actions[program_id].remove(deleted_thing_id)
 
-    # 2. skill from program
+
+    # CASE 2: skill from program
     elif deleted_thing_id.startswith("skill") and deleted_from_parentId.startswith("program"):
         program_id = deleted_from_parentId
+        skill_id = deleted_thing_id
 
         program2actions[program_id].remove(deleted_thing_id)
 
        
-    # 3. action from skill
+    # CASE 3: action from skill
+
     # ["actionA", "skill"]
     # skill -> ["actionB", "actionC"]
 
@@ -425,21 +438,60 @@ def revise_model(deleted_thing_id, deleted_from_parentId, programData):
     # if remove skill: then just print actionA straight from program
 
     # THIS WORKS.  test this 3 and then 2
-
     elif starts_with_any(deleted_thing_id, ACTIONS) and deleted_from_parentId.startswith("skill"):
         seq2actions[deleted_from_parentId].remove(deleted_thing_id)
 
+        skill_id = deleted_from_parentId
 
-    #4. fallbackSetType from program
+        # get current_fallbackSetId
+        for fb_id, components in fallback2components.items():
+            if skill_id in components:
+                for fsid, fallback_ids in fallbackSet2fallback.items():
+                    if fb_id in fallback_ids:
+                        current_fallbackSetId = fsid
+                        break
+                break
+
+
+    # CASE 4: action from fallbackType
+    elif starts_with_any(deleted_thing_id, ACTIONS) and deleted_from_parentId.startswith("fallbackType"):
+        fallback_id = deleted_from_parentId
+        fallback2components[deleted_from_parentId].remove(deleted_thing_id)
+
+        # get current_fallbackSetId
+        for fsid, fallback_ids in fallbackSet2fallback.items():
+            if fallback_id in fallback_ids:
+                current_fallbackSetId = fsid
+                break
+
+    # CASE 5: skill from fallbackType
+    elif deleted_thing_id.startswith("skill") and deleted_from_parentId.startswith("fallbackType"):
+        fallback_id = deleted_from_parentId
+        fallback2components[deleted_from_parentId].remove(deleted_thing_id)
+
+        # get current_fallbackSetId
+        for fsid, fallback_ids in fallbackSet2fallback.items():
+            if fallback_id in fallback_ids:
+                current_fallbackSetId = fsid
+                break
+
+    
+    # THIS WORKS. test #5 (skill removal) and then add skill back in, then #3 (action from skill removal). add action back in.  then test #4 (fallback removal)
+
+    # CASE 6: fallbackSetType from program
     elif deleted_thing_id.startswith("fallbackSetType") and deleted_from_parentId.startswith("program"):
         program_id = deleted_from_parentId
 
         program2actions[program_id].remove(deleted_thing_id)
 
+        current_fallbackSetId = deleted_thing_id
 
-    #5. fallbackType from fallbackSetType
+
+    # CASE 7: fallbackType from fallbackSetType
     elif deleted_thing_id.startswith("fallbackType") and deleted_from_parentId.startswith("fallbackSetType"):
         fallbackSet2fallback[deleted_from_parentId].remove(deleted_thing_id)
+
+        current_fallbackSetId = deleted_thing_id
 
         ui_fallback_set_update = {
         "fallbackSetId": deleted_from_parentId,
@@ -451,40 +503,59 @@ def revise_model(deleted_thing_id, deleted_from_parentId, programData):
         }
         
 
-    #5. skill from fallbackType
-    elif deleted_thing_id.startswith("skill") and deleted_from_parentId.startswith("fallbackType"):
-        fallback2components[deleted_from_parentId].remove(deleted_thing_id)
-
-    
-    # THIS WORKS. test #5 (skill removal) and then add skill back in, then #3 (action from skill removal). add action back in.  then test #4 (fallback removal)
-
-    #6. concurrent from program
+    # CASE 8: concurrent from program
     elif deleted_thing_id.startswith("concurrent") and deleted_from_parentId.startswith("program"):
         program_id = deleted_from_parentId
         
         program2actions[program_id].remove(deleted_thing_id)
 
-    #7. concurrent from fallbackType
+    # CASE 9: concurrent from fallbackType
     elif deleted_thing_id.startswith("concurrent") and deleted_from_parentId.startswith("fallbackType"):
+        fallback_id = deleted_from_parentId
+
         fallback2components[deleted_from_parentId].remove(deleted_thing_id)
+
+        # get current_fallbackSetId
+        for fsid, fallback_ids in fallbackSet2fallback.items():
+            if fallback_id in fallback_ids:
+                current_fallbackSetId = fsid
+                break
     
-    #8. action from concurrent
+    # CASE 10: action from concurrent
     elif starts_with_any(deleted_thing_id, ACTIONS) and deleted_from_parentId.startswith("concurrent"):
+        concurrent_id = deleted_from_parentId
         concurrent2actions[deleted_from_parentId].remove(deleted_thing_id)
+
+        # get current_fallbackSetId
+        for fb_id, components in fallback2components.items():
+            if concurrent_id in components:
+                for fsid, fallback_ids in fallbackSet2fallback.items():
+                    if fb_id in fallback_ids:
+                        current_fallbackSetId = fsid
+                        break
+                break
 
     # THIS WORKS. test #8, #6 (concurrent removal) and then trigger fallback, test #7. add concurrent again, add actions, delete actions
 
-    #9. action from fallbackType
-    elif starts_with_any(deleted_thing_id, ACTIONS) and deleted_from_parentId.startswith("fallbackType"):
-        fallback2components[deleted_from_parentId].remove(deleted_thing_id)
-
-    #10. param out of action
+    
+    # CASE 11: param out of action
     elif any(deleted_from_parentId.startswith(t) for t in PARAM_ACCEPTING_TYPES):
         action2param[deleted_from_parentId] = ""
 
+        action_id = deleted_from_parentId
+
+        # get current_fallbackSetId
+        for fb_id, components in fallback2components.items():
+            if action_id in components:
+                for fsid, fallback_ids in fallbackSet2fallback.items():
+                    if fb_id in fallback_ids:
+                        current_fallbackSetId = fsid
+                        break
+                break
+
     for program_id, children in program2actions.items():
 
-        raw_list = parameterize(program_id)
+        raw_list, battery20_flips, battery5_flips, action_signals_20, action_signals_5 = parameterize(program_id)
         print(f"\n[RAW_LIST for {program_id}]\n", raw_list)
 
         # namify
@@ -505,15 +576,45 @@ def revise_model(deleted_thing_id, deleted_from_parentId, programData):
         print("----------")
 
         # Model check
-        return model_check_program(prism_actions, program_id)
+        results = model_check_program(prism_actions, program_id) # model check applies to all cases when deletion
+
+        active_error_signals = []
+        if True in battery20_flips:
+            active_error_signals.append(("battery20Warning", action_signals_20))
+        if True in battery5_flips:
+            active_error_signals.append(("battery5Warning", action_signals_5))
+
+        fallbackset_signal_updates = []
+
+        if current_fallbackSetId:
+            fallback_ids = fallbackSet2fallback.get(current_fallbackSetId, [])
+            fallback_names = {
+                fid: programData.get(fid, {}).get("name", "")
+                for fid in fallback_ids
+            }
+
+            for error_type, signal_map in active_error_signals:
+                _, fallbackType2signal = compute_fallback_signals_for_set(current_fallbackSetId, signal_map)
+                print("this is fallbackType2signal (deletion path), ", fallbackType2signal)
+
+                fallbackset_signal_updates.append({
+                    "fallbackSetId": current_fallbackSetId,
+                    "errorType": error_type,
+                    "fallbacks": fallback_ids,
+                    "fallbackNames": fallback_names,
+                    "actionSignals": fallbackType2signal
+                })
+
+            results["fallbackSetSignals"] = fallbackset_signal_updates
+
+        return results
+
 
     #NOW. in sequential move forward - 1 grid + (in fallback) concurrent-say-stop, sequential-grab-object, remove object, add one more action and a parameter
     return {
     "violations": [],
     "clean": True,
     "charge_pending": False,
-    "fallbackSetId": "",
-    "fallbacks": [],
-    "fallbackNames": dict(),
+    "fallbackSetSignals": []
     }
 
