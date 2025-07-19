@@ -55,7 +55,7 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, programData):
 
     model_check_needed = False
 
-    current_fallbackSetId = None
+    current_fallbackSetId = None; current_fallbackTypeId = None
 
     fallbackSet2fallback.clear()
     for obj_id, obj in programData.items():
@@ -104,9 +104,10 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, programData):
 
         model_check_needed = True
 
-        # set current_fallbackSetId
+        # set current_fallbackSetId and current_fallbackId
         for fb_id, components in fallback2components.items():
             if skill_id in components:
+                current_fallbackTypeId = fb_id
                 for fsid, fallback_ids in fallbackSet2fallback.items():
                     if fb_id in fallback_ids:
                         current_fallbackSetId = fsid
@@ -127,6 +128,9 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, programData):
 
         model_check_needed = True
 
+        # set current_fallbackId
+        current_fallbackTypeId = fallback_id
+
         # set current_fallbackSetId
         for fsid, fallback_ids in fallbackSet2fallback.items():
             if fallback_id in fallback_ids:
@@ -142,6 +146,9 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, programData):
             fallback2components[fallback_id].remove(true_src_id)
 
         fallback2components[fallback_id].insert(dst_idx_to_mother, true_src_id)
+
+        # set current_fallbackId
+        current_fallbackTypeId = fallback_id
 
         # set current_fallbackSetId
         for fsid, fallback_ids in fallbackSet2fallback.items():
@@ -190,6 +197,7 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, programData):
     # CASE 7: fallbackType -> fallbackSetType
     elif true_src_id.startswith("fallbackType") and dst_id.startswith("fallbackSetType"):
         fallbackSetId = dst_id
+        fallback_id = true_src_id
 
         fallbackSet2fallback.setdefault(fallbackSetId, [])
 
@@ -211,6 +219,8 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, programData):
             "fallbacks": fallback_ids,
             "fallbackNames": fallback_names,
         }
+
+        current_fallbackTypeId = fallback_id
 
         current_fallbackSetId = fallbackSetId
 
@@ -241,6 +251,9 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, programData):
             fallback2components[fallback_id].remove(true_src_id)
         fallback2components[fallback_id].insert(dst_idx_to_mother, true_src_id)
 
+        # set current_fallbackId
+        current_fallbackTypeId = fallback_id
+
         # set current_fallbackSetId
         for fsid, fallback_ids in fallbackSet2fallback.items():
             if fallback_id in fallback_ids:
@@ -264,6 +277,7 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, programData):
         # set current_fallbackSetId
         for fb_id, components in fallback2components.items():
             if concurrent_id in components:
+                current_fallbackTypeId = fb_id 
                 for fsid, fallback_ids in fallbackSet2fallback.items():
                     if fb_id in fallback_ids:
                         current_fallbackSetId = fsid
@@ -306,6 +320,7 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, programData):
         # set current_fallbackSetId
         for fb_id, components in fallback2components.items():
             if action_id in components:
+                current_fallbackTypeId = fb_id 
                 for fsid, fallback_ids in fallbackSet2fallback.items():
                     if fb_id in fallback_ids:
                         current_fallbackSetId = fsid
@@ -382,9 +397,8 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, programData):
 
                 results["fallbackSetSignals"] = fallbackset_signal_updates
 
-            # if ui_fallback_set_update:
-            #     results.update(ui_fallback_set_update)
-
+            if current_fallbackTypeId:
+                results["currentFallbackTypeId"] = current_fallbackTypeId
 
             return results
         
@@ -392,7 +406,8 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, programData):
         "violations": [],
         "clean": True,
         "charge_pending": False,
-        "fallbackSetSignals": []
+        "fallbackSetSignals": [],
+        "currentFallbackTypeId": ""
     }
        
 
@@ -401,7 +416,7 @@ def revise_model(deleted_thing_id, deleted_from_parentId, programData):
 
     ui_fallback_set_update = None
     
-    current_fallbackSetId = None
+    current_fallbackSetId = None; current_fallbackTypeId = None
 
     fallbackSet2fallback.clear()
     for obj_id, obj in programData.items():
@@ -443,9 +458,10 @@ def revise_model(deleted_thing_id, deleted_from_parentId, programData):
 
         skill_id = deleted_from_parentId
 
-        # get current_fallbackSetId
+        # get current_fallbackSetId and current_fallbackTypeId
         for fb_id, components in fallback2components.items():
             if skill_id in components:
+                current_fallbackTypeId = fb_id 
                 for fsid, fallback_ids in fallbackSet2fallback.items():
                     if fb_id in fallback_ids:
                         current_fallbackSetId = fsid
@@ -458,6 +474,9 @@ def revise_model(deleted_thing_id, deleted_from_parentId, programData):
         fallback_id = deleted_from_parentId
         fallback2components[deleted_from_parentId].remove(deleted_thing_id)
 
+        # get current_fallbackTypeId:
+        current_fallbackTypeId = fallback_id
+
         # get current_fallbackSetId
         for fsid, fallback_ids in fallbackSet2fallback.items():
             if fallback_id in fallback_ids:
@@ -468,6 +487,9 @@ def revise_model(deleted_thing_id, deleted_from_parentId, programData):
     elif deleted_thing_id.startswith("skill") and deleted_from_parentId.startswith("fallbackType"):
         fallback_id = deleted_from_parentId
         fallback2components[deleted_from_parentId].remove(deleted_thing_id)
+
+        # get current_fallbackTypeId:
+        current_fallbackTypeId = fallback_id
 
         # get current_fallbackSetId
         for fsid, fallback_ids in fallbackSet2fallback.items():
@@ -491,7 +513,8 @@ def revise_model(deleted_thing_id, deleted_from_parentId, programData):
     elif deleted_thing_id.startswith("fallbackType") and deleted_from_parentId.startswith("fallbackSetType"):
         fallbackSet2fallback[deleted_from_parentId].remove(deleted_thing_id)
 
-        current_fallbackSetId = deleted_thing_id
+        current_fallbackTypeId = deleted_thing_id
+        current_fallbackSetId = deleted_from_parentId
 
         ui_fallback_set_update = {
         "fallbackSetId": deleted_from_parentId,
@@ -509,11 +532,15 @@ def revise_model(deleted_thing_id, deleted_from_parentId, programData):
         
         program2actions[program_id].remove(deleted_thing_id)
 
+
     # CASE 9: concurrent from fallbackType
     elif deleted_thing_id.startswith("concurrent") and deleted_from_parentId.startswith("fallbackType"):
         fallback_id = deleted_from_parentId
 
         fallback2components[deleted_from_parentId].remove(deleted_thing_id)
+
+        # get current_fallbackTypeId
+        current_fallbackTypeId = fallback_id
 
         # get current_fallbackSetId
         for fsid, fallback_ids in fallbackSet2fallback.items():
@@ -526,9 +553,10 @@ def revise_model(deleted_thing_id, deleted_from_parentId, programData):
         concurrent_id = deleted_from_parentId
         concurrent2actions[deleted_from_parentId].remove(deleted_thing_id)
 
-        # get current_fallbackSetId
+        # get current_fallbackSetId and current_fallbackTypeId
         for fb_id, components in fallback2components.items():
             if concurrent_id in components:
+                current_fallbackTypeId = fb_id 
                 for fsid, fallback_ids in fallbackSet2fallback.items():
                     if fb_id in fallback_ids:
                         current_fallbackSetId = fsid
@@ -544,9 +572,10 @@ def revise_model(deleted_thing_id, deleted_from_parentId, programData):
 
         action_id = deleted_from_parentId
 
-        # get current_fallbackSetId
+        # get current_fallbackSetId and current_fallbackTypeId
         for fb_id, components in fallback2components.items():
             if action_id in components:
+                current_fallbackTypeId = fb_id
                 for fsid, fallback_ids in fallbackSet2fallback.items():
                     if fb_id in fallback_ids:
                         current_fallbackSetId = fsid
@@ -607,6 +636,9 @@ def revise_model(deleted_thing_id, deleted_from_parentId, programData):
 
             results["fallbackSetSignals"] = fallbackset_signal_updates
 
+        if current_fallbackTypeId:
+            results["currentFallbackTypeId"] = current_fallbackTypeId
+
         return results
 
 
@@ -615,6 +647,7 @@ def revise_model(deleted_thing_id, deleted_from_parentId, programData):
     "violations": [],
     "clean": True,
     "charge_pending": False,
-    "fallbackSetSignals": []
+    "fallbackSetSignals": [],
+    "currentFallbackTypeId": ""
     }
 
