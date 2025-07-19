@@ -377,10 +377,15 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, programData):
 
             if current_fallbackSetId:
                 fallback_ids = fallbackSet2fallback.get(current_fallbackSetId, [])
-                fallback_names = {
-                        fid: programData.get(fid, {}).get("name", "")
+                # for fid in fallback_ids:
+                #     print(programData.get(fid))
+                #     break
+                fallback_names = [
+                        programData.get(fid, {}).get("name", "")
                         for fid in fallback_ids
-                    }
+                ]
+                
+                fallbackSet_name = programData.get(current_fallbackSetId).get("name","")
                 
                 for error_type, signal_map in active_error_signals:
                     _, fallbackType2signal = compute_fallback_signals_for_set(current_fallbackSetId, signal_map)
@@ -389,6 +394,7 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, programData):
                     
                     fallbackset_signal_updates.append({
                         "fallbackSetId": current_fallbackSetId,
+                        "fallbackSetName": fallbackSet_name,
                         "errorType": error_type,
                         "fallbacks": fallback_ids,
                         "fallbackNames": fallback_names,
@@ -617,10 +623,11 @@ def revise_model(deleted_thing_id, deleted_from_parentId, programData):
 
         if current_fallbackSetId:
             fallback_ids = fallbackSet2fallback.get(current_fallbackSetId, [])
-            fallback_names = {
-                fid: programData.get(fid, {}).get("name", "")
+            fallback_names = [
+                programData.get(fid, {}).get("name", "")
                 for fid in fallback_ids
-            }
+            ]
+            fallbackSet_name = programData.get(current_fallbackSetId).get("name","")
 
             for error_type, signal_map in active_error_signals:
                 _, fallbackType2signal = compute_fallback_signals_for_set(current_fallbackSetId, signal_map)
@@ -628,6 +635,7 @@ def revise_model(deleted_thing_id, deleted_from_parentId, programData):
 
                 fallbackset_signal_updates.append({
                     "fallbackSetId": current_fallbackSetId,
+                    "fallbackSetName": fallbackSet_name,
                     "errorType": error_type,
                     "fallbacks": fallback_ids,
                     "fallbackNames": fallback_names,
