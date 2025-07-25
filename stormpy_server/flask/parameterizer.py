@@ -64,12 +64,15 @@ def battery_flip_for(action_str, battery_state):
     return flipped20, flipped5
 
 
-def parameterize(program_id):
+def parameterize(program_id, fallbackSetExecutionMap=None):
     """
-    Given a program_id, return the full list of parameterized and readable
+    Given a program_id and the map of fallbackSets to succeeded fallbackTypes, return the full list of parameterized and readable
     actions in execution order.
 
     """
+    if fallbackSetExecutionMap is None:
+        fallbackSetExecutionMap = {}
+
     raw_list = []
 
     battery20Warning_flips = []; battery5Warning_flips = []
@@ -98,7 +101,15 @@ def parameterize(program_id):
                     battery20Warning_flips.append(battery20_flip); battery5Warning_flips.append(battery5_flip)
 
         elif top.startswith("fallbackSetType"):
-            for act in resolve_fallback_set(top):
+            # here don't resolve the entire fallbackSetType but resolve only the fallbackTypes that "succeeded"
+            if top in fallbackSetExecutionMap:
+                    preferred_fallbackType = fallbackSetExecutionMap[top]
+                    resolved = resolve_fallback(preferred_fallbackType)
+            else:
+                resolved = resolve_fallback_set(top)
+
+
+            for act in resolved:
                 if isinstance(act, list):
                     raw_list.append(act)
                     battery20Warning_flips.append(None); battery5Warning_flips.append(None)
