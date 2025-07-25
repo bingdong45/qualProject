@@ -9,9 +9,6 @@ RUN pip install --no-cache-dir openai
 # Set working directory inside the container
 WORKDIR /opt
 
-#COPY tulip-control /opt/tulip-control
-#RUN python3 -m pip install -e /opt/tulip-control
-
 # Copy the Flask app into the container
 WORKDIR /app
 COPY flask/ /app/ 
