@@ -13,7 +13,7 @@ CLASSIFY_SYSTEM_PROMPT = CLASSIFY_PROMPT_PATH.read_text()
 
 #ID to real name mapping (only for actions because parameters will be called verbatim using sourceName)
 ID2NAME = {
-    "locationType": "Go From",
+    # "locationType": "Go From",
     "toLocationType": "Go",
     "stopStretchType": "Stop Stretch Action",
     "saveLogStretchType": "Save Stretch Log",
@@ -42,7 +42,7 @@ PARAM_ACCEPTING_TYPES = {
 
 OBJECT_CONST = {                     
     "target_parcel": "OBJ",
-    "other_residents_parcel":         "OBS",
+    "other_parcel":         "OBS",
     "battery_charging_station": "BATTERY_CHARGING_STATION",
     "broadcast_charger": "BROADCAST_CHARGER",
     "ask_for_charger": "ASK_FOR_CHARGER",

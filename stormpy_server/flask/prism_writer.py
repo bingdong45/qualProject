@@ -254,9 +254,11 @@ def _const_for(sub_action: str) -> str:
     if not tok:
         return "NONE"
 
+    print("what is tok, ", tok)
     # 3) try longest-to-shortest suffix against the dictionary
     for start in range(len(tok)):
         key = "_".join(tok[start:]).lower()         # longest first
+        print("what is key, ", key)
         if key in OBJECT_CONST:
             return OBJECT_CONST[key]
 
