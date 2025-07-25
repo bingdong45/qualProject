@@ -619,6 +619,30 @@ def revise_model(deleted_thing_id, deleted_from_parentId, programData):
     for program_id, children in program2actions.items():
 
         raw_list, battery20_flips, battery5_flips, action_signals_20, action_signals_5 = parameterize(program_id)
+        
+        
+        # Build fallbackSetExecutionMap using action_signals
+        fallbackSetExecutionMap = {}
+
+        for fallbackSetId in fallbackSet2fallback:
+            fallback_ids = fallbackSet2fallback[fallbackSetId]
+            
+            for error_type, signal_map in [("battery20Warning", action_signals_20),
+                                        ("battery5Warning", action_signals_5)]:
+                for fid in fallback_ids:
+                    signal = get_signal_for_fallbackType(fid, signal_map)
+                    if signal == "green":
+                        fallbackSetExecutionMap[fallbackSetId] = fid
+                        break  # stop checking once one fallbackType succeeded
+        
+        print("fallbackSetExecutionMap, ", fallbackSetExecutionMap)
+
+        # Parameterize again now with fallbackSetExecutionMap
+        raw_list, battery20_flips, battery5_flips, action_signals_20, action_signals_5 = parameterize(
+                    program_id,
+                    fallbackSetExecutionMap=fallbackSetExecutionMap
+                )
+        
         print(f"\n[RAW_LIST for {program_id}]\n", raw_list)
 
         # namify
