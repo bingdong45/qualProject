@@ -188,8 +188,8 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, programData):
         current_fallbackSetId = fallbackSetId
 
 
-        print("when fallbackSet added")
-        print("fallbackSetId sent to front, ", fallbackSetId)
+        #print("when fallbackSet added")
+        #print("fallbackSetId sent to front, ", fallbackSetId)
         print("fallbackSet2fallback[fallbackSetId] sent to front, ", fallbackSet2fallback[fallbackSetId])
 
         model_check_needed = True
@@ -224,8 +224,8 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, programData):
 
         current_fallbackSetId = fallbackSetId
 
-        print("when fallback added (for the second, third, ... time)")
-        print("fallbackSetId sent to front, ", fallbackSetId)
+        #print("when fallback added (for the second, third, ... time)")
+        #print("fallbackSetId sent to front, ", fallbackSetId)
         print("fallbackSet2fallback[fallbackSetId] sent to front, ", fallbackSet2fallback[fallbackSetId])
 
         model_check_needed = True
@@ -348,7 +348,7 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, programData):
             # TODO: maybe switch parameterize and namify order
 
             raw_list, battery20_flips, battery5_flips, action_signals_20, action_signals_5 = parameterize(program_id)
-            print("RAW_LIST in full parameterize, ", raw_list)
+            #print("RAW_LIST in full parameterize, ", raw_list)
 
 
             # Build fallbackSetExecutionMap using action_signals
@@ -365,7 +365,7 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, programData):
                             fallbackSetExecutionMap[fallbackSetId] = fid
                             break  # stop checking once one fallbackType succeeded
             
-            print("fallbackSetExecutionMap, ", fallbackSetExecutionMap)
+            #print("fallbackSetExecutionMap, ", fallbackSetExecutionMap)
 
             
             # Parameterize again now with fallbackSetExecutionMap
@@ -374,7 +374,7 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, programData):
                         fallbackSetExecutionMap=fallbackSetExecutionMap
                     )
             
-            print("RAW_LIST after selective parameterize, ", raw_list)
+            #print("RAW_LIST after selective parameterize, ", raw_list)
 
             # print(f"\n[RAW_LIST for {program_id}]\n", raw_list)
             print(f"\n[BATTERY20_FLIPS for {program_id}]\n", battery20_flips)
@@ -417,7 +417,7 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, programData):
                 
                 for error_type, signal_map in active_error_signals:
                     _, fallbackType2signal = compute_fallback_signals_for_set(current_fallbackSetId, signal_map)
-                    print("this is fallbackType2signal, ", fallbackType2signal)
+                    #print("this is fallbackType2signal, ", fallbackType2signal)
 
                     
                     fallbackset_signal_updates.append({
@@ -635,7 +635,7 @@ def revise_model(deleted_thing_id, deleted_from_parentId, programData):
                         fallbackSetExecutionMap[fallbackSetId] = fid
                         break  # stop checking once one fallbackType succeeded
         
-        print("fallbackSetExecutionMap, ", fallbackSetExecutionMap)
+        #print("fallbackSetExecutionMap, ", fallbackSetExecutionMap)
 
         # Parameterize again now with fallbackSetExecutionMap
         raw_list, battery20_flips, battery5_flips, action_signals_20, action_signals_5 = parameterize(
@@ -643,7 +643,7 @@ def revise_model(deleted_thing_id, deleted_from_parentId, programData):
                     fallbackSetExecutionMap=fallbackSetExecutionMap
                 )
         
-        print(f"\n[RAW_LIST for {program_id}]\n", raw_list)
+        #print(f"\n[RAW_LIST for {program_id}]\n", raw_list)
 
         # namify
         prism_actions = namify(raw_list)
@@ -683,7 +683,7 @@ def revise_model(deleted_thing_id, deleted_from_parentId, programData):
 
             for error_type, signal_map in active_error_signals:
                 _, fallbackType2signal = compute_fallback_signals_for_set(current_fallbackSetId, signal_map)
-                print("this is fallbackType2signal (deletion path), ", fallbackType2signal)
+                #print("this is fallbackType2signal (deletion path), ", fallbackType2signal)
 
                 fallbackset_signal_updates.append({
                     "fallbackSetId": current_fallbackSetId,

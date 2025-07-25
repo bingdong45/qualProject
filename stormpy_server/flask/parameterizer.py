@@ -37,7 +37,7 @@ def battery_flip_for(action_str, battery_state):
     # TODO: currently ambiguous use of battery_state (use for fix to denote which error is currently active)
 
     lowered = action_str.lower() #TODO: this is currently raw string (before namify)
-    print("what is lowered, ", lowered)
+    #print("what is lowered, ", lowered)
 
     flipped20 = None
     flipped5 = None

@@ -85,7 +85,7 @@ def receive_data():
             # programDataIdList |= true_src_id_set
 
             # true_src_id = true_src_id_set.pop()
-            print(true_src_id) 
+            #print(true_src_id) 
 
         src_name = sourceInfo["data"]["name"]        # e.g.  "Kitchen"
         dst_id = destInfo["parentId"] 
@@ -108,7 +108,7 @@ def receive_data():
         last_program_data = data.get("programData")
 
         deleted_thing_id = deleted_thing["id"]
-        print("what is deleted_thing_id, ", deleted_thing_id)
+        #print("what is deleted_thing_id, ", deleted_thing_id)
         ltl_results = revise_model(deleted_thing_id, deleted_from_parentId, last_program_data)
         
         return jsonify({"status": "deleted", **ltl_results}), 200

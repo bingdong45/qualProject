@@ -90,7 +90,7 @@ def model_check_program(prism_actions, program_id, battery20_flips, battery5_fli
         ok = stormpy.model_checking(model,
                                     stormpy.parse_properties(f, prism)[0]).at(0)
         
-        # print("f, ok, ", f, ok)
+        print("f, ok, ", f, ok)
         if not ok:
             violations.append(f)
 
@@ -145,6 +145,6 @@ def explain_ltl(action_sequence, ltl_props):
         messages=messages,
         temperature=0.2,
     )
-    #print("reply, ", reply)
+    print("reply, ", reply)
     return reply.choices[0].message.content.strip()
 

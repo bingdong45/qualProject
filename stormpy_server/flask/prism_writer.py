@@ -31,7 +31,7 @@ def write_prism_for_program(prism_actions, program_id, out_folder, file_ts, batt
 
         if len(matching_types) >= 4:
             print("concurrent")
-            print("prism_action, matching_types, ", prism_action, matching_types)
+            #print("prism_action, matching_types, ", prism_action, matching_types)
             #transitions.append(transition_concur(prism_action, pc)) 
             base = transition_concur(prism_action, pc)
         else:
@@ -135,9 +135,9 @@ def transition_seq(idx: int, action: str) -> str:
     elif "say" in action:
         const = _const_for(action)
         if const == "NONE":
-            updates += ["(lastSay'=SAY_NONE)"]
+            updates += ["(lastSay'=SAY_NONE)", "(lastAction'=ACT_NONE)"]
         else:
-            updates += [f"(lastSay'=SAY_{const})"]
+            updates += [f"(lastSay'=SAY_{const})", "(lastAction'=ACT_NONE)"]
     elif "" in action:
         return
     else:
@@ -151,7 +151,7 @@ def transition_concur(action, pc):
     updates = [f"(pc'={pc+1})"]
     
     split_actions = split_concurrent_action(action)
-    print("split_actions, ", split_actions)
+    #print("split_actions, ", split_actions)
 
     # only concurrent action pair that denotes context-aware battery charging
     has_broadcast = any("broadcast" in a for a in split_actions)
@@ -164,7 +164,7 @@ def transition_concur(action, pc):
             updates += ["(battery20Warning'=true)"]
 
     for split_action in split_actions:
-        print("action, ", action)
+        #print("action, ", action)
 
         # can hit multiple if conditions
         if "grab" in split_action:
