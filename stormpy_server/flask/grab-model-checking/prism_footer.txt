@@ -6,3 +6,8 @@ label "battery5Warning" = (battery5Warning);
 label "broadcast_charger" = (lastSay = SAY_BROADCAST_CHARGER);
 label "ask_for_charger" = (lastSay = SAY_ASK_FOR_CHARGER);
 label "go_battery_charging_station_and_broadcast" = (lastAction = ACT_GO_BATTERY_CHARGING_STATION) & (lastSay = SAY_BROADCAST_CHARGER);
+label "concurrent_hand_robotmove" = handedThisStep & robotMovedThisStep;
+label "concurrent_grab_robotmove" = grabbedThisStep & robotMovedThisStep;
+label "concurrent_objmove_robotmove" = movedThisStep & robotMovedThisStep;
+label "concurrent_hand_objmove" = handedThisStep & movedThisStep;
+label "concurrent_grab_objmove" = grabbedThisStep & movedThisStep;

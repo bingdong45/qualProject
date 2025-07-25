@@ -151,7 +151,7 @@ def transition_concur(action, pc):
     updates = [f"(pc'={pc+1})"]
     
     split_actions = split_concurrent_action(action)
-    #print("split_actions, ", split_actions)
+    print("split_actions, ", split_actions)
 
     # only concurrent action pair that denotes context-aware battery charging
     has_broadcast = any("broadcast" in a for a in split_actions)
@@ -164,64 +164,82 @@ def transition_concur(action, pc):
             updates += ["(battery20Warning'=true)"]
 
     for split_action in split_actions:
-        #print("action, ", action)
 
         # can hit multiple if conditions
         if "grab" in split_action:
+            print("has grab")
             const = _const_for(split_action)
+            print("const for grab, ", const)
 
             guard   += " & held = NONE"
             updates += [f"(held'={const})"]
             if const == "OBJ":                  # target object
                 updates += [
-                    f"(lastAction'=ACT_GRAB_{const})",
                     "(everHeld_OBJ'=true)"      # remember we’ve held the target
                 ]
-            elif const == "NONE":
-                updates += ["(lastAction'=ACT_NONE)"]
-            else:
-                updates += [f"(lastAction'=ACT_GRAB_{const})"]
-                        
+            elif const == "OBS":
+                updates += ["(everHeld_OBS'=true)"]
+            updates += ["(grabbedThisStep'=true)"]
 
-        if "put" in split_action:        
+
+        if "put" in split_action:     
+            print("has put")   
             const = _const_for(split_action)
+            print("const for put, ", const)
 
             #guard   += f" & held = {const}"
             updates += ["(held'=NONE)"]
-            if const == "NONE":
-                updates += ["(lastAction'=ACT_NONE)"]
-            else:
-                updates += [f"(lastAction'=ACT_MOVE_{const})"]
+            # if const == "NONE":
+            #     updates += ["(lastAction'=ACT_NONE)"]
+            # else:
+            #     updates += [f"(lastAction'=ACT_MOVE_{const})"]
+
+            updates += ["(movedThisStep'=true)"] 
 
         if "hand" in split_action:
+            print("has hand")
             const = _const_for(split_action)
+            print("const for hand, ", const)
 
             #guard   += f" & held = {const}"
             updates += ["(held'=NONE)"] 
-            if const == "NONE":
-                updates += ["(lastAction'=ACT_NONE)"]
-            else:
-                updates += [f"(lastAction'=ACT_HAND_{const})"]
-        
-        if "move" in split_action:
-            const = _const_for(split_action)
-        
-        if "go" in split_action:
-            const = _const_for(split_action)
+            # if const == "NONE":
+            #     updates += ["(lastAction'=ACT_NONE)"]
+            # else:
+            #     updates += [f"(lastAction'=ACT_HAND_{const})"]
 
-            if const == "NONE":
-                updates += ["(lastAction'=ACT_NONE)"]
-            else:
-                updates += [f"(lastAction'=ACT_GO_{const})"]
+            updates += ["(handedThisStep'=true)"] 
+        
+        if "move" in split_action or "go" in split_action:
+            const = _const_for(split_action)
+            updates += ["(robotMovedThisStep'=true)"] 
+        
+        # if "go" in split_action:
+        #     print("has go")
+        #     const = _const_for(split_action)
+        #     print("const for go, ", const)
+
+        #     if const == "NONE":
+        #         updates += ["(lastAction'=ACT_NONE)"]
+        #     else:
+        #         updates += [f"(lastAction'=ACT_GO_{const})"]
                 
 
         if "say" in split_action:
+            print("has say")
             const = _const_for(split_action)
+            print("const for say, ", const)
 
             if const == "NONE":
                 updates += ["(lastSay'=SAY_NONE)"]
             else:
                 updates += [f"(lastSay'=SAY_{const})"]
+
+    updates += ["(lastAction'=ACT_NONE)"]
+
+    # in summary, concurrent actions: 
+    # 1) can't hand and robot move, can't grab and robot move, can't object move and robot move (safety), 
+    # 2) can't hand and object move, can't grab and object move (physically can't place aside = move objects and hand/grab them)
     return f"[{action}] {guard} -> {' & '.join(updates)};"
 
 

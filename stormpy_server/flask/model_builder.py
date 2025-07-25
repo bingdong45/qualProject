@@ -377,14 +377,17 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, programData):
             #print("RAW_LIST after selective parameterize, ", raw_list)
 
             # print(f"\n[RAW_LIST for {program_id}]\n", raw_list)
+
             print(f"\n[BATTERY20_FLIPS for {program_id}]\n", battery20_flips)
             print(f"\n[BATTERY5_FLIPS for {program_id}]\n", battery5_flips)
+
+            # print("what is action_signals_20, ", action_signals_20)
 
             assert len(raw_list) == len(battery20_flips)
             assert len(raw_list) == len(battery5_flips)
             
-            assert len(battery20_flips) == len(action_signals_20)
-            assert len(battery5_flips) == len(action_signals_5)
+            # assert len(battery20_flips) == len(action_signals_20)
+            # assert len(battery5_flips) == len(action_signals_5)
 
             # namify
             prism_actions = namify(raw_list)

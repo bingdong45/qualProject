@@ -132,6 +132,8 @@ def parameterize(program_id, fallbackSetExecutionMap=None):
         def generate_action_signals(flips):
             signals = {}
             for action_id, flip in zip(raw_list, flips):
+                print("what is action_id here", action_id)
+                print("what is flip here," ,flip)
                 if isinstance(action_id, list): continue
                 if flip is True:
                     signals[action_id] = "red"
