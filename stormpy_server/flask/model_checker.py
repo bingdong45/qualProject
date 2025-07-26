@@ -33,16 +33,20 @@ def model_check_program(prism_actions, program_id, battery20_flips, battery5_fli
     model = stormpy.build_model(prism)
 
     active_labels = set()
+    formulas = set()
+    keyword_set = set()
+
     for state in model.states:
         active_labels.update(model.labeling.get_labels_of_state(state))
 
-    # print("active_labels, ", active_labels)
+        print("active_labels, ", active_labels)
+
+        keyword_set |= {label.lower() for label in active_labels}
+
     #print("battery20Warning, ", battery20Warning)
 
 
-    formulas = set()
 
-    keyword_set = set()
 
     for label in prism_actions:
         if isinstance(label, list):  # for concurrent groups
@@ -82,8 +86,8 @@ def model_check_program(prism_actions, program_id, battery20_flips, battery5_fli
                     if kw in f:
                         formulas.add(f)
 
-    # print("keyword_set, ", keyword_set)
-    # print("formulas, ", formulas)
+    print("keyword_set, ", keyword_set)
+    print("formulas, ", formulas)
             
 
     for f in formulas:
