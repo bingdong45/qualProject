@@ -125,6 +125,12 @@ def receive_data():
         handle_battery(level, value)
         return jsonify({"status": "battery"}), 200
 
+    elif op == "scenario2_error":
+        signal = data.get("value")  
+        print("signal for sensor error - scenario2", signal)
+        return jsonify({"status": "scenario2_error"}), 200
+    
+
 if __name__ == "__main__":
     # app.run(port=5000) <-uncomment this when you are only using Flask-React
     app.run(host="0.0.0.0", port=5000, debug=True)
