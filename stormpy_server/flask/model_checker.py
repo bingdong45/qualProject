@@ -46,8 +46,6 @@ def model_check_program(prism_actions, program_id, battery20_flips, battery5_fli
     #print("battery20Warning, ", battery20Warning)
 
 
-
-
     for label in prism_actions:
         if isinstance(label, list):  # for concurrent groups
             keyword_set.update(label)
@@ -65,22 +63,7 @@ def model_check_program(prism_actions, program_id, battery20_flips, battery5_fli
         elif "battery20Warning" in f:
             if "battery20Warning" in active_labels:
                 formulas.add(f)
-        # else:
-        #     # Default keyword matching for non-contextual properties
-        #     if sum(1 for kw in keyword_set if kw in f) >= 2:
-        #         formulas.append(f)
         else:
-            # for f in ltl_lines:
-            #     quoted_tokens = set(re.findall(r'"([^"]+)"', f.lower()))
-            #     print("FORMULA:", f)
-            #     print("QUOTED TOKENS:", quoted_tokens)
-            #     print("KEYWORD SET:", keyword_set)
-            #     if keyword_set & quoted_tokens:
-            #         print("MATCHED")
-            #         formulas.append(f)
-            #     else:
-            #         print("NOT MATCHED")
-
             for kw in keyword_set:
                 for f in ltl_lines:
                     if kw in f:

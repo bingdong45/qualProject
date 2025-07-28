@@ -441,7 +441,7 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, programData):
         
     return {
         "violations": [],
-        "clean": True,
+        "clean": False, # differentiate from model checked ones
         "charge_pending": False,
         "fallbackSetSignals": [],
         "currentFallbackTypeId": ""
@@ -706,9 +706,10 @@ def revise_model(deleted_thing_id, deleted_from_parentId, programData):
 
 
     #NOW. in sequential move forward - 1 grid + (in fallback) concurrent-say-stop, sequential-grab-object, remove object, add one more action and a parameter
+    
     return {
     "violations": [],
-    "clean": True,
+    "clean": False, # differentiate from model checking case
     "charge_pending": False,
     "fallbackSetSignals": [],
     "currentFallbackTypeId": ""

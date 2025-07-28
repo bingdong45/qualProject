@@ -36,6 +36,13 @@ def handle_battery(level, value):
     # return {
     # "fallbackSetId": fallbackSetId,
     # "fallbacks": fallbackSet2fallback[fallbackSetId]}
+    return {
+    "violations": [],
+    "clean": False, # differentiate from model checking case + should also send so that "undefined" is not overriden by True/False
+    "charge_pending": False,
+    "fallbackSetSignals": [],
+    "currentFallbackTypeId": ""
+    }
 
  
 @app.route("/receive_data", methods=["POST"])
@@ -119,11 +126,8 @@ def receive_data():
         value = data.get("value")
         print("level and value changed, ", level, value)
 
-        #fallback_info = handle_battery(level, value) or {}
-
-        #return jsonify({"status": "battery", **fallback_info}), 200
-        handle_battery(level, value)
-        return jsonify({"status": "battery"}), 200
+        fallback_info = handle_battery(level, value)
+        return jsonify({"status": "battery", **fallback_info}), 200
 
     elif op == "scenario2_error":
         signal = data.get("value")  
