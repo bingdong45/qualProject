@@ -1,4 +1,5 @@
 from store import *
+import re
 
 def resolve_action(action_id):
         """Attach param to action if any."""
@@ -42,16 +43,27 @@ def battery_flip_for(action_str, battery_state):
     flipped20 = None
     flipped5 = None
 
-    if ("1 grid" in lowered) or ("go" in lowered and not "charge" in lowered):
-        # TODO: I should read from the frontend instead of hardcoding in the end
-        battery_state["battery"] -= 80
+    match = re.search(r"(\d+)\s*grid", lowered)
+    if match and "charge" not in lowered:
+        steps = int(match.group(1))
+        battery_state["battery"] -= 80 * steps # actually, this works?!
         if battery_state["battery"] <= 20 and not battery_state["battery20Warning_active"]:
             battery_state["battery20Warning_active"] = True
             flipped20 = True
-
         if battery_state["battery"] <= 5 and not battery_state["battery5Warning_active"]:
             battery_state["battery5Warning_active"] = True
             flipped5 = True
+
+    # if ("1 grid" in lowered) or ("go" in lowered and not "charge" in lowered):
+    #     # TODO: I should read from the frontend instead of hardcoding in the end
+    #     battery_state["battery"] -= 80
+    #     if battery_state["battery"] <= 20 and not battery_state["battery20Warning_active"]:
+    #         battery_state["battery20Warning_active"] = True
+    #         flipped20 = True
+
+    #     if battery_state["battery"] <= 5 and not battery_state["battery5Warning_active"]:
+    #         battery_state["battery5Warning_active"] = True
+    #         flipped5 = True
 
     if "battery charging station" in lowered:
         flipped20 = True
