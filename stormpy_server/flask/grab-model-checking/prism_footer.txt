@@ -1,11 +1,11 @@
-label "hand_delivery" = (lastAction = ACT_HAND_OBJ);
 label "everHeld_delivery" = (everHeld_OBJ);
-label "go_battery_charging_station" = (lastAction = ACT_GO_BATTERY_CHARGING_STATION);
+label "go_battery_charging_station" = (ever_WentCharger);
 label "battery20Warning" = (battery20Warning);
 label "battery5Warning" = (battery5Warning);
-label "broadcast_charger" = (lastSay = SAY_BROADCAST_CHARGER);
-label "ask_for_charger" = (lastSay = SAY_ASK_FOR_CHARGER);
-label "go_battery_charging_station_and_broadcast" = (lastAction = ACT_GO_BATTERY_CHARGING_STATION) & (lastSay = SAY_BROADCAST_CHARGER);
+label "broadcast_charger" = (ever_BroadcastedCharger);
+label "ask_for_charger" = (ever_AskedCharger);
+label "stop" = (ever_Stopped);
+label "go_battery_charging_station_and_broadcast" = (ever_WentCharger) & (ever_BroadcastedCharger);
 label "concurrent_hand_robotmove" = handedThisStep & robotMovedThisStep;
 label "concurrent_grab_robotmove" = grabbedThisStep & robotMovedThisStep;
 label "concurrent_objmove_robotmove" = movedThisStep & robotMovedThisStep;

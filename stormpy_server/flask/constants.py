@@ -44,6 +44,9 @@ OBJECT_CONST = {
     "target_parcel": "OBJ",
     "other_parcel":         "OBS",
     "battery_charging_station": "BATTERY_CHARGING_STATION",
+    "package_room": "PACKAGE_ROOM",
+    "activity_area": "ACTIVITY_AREA",
+    "elderly_room": "ELDERLY_ROOM",
     "broadcast_charger": "BROADCAST_CHARGER",
     "ask_for_charger": "ASK_FOR_CHARGER",
 }

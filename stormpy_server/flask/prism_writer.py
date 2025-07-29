@@ -45,12 +45,11 @@ def write_prism_for_program(prism_actions, program_id, out_folder, file_ts, batt
             guard, updates = base.split("->")
             update_parts = updates.strip().rstrip(";").split(" & ")
 
-            if "go_battery_charging_station" in prism_action and "broadcast" not in prism_action:
-                update_parts.append("(battery20Warning'=true)")
-            elif battery20_flip is True:
+            if battery20_flip is True:
                 update_parts.append("(battery20Warning'=true)")
             elif battery20_flip is False:
                 update_parts.append("(battery20Warning'=false)")
+
 
             if battery5_flip is True:
                 update_parts.append("(battery5Warning'=true)")
@@ -66,8 +65,6 @@ def write_prism_for_program(prism_actions, program_id, out_folder, file_ts, batt
     ["module action_sequence",
         f"\tpc : [0..{pc}] init 0;",
         "\theld : [0..2] init NONE;",
-        "\tlastAction: [0..8] init ACT_NONE;",
-        "\tlastSay: [0..2] init SAY_NONE;",
         *transitions,
         "endmodule"]
     )
@@ -89,6 +86,7 @@ def transition_seq(idx: int, action: str) -> str:
 
     verb = action.split("_")[0]
 
+    # TODO: lastAction should be removed for grab, put, hand, and move
     if verb == "grab":
         const = _const_for(action) # what to check - if const gives the right parameter
         guard   += " & held = NONE"
@@ -127,17 +125,19 @@ def transition_seq(idx: int, action: str) -> str:
     
     elif verb == "go":
         const = _const_for(action)
-        if const == "NONE":
-            updates += ["(lastAction'=ACT_NONE)"]
-        else:
-            updates += [f"(lastAction'=ACT_GO_{const})"]
+        if const == "BATTERY_CHARGING_STATION":
+            updates += ["(ever_WentCharger'=true)"]
 
     elif "say" in action:
         const = _const_for(action)
-        if const == "NONE":
-            updates += ["(lastSay'=SAY_NONE)", "(lastAction'=ACT_NONE)"]
-        else:
-            updates += [f"(lastSay'=SAY_{const})", "(lastAction'=ACT_NONE)"]
+        if const == "BROADCAST_CHARGER":
+            updates += ["(ever_BroadcastedCharger'=true)"]
+        elif const == "ASK_FOR_CHARGER":
+            updates += ["(ever_AskedCharger'=true)"]
+
+    elif "stop" in action:
+        updates += ["(ever_Stopped'=true)"]
+
     elif "" in action:
         return
     else:
@@ -164,6 +164,8 @@ def transition_concur(action, pc):
             updates += ["(battery20Warning'=true)"]
 
     for split_action in split_actions:
+
+        # TODO: lastAction should be removed for grab, put, hand, and move
 
         # can hit multiple if conditions
         if "grab" in split_action:
@@ -213,27 +215,21 @@ def transition_concur(action, pc):
         if "move" in split_action or "go" in split_action:
             const = _const_for(split_action)
             updates += ["(robotMovedThisStep'=true)"] 
-        
-        # if "go" in split_action:
-        #     print("has go")
-        #     const = _const_for(split_action)
-        #     print("const for go, ", const)
 
-        #     if const == "NONE":
-        #         updates += ["(lastAction'=ACT_NONE)"]
-        #     else:
-        #         updates += [f"(lastAction'=ACT_GO_{const})"]
-                
-
+        if "go_to_battery_charging_station" in split_action:
+            updates += ["(ever_WentCharger'=true)"]
+            
         if "say" in split_action:
-            print("has say")
             const = _const_for(split_action)
-            print("const for say, ", const)
+            
+            if "broadcast_charger" in split_action:
+                updates += ["(ever_BroadcastedCharger'=true)"]
 
-            if const == "NONE":
-                updates += ["(lastSay'=SAY_NONE)"]
-            else:
-                updates += [f"(lastSay'=SAY_{const})"]
+            if "ask_for_charger" in split_action:
+                updates += ["(ever_AskedCharger'=true)"]
+
+        if "stop" in split_action:
+            updates += ["(ever_Stopped'=true)"]
 
     updates += ["(lastAction'=ACT_NONE)"]
 
@@ -272,11 +268,11 @@ def _const_for(sub_action: str) -> str:
     if not tok:
         return "NONE"
 
-    print("what is tok, ", tok)
+    #print("what is tok, ", tok)
     # 3) try longest-to-shortest suffix against the dictionary
     for start in range(len(tok)):
         key = "_".join(tok[start:]).lower()         # longest first
-        print("what is key, ", key)
+        #print("what is key, ", key)
         if key in OBJECT_CONST:
             return OBJECT_CONST[key]
 

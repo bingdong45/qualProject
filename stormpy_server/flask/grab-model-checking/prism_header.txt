@@ -12,6 +12,7 @@ const int ACT_MOVE_OBS = 4;
 const int ACT_HAND_OBJ = 5;
 const int ACT_HAND_OBS = 6;
 const int ACT_GO_BATTERY_CHARGING_STATION = 7;
+const int ACT_STOP = 8;
 
 const int SAY_NONE = 0;
 const int SAY_BROADCAST_CHARGER = 1;
@@ -19,6 +20,12 @@ const int SAY_ASK_FOR_CHARGER = 2;
 
 global everHeld_OBJ : bool init false;
 global everHeld_OBS : bool init false;
+
+global ever_WentCharger : bool init false;
+global ever_Stopped: bool init false;
+
+global ever_BroadcastedCharger : bool init false;
+global ever_AskedCharger : bool init false;
 
 global handedThisStep  : bool init false;
 global grabbedThisStep : bool init false;

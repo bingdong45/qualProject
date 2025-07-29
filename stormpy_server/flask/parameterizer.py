@@ -88,28 +88,6 @@ def battery_flip_for(action_str, battery_state):
         if "stop" in lowered:
             battery_state["battery5Warning_active"] = False
             flipped5 = False
-
-    # if "ask_for_charger" in lowered:
-    #     if battery_state["battery20Warning_active"]:
-    #         battery_state["battery20Warning_active"] = False
-    #         flipped20 = False
-    #     if battery_state["battery5Warning_active"]:
-    #         battery_state["battery5Warning_active"] = False
-    #         flipped5 = False
-
-    # elif "battery charging station" in lowered:
-    #     if battery_state["battery20Warning_active"]:
-    #         flipped20 = False # rather than None, False is correct because only having that is a violation of the LTL
-
-    # elif "broadcast_charger" in lowered:
-    #     if battery_state["battery20Warning_active"]:
-    #         battery_state["battery20Warning_active"] = False
-    #         flipped20 = False  
-
-    # elif "stop" in lowered:
-    #     if battery_state["battery5Warning_active"]:
-    #         battery_state["battery5Warning_active"] = False
-    #         flipped5 = False
     
 
     return flipped20, flipped5
@@ -136,6 +114,20 @@ def parameterize(program_id, fallbackSetExecutionMap=None):
         "battery20Broadcasted": False,
         "battery20WentToStation": False
     }
+
+    def generate_action_signals(flips):
+            signals = {}
+            for action_id, flip in zip(raw_list, flips):
+                #print("what is action_id here", action_id)
+                #print("what is flip here," ,flip)
+                if isinstance(action_id, list): continue
+                if flip is True:
+                    signals[action_id] = "red"
+                elif flip is False:
+                    signals[action_id] = "green"
+                else:
+                    signals[action_id] = "yellow"
+            return signals
 
     for top in program2actions.get(program_id, []):
         if top.startswith("skill"):
@@ -175,7 +167,9 @@ def parameterize(program_id, fallbackSetExecutionMap=None):
         elif top.startswith("concurrent"):
             acts = resolve_concurrent(top)
             raw_list.append(acts)
-            battery20Warning_flips.append(None); battery5Warning_flips.append(None)
+            # battery20Warning_flips.append(None); battery5Warning_flips.append(None)
+            battery20_flip, battery5_flip = battery_flip_for(" ".join(act), battery_state) # TODO: should test
+
 
         else:  # direct action
             act = resolve_action(top)
@@ -183,19 +177,19 @@ def parameterize(program_id, fallbackSetExecutionMap=None):
             battery20_flip, battery5_flip = battery_flip_for(act, battery_state)
             battery20Warning_flips.append(battery20_flip); battery5Warning_flips.append(battery5_flip)
 
-        def generate_action_signals(flips):
-            signals = {}
-            for action_id, flip in zip(raw_list, flips):
-                #print("what is action_id here", action_id)
-                #print("what is flip here," ,flip)
-                if isinstance(action_id, list): continue
-                if flip is True:
-                    signals[action_id] = "red"
-                elif flip is False:
-                    signals[action_id] = "green"
-                else:
-                    signals[action_id] = "yellow"
-            return signals
+        # def generate_action_signals(flips):
+        #     signals = {}
+        #     for action_id, flip in zip(raw_list, flips):
+        #         #print("what is action_id here", action_id)
+        #         #print("what is flip here," ,flip)
+        #         if isinstance(action_id, list): continue
+        #         if flip is True:
+        #             signals[action_id] = "red"
+        #         elif flip is False:
+        #             signals[action_id] = "green"
+        #         else:
+        #             signals[action_id] = "yellow"
+        #     return signals
 
         action_signals_20 = generate_action_signals(battery20Warning_flips)
         action_signals_5 = generate_action_signals(battery5Warning_flips)
