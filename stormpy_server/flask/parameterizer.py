@@ -35,7 +35,6 @@ def resolve_concurrent(cid):
     return actions
 
 def battery_flip_for(action_str, battery_state):
-    # TODO: currently ambiguous use of battery_state (use for fix to denote which error is currently active)
 
     lowered = action_str.lower() #TODO: this is currently raw string (before namify)
     #print("what is lowered, ", lowered)
@@ -54,29 +53,64 @@ def battery_flip_for(action_str, battery_state):
         elif battery_state["battery"] <= 20 and not battery_state["battery20Warning_active"]:
             battery_state["battery20Warning_active"] = True
             flipped20 = True
-        
 
-    # if ("1 grid" in lowered) or ("go" in lowered and not "charge" in lowered):
-    #     # TODO: I should read from the frontend instead of hardcoding in the end
-    #     battery_state["battery"] -= 80
-    #     if battery_state["battery"] <= 20 and not battery_state["battery20Warning_active"]:
-    #         battery_state["battery20Warning_active"] = True
-    #         flipped20 = True
+    if "stop" in lowered:
+        battery_state["stopped"] = True
 
-    #     if battery_state["battery"] <= 5 and not battery_state["battery5Warning_active"]:
-    #         battery_state["battery5Warning_active"] = True
-    #         flipped5 = True
+    if "broadcast_charger" in lowered:
+        battery_state["battery20Broadcasted"] = True
 
-    if "battery charging station" in lowered:
-        flipped20 = True
+    if "go_battery_charging_station" in lowered:
+        battery_state["battery20WentToStation"] = True
 
-    elif "broadcast_charger" in lowered:
-        battery_state["battery20Warning_active"] = False
-        flipped20 = False  
+    if "go_battery_charging_station_and_broadcast" in lowered:
+        battery_state["battery20Broadcasted"] = True
+        battery_state["battery20WentToStation"] = True
+
+
+    if "ask_for_charger" in lowered:
+        if battery_state["battery20Warning_active"]:
+            battery_state["battery20Warning_active"] = False
+            flipped20 = False
+        if battery_state["battery5Warning_active"] and battery_state.get("stopped"):
+            battery_state["battery5Warning_active"] = False
+            flipped5 = False
+
+    elif battery_state["battery20Warning_active"]:
+        if battery_state.get("stopped"):
+            # Option 2 or 3
+            if battery_state["battery20Broadcasted"] and battery_state["battery20WentToStation"]:
+                battery_state["battery20Warning_active"] = False
+                flipped20 = False
+
     
-    elif "ask_for_charger" in lowered:
-        battery_state["battery5Warning_active"] = False
-        flipped5 = False
+    if battery_state["battery5Warning_active"]:
+        if "stop" in lowered:
+            battery_state["battery5Warning_active"] = False
+            flipped5 = False
+
+    # if "ask_for_charger" in lowered:
+    #     if battery_state["battery20Warning_active"]:
+    #         battery_state["battery20Warning_active"] = False
+    #         flipped20 = False
+    #     if battery_state["battery5Warning_active"]:
+    #         battery_state["battery5Warning_active"] = False
+    #         flipped5 = False
+
+    # elif "battery charging station" in lowered:
+    #     if battery_state["battery20Warning_active"]:
+    #         flipped20 = False # rather than None, False is correct because only having that is a violation of the LTL
+
+    # elif "broadcast_charger" in lowered:
+    #     if battery_state["battery20Warning_active"]:
+    #         battery_state["battery20Warning_active"] = False
+    #         flipped20 = False  
+
+    # elif "stop" in lowered:
+    #     if battery_state["battery5Warning_active"]:
+    #         battery_state["battery5Warning_active"] = False
+    #         flipped5 = False
+    
 
     return flipped20, flipped5
 
@@ -97,7 +131,10 @@ def parameterize(program_id, fallbackSetExecutionMap=None):
     battery_state = {
         "battery": 100,
         "battery20Warning_active": False,
-        "battery5Warning_active": False
+        "battery5Warning_active": False,
+        "stopped": False,
+        "battery20Broadcasted": False,
+        "battery20WentToStation": False
     }
 
     for top in program2actions.get(program_id, []):
