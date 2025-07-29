@@ -133,6 +133,16 @@ def receive_data():
         signal = data.get("value")  
         print("signal for sensor error - scenario2", signal)
         return jsonify({"status": "scenario2_error"}), 200
+
+    elif op == "scenario3_error":
+        signal = data.get("value")  
+        print("signal for sensor error - scenario3", signal)
+        return jsonify({"status": "scenario3_error"}), 200
+    
+    elif op == "scenario4_error":
+        signal = data.get("value")  
+        print("signal for sensor error - scenario4", signal)
+        return jsonify({"status": "scenario4_error"}), 200
     
 
 if __name__ == "__main__":
