@@ -136,13 +136,24 @@ def receive_data():
 
     elif op == "scenario3_error":
         signal = data.get("value")  
-        print("signal for sensor error - scenario3", signal)
+        print("signal for person block error - scenario3", signal)
         return jsonify({"status": "scenario3_error"}), 200
     
     elif op == "scenario4_error":
         signal = data.get("value")  
-        print("signal for sensor error - scenario4", signal)
+        print("signal for too heavy error - scenario4", signal)
         return jsonify({"status": "scenario4_error"}), 200
+    
+    elif op == "scenario5_cartblock":
+        signal = data.get("value")
+        print("signal for cart block error - scenario5", signal)
+        return jsonify({"status": "scenario5_cartblock"}), 200
+
+    elif op == "scenario5_packageblock":
+        signal = data.get("value")
+        print("signal for package block error - scenario5", signal)
+        return jsonify({"status": "scenario5_packageblock"}), 200
+
     
 
 if __name__ == "__main__":
