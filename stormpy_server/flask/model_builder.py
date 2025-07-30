@@ -447,7 +447,7 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, programData):
             # fire model checking when action/parameter addition, fallbackType reordering
             # TODO: maybe switch parameterize and namify order
 
-            raw_list, battery20_flips, battery5_flips, action_signals_20, action_signals_5 = parameterize(program_id)
+            raw_list, battery20_flips, battery5_flips, sensor_flips, action_signals_20, action_signals_5, sensor_signals = parameterize(program_id)
             #print("RAW_LIST in full parameterize, ", raw_list)
 
 
@@ -469,7 +469,7 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, programData):
 
             
             # Parameterize again now with fallbackSetExecutionMap
-            raw_list, battery20_flips, battery5_flips, action_signals_20, action_signals_5 = parameterize(
+            raw_list, battery20_flips, battery5_flips, sensor_flips, action_signals_20, action_signals_5, sensor_signals = parameterize(
                         program_id,
                         fallbackSetExecutionMap=fallbackSetExecutionMap
                     ) # TODO: okay this seems like a deeper issue... generating 
@@ -480,6 +480,8 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, programData):
 
             print(f"\n[BATTERY20_FLIPS for {program_id}]\n", battery20_flips)
             print(f"\n[BATTERY5_FLIPS for {program_id}]\n", battery5_flips)
+            print(f"\n[SENSOR_FLIPS for {program_id}]\n", sensor_flips)
+
 
             # print("what is action_signals_20, ", action_signals_20)
 
@@ -507,20 +509,27 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, programData):
             # print("this is active_error_signals, ", active_error_signals)
             active_error_signals = {}
 
-            # TODO: not just True but also having False means that it got resolved, so maybe do
+            # not just True but also having False means that it got resolved, so maybe do
             # if True in battery20_flips and False not in battery20_flips?
-            if True in battery20_flips:
+            if True in battery20_flips and False not in battery20_flips:
                 fallback_ids_20, fallbackType2signals_20, fallbackType2overallSignal_20 = compute_fallback_signals_for_set(current_fallbackSetId, action_signals_20)
                 active_error_signals["battery20Warning"] = {
                     "fallbackType2signals": fallbackType2signals_20,
                     "fallbackType2overallSignal": fallbackType2overallSignal_20,
                 }
 
-            if True in battery5_flips:
+            if True in battery5_flips and False not in battery20_flips:
                 fallback_ids_5, fallbackType2signals_5, fallbackType2overallSignal_5= compute_fallback_signals_for_set(current_fallbackSetId, action_signals_5)
                 active_error_signals["battery5Warning"] = {
                     "fallbackType2signals": fallbackType2signals_5,
                     "fallbackType2overallSignal": fallbackType2overallSignal_5,
+                }
+
+            if True in sensor_flips and False not in sensor_flips:
+                fallback_ids_sensor, fallbackType2signals_sensor, fallbackType2overallSignal_sensor= compute_fallback_signals_for_set(current_fallbackSetId, sensor_signals)
+                active_error_signals["sensorWarning"] = {
+                    "fallbackType2signals": fallbackType2signals_sensor,
+                    "fallbackType2overallSignal": fallbackType2overallSignal_sensor,
                 }
 
             print("this is active_error_signals, ", active_error_signals) # the if True ones are making it empty in the middle (when N)
@@ -741,9 +750,9 @@ def revise_model(deleted_thing_id, deleted_from_parentId, programData):
                         break
                 break
 
-    for program_id, children in program2actions.items():
+    for program_id, _ in program2actions.items():
 
-        raw_list, battery20_flips, battery5_flips, action_signals_20, action_signals_5 = parameterize(program_id)
+        raw_list, battery20_flips, battery5_flips, sensor_flips, action_signals_20, action_signals_5, sensor_signals = parameterize(program_id)
         
         
         # Build fallbackSetExecutionMap using action_signals
@@ -753,7 +762,8 @@ def revise_model(deleted_thing_id, deleted_from_parentId, programData):
             fallback_ids = fallbackSet2fallback[fallbackSetId]
             
             for error_type, signal_map in [("battery20Warning", action_signals_20),
-                                        ("battery5Warning", action_signals_5)]:
+                                        ("battery5Warning", action_signals_5),
+                                        ("sensorWarning", sensor_signals)]:
                 for fid in fallback_ids:
                     signal = get_signal_for_fallbackType(fid, signal_map)
                     if signal == "green":
@@ -763,7 +773,7 @@ def revise_model(deleted_thing_id, deleted_from_parentId, programData):
         #print("fallbackSetExecutionMap, ", fallbackSetExecutionMap)
 
         # Parameterize again now with fallbackSetExecutionMap
-        raw_list, battery20_flips, battery5_flips, action_signals_20, action_signals_5 = parameterize(
+        raw_list, battery20_flips, battery5_flips, sensor_flips, action_signals_20, action_signals_5, sensor_signals = parameterize(
                     program_id,
                     fallbackSetExecutionMap=fallbackSetExecutionMap
                 )
@@ -791,12 +801,15 @@ def revise_model(deleted_thing_id, deleted_from_parentId, programData):
         results = model_check_program(prism_actions, program_id) # model check applies to all cases when deletion
 
         active_error_signals = []
-        # TODO: not just True but also having False means that it got resolved, so maybe do
+        # not just True but also having False means that it got resolved, so maybe do
             # if True in battery20_flips and False not in battery20_flips?
-        if True in battery20_flips:
+        if True in battery20_flips and False not in battery20_flips:
             active_error_signals.append(("battery20Warning", action_signals_20))
-        if True in battery5_flips:
+        if True in battery5_flips and False not in battery5_flips:
             active_error_signals.append(("battery5Warning", action_signals_5))
+
+        if True in sensor_flips and False not in sensor_flips:
+            active_error_signals.append(("sensorWarning", sensor_signals))
 
         fallbackset_signal_updates = []
 

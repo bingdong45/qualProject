@@ -11,3 +11,10 @@ action2param = defaultdict(str)
 battery20Warning = False
 battery5Warning = False
 chargePending = False
+
+sensorErrorSignalActive = False
+
+# def set_sensor_signal_flag(val):
+#     global sensorErrorSignalActive
+#     sensorErrorSignalActive = val
+

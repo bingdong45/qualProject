@@ -26,6 +26,8 @@ ID2NAME = {
     "fasterStretchType": "Move Faster",
     "skillType": "Action Cluster",
     "handObjToType": "Hand To",
+    "lookForType": "Look For Object",
+    "resetCameraType": "Reset Camera",
 
 }
 VERBS = set(name.split()[0].lower() for name in ID2NAME.values())
@@ -37,7 +39,8 @@ PARAM_ACCEPTING_TYPES = {
     "sayType",
     "moveForwardType",
     "rotateType",
-    "toLocationType"
+    "toLocationType",
+    "lookForType",
 }
 
 OBJECT_CONST = {                     
@@ -61,5 +64,5 @@ CHI = ZoneInfo("America/Chicago")
 
 ACTIONS = {
     "toLocationType", "moveForwardType", "rotateType", "grabType", "putAsideType",
-    "handObjToType", "sayType", "stopStretchType", "saveLogStretchType"
+    "handObjToType", "sayType", "stopStretchType", "saveLogStretchType", "lookForType", "resetCameraType"
 }

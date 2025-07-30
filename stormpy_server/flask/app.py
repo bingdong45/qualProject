@@ -132,6 +132,13 @@ def receive_data():
     elif op == "scenario2_error":
         signal = data.get("value")  
         print("signal for sensor error - scenario2", signal)
+        if signal:
+            global sensorErrorSignalActive
+            
+            sensorErrorSignalActive = True
+        #set_sensor_signal_flag(True if signal else False)
+        print("changed sensor flag?, ", sensorErrorSignalActive)
+
         return jsonify({"status": "scenario2_error"}), 200
 
     elif op == "scenario3_error":
