@@ -1,19 +1,20 @@
-from store import *
+#from store import *
+import store
 import re
 
 def resolve_action(action_id):
         """Attach param to action if any."""
-        param = action2param.get(action_id, "")
+        param = store.action2param.get(action_id, "")
         return f"{action_id}_{param}" if param else action_id
 
 def resolve_skill(skill_id):
     """Convert each action in a skill into its param-augmented form."""
-    return [resolve_action(aid) for aid in seq2actions.get(skill_id, [])]
+    return [resolve_action(aid) for aid in store.seq2actions.get(skill_id, [])]
 
 def resolve_fallback(fb_id):
     """Convert fallback into a list of resolved actions or skills."""
     result = []
-    for c in fallback2components.get(fb_id, []):
+    for c in store.fallback2components.get(fb_id, []):
         if c.startswith("skill"):
             result.extend(resolve_skill(c))
         elif c.startswith("concurrent"):
@@ -26,13 +27,13 @@ def resolve_fallback(fb_id):
 def resolve_fallback_set(fallback_set_id):
     """Given a fallbackSetType, return flattened list of fallbackType actions"""
     result = []
-    for fallback_id in fallbackSet2fallback.get(fallback_set_id, []):
+    for fallback_id in store.fallbackSet2fallback.get(fallback_set_id, []):
         result.extend(resolve_fallback(fallback_id))
     return result
 
 def resolve_concurrent(cid):
     """Return one list of param-augmented actions for concurrent block."""
-    actions = [resolve_action(aid) for aid in concurrent2actions.get(cid, [])]
+    actions = [resolve_action(aid) for aid in store.concurrent2actions.get(cid, [])]
     return actions
 
 
@@ -188,7 +189,7 @@ def parameterize(program_id, fallbackSetExecutionMap=None):
 
     sensor_flips = []
 
-    print("this is sensorErrorSignalActive from checkpoint, ", sensorErrorSignalActive)
+    print("this is sensorErrorSignalActive from checkpoint now this should read normally, ", store.sensorErrorSignalActive)
 
     error_state = {
         # battery related
@@ -200,10 +201,12 @@ def parameterize(program_id, fallbackSetExecutionMap=None):
         "battery20WentToStation": False,
 
         # sensor error related
-        "sensorError_signal": sensorErrorSignalActive,
+        "sensorError_signal": store.sensorErrorSignalActive,
         "sensorError_active": False,
-        "askedPerson": False,
-        "resetAndLookedAgain": False,
+        "sensorStopped": False,
+        "sensorReset": False,
+        "sensorLookedAgain": False,
+        "sensorAskedPerson": False,
     }
 
     def generate_action_signals(flips):
@@ -231,7 +234,7 @@ def parameterize(program_id, fallbackSetExecutionMap=None):
                         signals[action_id] = "yellow"
             return signals
 
-    for top in program2actions.get(program_id, []):
+    for top in store.program2actions.get(program_id, []):
         if top.startswith("skill"):
             for act in resolve_skill(top):
                 raw_list.append(act)

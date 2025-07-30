@@ -2,7 +2,8 @@ from flask import Flask, request, jsonify
 from flask_cors import CORS
 
 from model_builder import *
-from store import *
+#from store import *
+import store
 
 import os
 
@@ -24,14 +25,41 @@ with open(full_template_file_path, "r") as file:
 
 # Main function 3
 def handle_battery(level, value):
-    global battery20Warning, battery5Warning
+    #global battery20Warning, battery5Warning
 
     value = bool(value)
 
     if level == 20:
-        battery20Warning = value
+        store.battery20Warning = value
     elif level == 5:
-        battery5Warning = value
+        store.battery5Warning = value
+
+    # return {
+    # "fallbackSetId": fallbackSetId,
+    # "fallbacks": fallbackSet2fallback[fallbackSetId]}
+    return {
+    "violations": [],
+    "clean": False, # differentiate from model checking case + should also send so that "undefined" is not overriden by True/False
+    "charge_pending": False,
+    "fallbackSetSignals": [],
+    "currentFallbackTypeId": ""
+    }
+
+# Main function 4
+def handle_sensor(signal):
+    #global sensorErrorSignalActive
+
+    signal = bool(signal)
+
+    if signal:
+        store.sensorErrorSignalActive = True
+    else:
+        store.sensorErrorSignalActive = False
+
+    # if level == 20:
+    #     battery20Warning = value
+    # elif level == 5:
+    #     battery5Warning = value
 
     # return {
     # "fallbackSetId": fallbackSetId,
@@ -132,12 +160,16 @@ def receive_data():
     elif op == "scenario2_error":
         signal = data.get("value")  
         print("signal for sensor error - scenario2", signal)
-        if signal:
-            global sensorErrorSignalActive
+        # if signal:
+        #     global sensorErrorSignalActive
             
-            sensorErrorSignalActive = True
-        #set_sensor_signal_flag(True if signal else False)
-        print("changed sensor flag?, ", sensorErrorSignalActive)
+        #     sensorErrorSignalActive = True
+        # #set_sensor_signal_flag(True if signal else False)
+        # print("changed sensor flag?, ", sensorErrorSignalActive)
+
+        handle_sensor(signal)
+
+        print("this should have changed, ", store.sensorErrorSignalActive)
 
         return jsonify({"status": "scenario2_error"}), 200
 
