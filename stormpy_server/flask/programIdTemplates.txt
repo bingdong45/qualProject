@@ -30,6 +30,7 @@ program-584de43e-adaa-4801-a23b-bca38e211365
 program-684de43e-adaa-4801-a23b-bca38e211365
 program-784de43e-adaa-4801-a23b-bca38e211365
 program-884de43e-adaa-4801-a23b-bca38e211365
+resetCameraType-ac66cf2d-fbf7-45eb-b428-9437900b80dc
 robotWorkZone
 robotiq_85_base_link
 robotiq_85_left_finger_link
