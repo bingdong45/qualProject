@@ -67,7 +67,7 @@ def battery_flip_for_concurrent(acts, battery_state):
 def battery_flip_for(action_str, battery_state):
 
     lowered = action_str.lower() #TODO: this is currently raw string (before namify)
-    #print("what is lowered, ", lowered)
+    print("what is lowered, ", lowered)
 
     flipped20 = None
     flipped5 = None
@@ -87,18 +87,21 @@ def battery_flip_for(action_str, battery_state):
     if "stop" in lowered:
         battery_state["stopped"] = True
 
-    if "broadcast_charger" in lowered:
+    if "broadcast_charger" in lowered or "broadcast charger" in lowered:
         battery_state["battery20Broadcasted"] = True
 
-    if "go_battery_charging_station" in lowered:
+    if "go_battery_charging_station" in lowered or "battery charging station" in lowered:
         battery_state["battery20WentToStation"] = True
 
 
-    if "ask_for_charger" in lowered:
+    if "ask_for_charger" in lowered or "ask for charger" in lowered:
         if battery_state["battery20Warning_active"]:
             battery_state["battery20Warning_active"] = False
             flipped20 = False
-        if battery_state["battery5Warning_active"] and battery_state.get("stopped"):
+        # if battery_state["battery5Warning_active"] and battery_state.get("stopped"):
+        #     battery_state["battery5Warning_active"] = False
+        #     flipped5 = False
+        if battery_state["battery5Warning_active"]:
             battery_state["battery5Warning_active"] = False
             flipped5 = False
 
@@ -112,6 +115,8 @@ def battery_flip_for(action_str, battery_state):
                 flipped20 = True  # Attempted partial fix
             else:
                 flipped20 = None
+        elif battery_state["battery20WentToStation"] and not battery_state.get("battery20Broadcasted"):
+            flipped20 = True
 
     
     if battery_state["battery5Warning_active"]:
