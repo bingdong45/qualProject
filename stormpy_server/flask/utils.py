@@ -28,6 +28,9 @@ def format_param_str(param_str):
     return main  # You could add type info too if needed
        
 def namify_entry(entry):
+    if not entry:
+        return ""
+    
     if isinstance(entry, list):
         # Nested structure like [say, putAside]
         nested = [namify_entry(e) for e in entry]
@@ -53,6 +56,8 @@ def namify_entry(entry):
 def namify(raw_list):
     result = []
     for item in raw_list:
+        if not item:
+            continue
         if isinstance(item, list):
             result.append(namify_entry(item))  # Join and flatten nested
         else:

@@ -17,6 +17,7 @@ def resolve_fallback(fb_id):
         if c.startswith("skill"):
             result.extend(resolve_skill(c))
         elif c.startswith("concurrent"):
+            print("what is resolve_concurrent(c) <- hitting this in concurrent - only to, AND to-with parameters, ", resolve_concurrent(c))
             result.append(resolve_concurrent(c))  # group
         else:
             result.append(resolve_action(c))
@@ -33,6 +34,30 @@ def resolve_concurrent(cid):
     """Return one list of param-augmented actions for concurrent block."""
     actions = [resolve_action(aid) for aid in concurrent2actions.get(cid, [])]
     return actions
+
+def battery_flip_for_concurrent(acts, battery_state):
+    flipped20 = None
+    flipped5 = None
+
+    pre_battery20 = battery_state["battery20Warning_active"]
+    pre_battery5 = battery_state["battery5Warning_active"]
+
+    full_action_string = "_".join(acts).lower()
+    print("full_action_string, ", full_action_string)
+    print("pre_battery20, ", pre_battery20)
+
+    if pre_battery20 and (full_action_string.startswith("tolocationtype") and "speechtype" in full_action_string 
+                          and "battery charging station" in full_action_string and "broadcast_charger" in full_action_string):
+        battery_state["battery20Warning_active"] = False
+        flipped20 = False
+
+    if pre_battery5 and "stop" in full_action_string:
+        battery_state["battery5Warning_active"] = False
+        flipped5 = False
+
+    print("final flipped20, flipped5", flipped20, flipped5)
+    return flipped20, flipped5
+
 
 def battery_flip_for(action_str, battery_state):
 
@@ -63,7 +88,8 @@ def battery_flip_for(action_str, battery_state):
     if "go_battery_charging_station" in lowered:
         battery_state["battery20WentToStation"] = True
 
-    if "go_battery_charging_station_and_broadcast" in lowered:
+    # like this is not going to happen
+    if "go_battery_charging_station_stretch_say_broadcast_charger" in lowered: #TODO - remove?
         battery_state["battery20Broadcasted"] = True
         battery_state["battery20WentToStation"] = True
 
@@ -120,13 +146,24 @@ def parameterize(program_id, fallbackSetExecutionMap=None):
             for action_id, flip in zip(raw_list, flips):
                 #print("what is action_id here", action_id)
                 #print("what is flip here," ,flip)
-                if isinstance(action_id, list): continue
-                if flip is True:
-                    signals[action_id] = "red"
-                elif flip is False:
-                    signals[action_id] = "green"
+                if isinstance(action_id, list): 
+                    #print("this is action_id in generate_action_signals, ", action_id)
+
+                    for sub_action in action_id:
+                        if flip is True:
+                            signals[sub_action] = "red"
+                        elif flip is False:
+                            signals[sub_action] = "green"
+                        else:
+                            signals[sub_action] = "yellow"
+
                 else:
-                    signals[action_id] = "yellow"
+                    if flip is True:
+                        signals[action_id] = "red"
+                    elif flip is False:
+                        signals[action_id] = "green"
+                    else:
+                        signals[action_id] = "yellow"
             return signals
 
     for top in program2actions.get(program_id, []):
@@ -139,8 +176,11 @@ def parameterize(program_id, fallbackSetExecutionMap=None):
         elif top.startswith("fallbackType"):
             for act in resolve_fallback(top):
                 if isinstance(act, list):  # concurrent group
-                    raw_list.append(act)
-                    battery20Warning_flips.append(None); battery5Warning_flips.append(None)
+                    if act:
+                        raw_list.append(act)
+                        # battery20Warning_flips.append(None); battery5Warning_flips.append(None)
+                        battery20_flip, battery5_flip = battery_flip_for_concurrent(act, battery_state) # TODO: should test
+                        battery20Warning_flips.append(battery20_flip); battery5Warning_flips.append(battery5_flip)
                 else:
                     raw_list.append(act)
                     battery20_flip, battery5_flip = battery_flip_for(act, battery_state)
@@ -157,8 +197,12 @@ def parameterize(program_id, fallbackSetExecutionMap=None):
 
             for act in resolved:
                 if isinstance(act, list):
-                    raw_list.append(act)
-                    battery20Warning_flips.append(None); battery5Warning_flips.append(None)
+                    print("this is act from concurrent calling battery_flip_for_concurrent, ", act)
+                    if act:
+                        raw_list.append(act)
+                        # battery20Warning_flips.append(None); battery5Warning_flips.append(None)
+                        battery20_flip, battery5_flip = battery_flip_for_concurrent(act, battery_state) # TODO: should test
+                        battery20Warning_flips.append(battery20_flip); battery5Warning_flips.append(battery5_flip)
                 else:
                     raw_list.append(act)
                     battery20_flip, battery5_flip = battery_flip_for(act, battery_state)
@@ -166,9 +210,11 @@ def parameterize(program_id, fallbackSetExecutionMap=None):
 
         elif top.startswith("concurrent"):
             acts = resolve_concurrent(top)
-            raw_list.append(acts)
-            # battery20Warning_flips.append(None); battery5Warning_flips.append(None)
-            battery20_flip, battery5_flip = battery_flip_for(" ".join(act), battery_state) # TODO: should test
+            if acts:
+                raw_list.append(acts)
+                # battery20Warning_flips.append(None); battery5Warning_flips.append(None)
+                battery20_flip, battery5_flip = battery_flip_for_concurrent(acts, battery_state) # TODO: should test
+                battery20Warning_flips.append(battery20_flip); battery5Warning_flips.append(battery5_flip)
 
 
         else:  # direct action
@@ -191,9 +237,10 @@ def parameterize(program_id, fallbackSetExecutionMap=None):
         #             signals[action_id] = "yellow"
         #     return signals
 
+        print("this is battery20Warning_flips, output from concurrent battery flip, ", battery20Warning_flips)
         action_signals_20 = generate_action_signals(battery20Warning_flips)
         action_signals_5 = generate_action_signals(battery5Warning_flips)
 
-
+        #print("debugging action_signals_20 from parameterize, ", action_signals_20)
     return raw_list, battery20Warning_flips, battery5Warning_flips, action_signals_20, action_signals_5
 

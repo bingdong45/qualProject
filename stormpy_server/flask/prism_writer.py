@@ -29,7 +29,9 @@ def write_prism_for_program(prism_actions, program_id, out_folder, file_ts, batt
             if any(part in ID2NAME[typ].lower().replace(" ", "_") for typ in PARAM_ACCEPTING_TYPES)
         ]
 
-        if len(matching_types) >= 4:
+        #print("these are matching types, ", matching_types)
+
+        if len(matching_types) >= 3:
             print("concurrent")
             #print("prism_action, matching_types, ", prism_action, matching_types)
             #transitions.append(transition_concur(prism_action, pc)) 
@@ -154,14 +156,14 @@ def transition_concur(action, pc):
     print("split_actions, ", split_actions)
 
     # only concurrent action pair that denotes context-aware battery charging
-    has_broadcast = any("broadcast" in a for a in split_actions)
-    has_go_charger = any("go_to_battery_charging_station" in a for a in split_actions)
+    # has_broadcast = any("broadcast" in a for a in split_actions)
+    # has_go_charger = any("go_battery_charging_station" in a for a in split_actions)
 
-    if has_go_charger:
-        if has_broadcast:
-            updates += ["(battery20Warning'=false)"]
-        else:
-            updates += ["(battery20Warning'=true)"]
+    # if has_go_charger:
+    #     if has_broadcast:
+    #         updates += ["(battery20Warning'=false)"]
+    #     else:
+    #         updates += ["(battery20Warning'=true)"]
 
     for split_action in split_actions:
 
@@ -216,7 +218,7 @@ def transition_concur(action, pc):
             const = _const_for(split_action)
             updates += ["(robotMovedThisStep'=true)"] 
 
-        if "go_to_battery_charging_station" in split_action:
+        if "go_battery_charging_station" in split_action:
             updates += ["(ever_WentCharger'=true)"]
             
         if "say" in split_action:
@@ -231,7 +233,7 @@ def transition_concur(action, pc):
         if "stop" in split_action:
             updates += ["(ever_Stopped'=true)"]
 
-    updates += ["(lastAction'=ACT_NONE)"]
+    #updates += ["(lastAction'=ACT_NONE)"]
 
     # in summary, concurrent actions: 
     # 1) can't hand and robot move, can't grab and robot move, can't object move and robot move (safety), 

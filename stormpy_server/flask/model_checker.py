@@ -39,7 +39,7 @@ def model_check_program(prism_actions, program_id, battery20_flips, battery5_fli
     for state in model.states:
         active_labels.update(model.labeling.get_labels_of_state(state))
 
-        print("active_labels, ", active_labels)
+        #print("active_labels, ", active_labels)
 
         keyword_set |= {label.lower() for label in active_labels}
 
@@ -69,7 +69,7 @@ def model_check_program(prism_actions, program_id, battery20_flips, battery5_fli
                     if kw in f:
                         formulas.add(f)
 
-    print("keyword_set, ", keyword_set)
+    #print("keyword_set, ", keyword_set)
     #print("formulas, ", formulas)
             
 
@@ -132,6 +132,6 @@ def explain_ltl(action_sequence, ltl_props):
         messages=messages,
         temperature=0.2,
     )
-    print("reply, ", reply)
+    #print("reply, ", reply)
     return reply.choices[0].message.content.strip()
 

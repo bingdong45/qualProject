@@ -4,7 +4,7 @@ from constants import ACTIONS, PARAM_ACCEPTING_TYPES, CLASSIFY_SYSTEM_PROMPT
 from openai import OpenAI
 import os
 
-from parameterizer import parameterize, resolve_fallback
+from parameterizer import *
 from utils import starts_with_any, namify
 from model_checker import model_check_program
 
@@ -19,13 +19,22 @@ def get_signal_for_fallbackType(fallbackTypeId, action_signals):
 
     for a in actions:
         if isinstance(a, list):  # concurrent group 
-            continue
-        sig = action_signals.get(a)
-        if sig:
-            signal_list.append(sig)
+            for sub_a in a:
+                sig = action_signals.get(sub_a)
+                if sig:
+                    signal_list.append(sig)
+                    #print("signal list, incremental, ", signal_list)
 
+        else:
+            sig = action_signals.get(a)
+            if sig:
+                signal_list.append(sig)
+
+    
     if not signal_list:
         return None
+    
+    print("signal list, final, ", signal_list)
 
     if signal_list[-1] == "green":
         return "green"
@@ -36,16 +45,74 @@ def get_signal_for_fallbackType(fallbackTypeId, action_signals):
     else:
         return "red"  # any mix of red/yellow, or incomplete resolution
 
-def compute_fallback_signals_for_set(fallbackSetId, action_signals):
+# def compute_fallback_signals_for_set(fallbackSetId, action_signals):
 
+#     fallback_ids = fallbackSet2fallback.get(fallbackSetId, [])
+#     fallbackType2signal = {}
+
+#     for fb_id in fallback_ids:
+#         signal = get_signal_for_fallbackType(fb_id, action_signals)
+#         fallbackType2signal[fb_id] = signal
+
+#     return fallback_ids, fallbackType2signal
+
+def compute_fallback_signals_for_set(fallbackSetId, action_signals):
+    """
+    Given a fallbackSetId and a global action_signals dictionary,
+    returns:
+      - fallback_ids: list of fallbackType IDs
+      - fallbackType2signals: mapping fallbackTypeId -> {actionId: signal}
+      - fallbackType2overallSignal: mapping fallbackTypeId -> 'green'/'yellow'/'red'
+    """
     fallback_ids = fallbackSet2fallback.get(fallbackSetId, [])
-    fallbackType2signal = {}
+    print("and so this is fallback_ids, ", fallback_ids)
+    fallbackType2signals = {}
+    fallbackType2overallSignal = {}
 
     for fb_id in fallback_ids:
-        signal = get_signal_for_fallbackType(fb_id, action_signals)
-        fallbackType2signal[fb_id] = signal
+        actions = resolve_fallback(fb_id)
+        signal_map = {}
+        signal_list = []
 
-    return fallback_ids, fallbackType2signal
+        print("fb_id, action_signals, actions, ", fb_id, action_signals, actions)
+        # somehow at this point this is not going into isinstance(a, list)
+
+        for a in actions:
+            print("so this is a in actions, ", a)
+            if isinstance(a, list):  # concurrent group # TODO_WED_MORN - yo man look at concurrent signal generation logic (battery_flip_for_concurrent)
+                # currently the concurrent operation does not have 
+                # depending on how acts look like: full_action_string,  tolocationtype-e7cb10c6-4def-4a6e-b099-0bf343eee343_battery charging station+new-placetype-place-b7daabbd-6e24-4b8f-9c8e-5ea22d727ad0
+                print("what is a in compute_fallback_signals_for_set and is this causing empty fallbackType2signals, ", a)
+                for sub_a in a:
+                    print("and so what is sub_a, ", sub_a)
+                    sig = action_signals.get(sub_a)
+                    if sig:
+                        signal_map[sub_a] = sig
+                        signal_list.append(sig)
+            else:
+                sig = action_signals.get(a)
+                if sig:
+                    signal_map[a] = sig
+                    signal_list.append(sig)
+
+        fallbackType2signals[fb_id] = signal_map
+
+        # Determine overall signal
+        if not signal_list:
+            overall = None
+        elif signal_list[-1] == "green":
+            overall = "green"
+        elif all(sig == "yellow" for sig in signal_list):
+            overall = "yellow"
+        elif all(sig == "red" for sig in signal_list):
+            overall = "red"
+        else:
+            overall = "red"
+
+        fallbackType2overallSignal[fb_id] = overall
+
+    return fallback_ids, fallbackType2signals, fallbackType2overallSignal
+
 
 
 def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, programData):
@@ -89,6 +156,8 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, programData):
             seq2actions[true_src_id] = []
 
         program2actions[program_id].insert(dst_idx_to_mother, true_src_id)
+
+        model_check_needed = True
 
     # CASE 3: action → skill
     elif starts_with_any(true_src_id, ACTIONS) and dst_id.startswith("skill"):
@@ -155,6 +224,8 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, programData):
             if fallback_id in fallback_ids:
                 current_fallbackSetId = fsid
                 break
+
+        model_check_needed = True
 
 
     # CASE 6: fallbackSetType → program 
@@ -242,6 +313,8 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, programData):
 
         concurrent2actions.setdefault(true_src_id, [])
 
+        model_check_needed = True
+
     # CASE 9: concurrent → fallbackType
     elif true_src_id.startswith("concurrent") and dst_id.startswith("fallbackType"):
         fallback_id = dst_id
@@ -259,6 +332,8 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, programData):
             if fallback_id in fallback_ids:
                 current_fallbackSetId = fsid
                 break
+
+        model_check_needed = True
 
 
     # CASE 10: action → concurrent
@@ -319,13 +394,38 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, programData):
 
         # set current_fallbackSetId
         for fb_id, components in fallback2components.items():
-            if action_id in components:
-                current_fallbackTypeId = fb_id 
-                for fsid, fallback_ids in fallbackSet2fallback.items():
-                    if fb_id in fallback_ids:
-                        current_fallbackSetId = fsid
-                        break
-                break
+
+            # if action_id in components:
+            #     current_fallbackTypeId = fb_id 
+            #     for fsid, fallback_ids in fallbackSet2fallback.items():
+            #         if fb_id in fallback_ids:
+            #             current_fallbackSetId = fsid
+            #             break
+            #     break
+
+            print("what is action_id here (in build - case 11), ", action_id)
+
+            resolved = resolve_action(action_id)
+            print("what is resolved here (in build - case 11), ", resolved)
+
+            for fb_id, components in fallback2components.items():
+                unfolded = []
+                for c in components:
+                    if c.startswith("skill"):
+                        unfolded.extend(resolve_skill(c))
+                    elif c.startswith("concurrent"):
+                        unfolded.extend(resolve_concurrent(c))
+                    else:
+                        unfolded.append(resolve_action(c))  # wrap normal actions with resolve_action
+                
+                if resolved in unfolded:
+                    current_fallbackTypeId = fb_id 
+                    for fsid, fallback_ids in fallbackSet2fallback.items():
+                        if fb_id in fallback_ids:
+                            current_fallbackSetId = fsid
+                            print("this sets current_fallbackSetId, ", current_fallbackSetId)
+                            break
+                    break
 
 
     print("program2actions", program2actions)
@@ -365,14 +465,14 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, programData):
                             fallbackSetExecutionMap[fallbackSetId] = fid
                             break  # stop checking once one fallbackType succeeded
             
-            #print("fallbackSetExecutionMap, ", fallbackSetExecutionMap)
+            print("fallbackSetExecutionMap, ", fallbackSetExecutionMap)
 
             
             # Parameterize again now with fallbackSetExecutionMap
             raw_list, battery20_flips, battery5_flips, action_signals_20, action_signals_5 = parameterize(
                         program_id,
                         fallbackSetExecutionMap=fallbackSetExecutionMap
-                    )
+                    ) # TODO: okay this seems like a deeper issue... generating 
             
             #print("RAW_LIST after selective parameterize, ", raw_list)
 
@@ -383,8 +483,8 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, programData):
 
             # print("what is action_signals_20, ", action_signals_20)
 
-            assert len(raw_list) == len(battery20_flips)
-            assert len(raw_list) == len(battery5_flips)
+            # assert len(raw_list) == len(battery20_flips)
+            # assert len(raw_list) == len(battery5_flips)
             
             # assert len(battery20_flips) == len(action_signals_20)
             # assert len(battery5_flips) == len(action_signals_5)
@@ -398,11 +498,31 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, programData):
 
 
             # Fallback results signaling
-            active_error_signals = []
+            # active_error_signals = []
+            # if True in battery20_flips:
+            #     active_error_signals.append(("battery20Warning", action_signals_20))
+            # if True in battery5_flips:
+            #     active_error_signals.append(("battery5Warning", action_signals_5))
+
+            # print("this is active_error_signals, ", active_error_signals)
+            active_error_signals = {}
+
             if True in battery20_flips:
-                active_error_signals.append(("battery20Warning", action_signals_20))
+                fallback_ids_20, fallbackType2signals_20, fallbackType2overallSignal_20 = compute_fallback_signals_for_set(current_fallbackSetId, action_signals_20)
+                active_error_signals["battery20Warning"] = {
+                    "fallbackType2signals": fallbackType2signals_20,
+                    "fallbackType2overallSignal": fallbackType2overallSignal_20,
+                }
+
             if True in battery5_flips:
-                active_error_signals.append(("battery5Warning", action_signals_5))
+                fallback_ids_5, fallbackType2signals_5, fallbackType2overallSignal_5= compute_fallback_signals_for_set(current_fallbackSetId, action_signals_5)
+                active_error_signals["battery5Warning"] = {
+                    "fallbackType2signals": fallbackType2signals_5,
+                    "fallbackType2overallSignal": fallbackType2overallSignal_5,
+                }
+
+            print("this is active_error_signals, ", active_error_signals) # the if True ones are making it empty in the middle (when N)
+
 
             fallbackset_signal_updates = []
 
@@ -418,11 +538,11 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, programData):
                 
                 fallbackSet_name = programData.get(current_fallbackSetId).get("name","")
                 
-                for error_type, signal_map in active_error_signals:
-                    _, fallbackType2signal = compute_fallback_signals_for_set(current_fallbackSetId, signal_map)
+                for error_type, signal_bundle in active_error_signals.items():
+                    #_, fallbackType2signal = compute_fallback_signals_for_set(current_fallbackSetId, signal_map)
                     #print("this is fallbackType2signal, ", fallbackType2signal)
 
-                    
+                    fallbackType2signal = signal_bundle["fallbackType2overallSignal"]
                     fallbackset_signal_updates.append({
                         "fallbackSetId": current_fallbackSetId,
                         "fallbackSetName": fallbackSet_name,
