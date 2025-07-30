@@ -26,7 +26,7 @@ ID2NAME = {
     "fasterStretchType": "Move Faster",
     "skillType": "Action Cluster",
     "handObjToType": "Hand To",
-    "lookForType": "Look For Object",
+    "lookForType": "Look Object",
     "resetCameraType": "Reset Camera",
 
 }

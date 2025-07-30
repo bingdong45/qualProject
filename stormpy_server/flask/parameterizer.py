@@ -76,17 +76,27 @@ def battery_flip_for(action_str, error_state):
     flipped20 = None
     flipped5 = None
 
-    match = re.search(r"(\d+)\s*grid", lowered)
-    if match and "charge" not in lowered:
-        steps = int(match.group(1))
-        error_state["battery"] -= 80 * steps # actually, this works?!
-        if error_state["battery"] <= 5 and not error_state["battery5Warning_active"]:
-            error_state["battery5Warning_active"] = True
-            flipped5 = True
+    # match = re.search(r"(\d+)\s*grid", lowered)
+    # if match and "charge" not in lowered:
+    #     steps = int(match.group(1))
+    #     #error_state["battery"] -= 80 * steps # actually, this works?!
+    #     if error_state["battery5Warning_signal"] and not error_state["battery5Warning_active"]:
+    #         error_state["battery5Warning_active"] = True
+    #         flipped5 = True
 
-        elif error_state["battery"] <= 20 and not error_state["battery20Warning_active"]:
-            error_state["battery20Warning_active"] = True
-            flipped20 = True
+    #     if error_state["battery20Warning_signal"] and not error_state["battery20Warning_active"]:
+    #         error_state["battery20Warning_active"] = True
+    #         flipped20 = True
+
+
+    if error_state["battery5Warning_signal"] and not error_state["battery5Warning_active"]:
+        error_state["battery5Warning_active"] = True
+        error_state["battery5Warning_signal"] = False
+        flipped5 = True
+
+    if error_state["battery20Warning_signal"] and not error_state["battery20Warning_active"]:
+        error_state["battery20Warning_active"] = True
+        flipped20 = True
 
     if "stop" in lowered:
         error_state["stopped"] = True
@@ -126,7 +136,7 @@ def battery_flip_for(action_str, error_state):
     if error_state["battery5Warning_active"]:
         if "stop" in lowered:
             error_state["battery5Warning_active"] = False
-            flipped5 = False
+            flipped5 = False # keep this still?
     
 
     return flipped20, flipped5
@@ -149,13 +159,13 @@ def sensor_flip_for(action_str, error_state):
     if "stop" in lowered:
         error_state["sensorStopped"] = True
 
-    if "reset_camera" in lowered or "reset camera" in lowered:
+    if "reset_camera" in lowered or "reset camera" in lowered or "reset" in lowered:
         error_state["sensorReset"] = True
 
-    if "look_for" in lowered or "look for" in lowered:
+    if "look_for" in lowered or "look for" in lowered or "look" in lowered:
         error_state["sensorLookedAgain"] = True
 
-    if "ask_for_help" in lowered or "ask for help" in lowered:
+    if "ask_for_help" in lowered or "ask for help" in lowered or "help" in lowered:
         error_state["sensorAskedPerson"] = True
 
 
@@ -193,7 +203,9 @@ def parameterize(program_id, fallbackSetExecutionMap=None):
 
     error_state = {
         # battery related
-        "battery": 100,
+        #"battery": 100,
+        "battery20Warning_signal": store.battery20Warning,
+        "battery5Warning_signal": store.battery5Warning,
         "battery20Warning_active": False,
         "battery5Warning_active": False,
         "stopped": False,
@@ -208,6 +220,8 @@ def parameterize(program_id, fallbackSetExecutionMap=None):
         "sensorLookedAgain": False,
         "sensorAskedPerson": False,
     }
+
+    print("error_state, ", error_state) # TODO: next stop
 
     def generate_action_signals(flips):
             signals = {}
