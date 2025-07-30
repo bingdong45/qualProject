@@ -46,10 +46,15 @@ def battery_flip_for_concurrent(acts, battery_state):
     print("full_action_string, ", full_action_string)
     print("pre_battery20, ", pre_battery20)
 
-    if pre_battery20 and (full_action_string.startswith("tolocationtype") and "speechtype" in full_action_string 
-                          and "battery charging station" in full_action_string and "broadcast_charger" in full_action_string):
-        battery_state["battery20Warning_active"] = False
-        flipped20 = False
+    if pre_battery20:
+        if ("battery charging station" in full_action_string or "broadcast_charger" in full_action_string):
+            flipped20 = True
+        if (full_action_string.startswith("tolocationtype")
+            and "speechtype" in full_action_string
+            and "battery charging station" in full_action_string
+            and "broadcast_charger" in full_action_string):
+            battery_state["battery20Warning_active"] = False
+            flipped20 = False
 
     if pre_battery5 and "stop" in full_action_string:
         battery_state["battery5Warning_active"] = False
@@ -88,11 +93,6 @@ def battery_flip_for(action_str, battery_state):
     if "go_battery_charging_station" in lowered:
         battery_state["battery20WentToStation"] = True
 
-    # like this is not going to happen
-    if "go_battery_charging_station_stretch_say_broadcast_charger" in lowered: #TODO - remove?
-        battery_state["battery20Broadcasted"] = True
-        battery_state["battery20WentToStation"] = True
-
 
     if "ask_for_charger" in lowered:
         if battery_state["battery20Warning_active"]:
@@ -108,6 +108,10 @@ def battery_flip_for(action_str, battery_state):
             if battery_state["battery20Broadcasted"] and battery_state["battery20WentToStation"]:
                 battery_state["battery20Warning_active"] = False
                 flipped20 = False
+            elif battery_state["battery20Broadcasted"] or battery_state["battery20WentToStation"]:
+                flipped20 = True  # Attempted partial fix
+            else:
+                flipped20 = None
 
     
     if battery_state["battery5Warning_active"]:

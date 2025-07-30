@@ -507,6 +507,8 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, programData):
             # print("this is active_error_signals, ", active_error_signals)
             active_error_signals = {}
 
+            # TODO: not just True but also having False means that it got resolved, so maybe do
+            # if True in battery20_flips and False not in battery20_flips?
             if True in battery20_flips:
                 fallback_ids_20, fallbackType2signals_20, fallbackType2overallSignal_20 = compute_fallback_signals_for_set(current_fallbackSetId, action_signals_20)
                 active_error_signals["battery20Warning"] = {
@@ -789,6 +791,8 @@ def revise_model(deleted_thing_id, deleted_from_parentId, programData):
         results = model_check_program(prism_actions, program_id) # model check applies to all cases when deletion
 
         active_error_signals = []
+        # TODO: not just True but also having False means that it got resolved, so maybe do
+            # if True in battery20_flips and False not in battery20_flips?
         if True in battery20_flips:
             active_error_signals.append(("battery20Warning", action_signals_20))
         if True in battery5_flips:
