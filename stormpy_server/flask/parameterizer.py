@@ -76,17 +76,17 @@ def battery_flip_for(action_str, error_state):
     flipped20 = None
     flipped5 = None
 
-    # match = re.search(r"(\d+)\s*grid", lowered)
-    # if match and "charge" not in lowered:
-    #     steps = int(match.group(1))
-    #     #error_state["battery"] -= 80 * steps # actually, this works?!
-    #     if error_state["battery5Warning_signal"] and not error_state["battery5Warning_active"]:
-    #         error_state["battery5Warning_active"] = True
-    #         flipped5 = True
+    match = re.search(r"(\d+)\s*grid", lowered)
+    if match and "charge" not in lowered:
+        steps = int(match.group(1))
+        #error_state["battery"] -= 80 * steps # actually, this works?!
+        if error_state["battery5Warning_signal"] and not error_state["battery5Warning_active"]:
+            error_state["battery5Warning_active"] = True
+            flipped5 = True
 
-    #     if error_state["battery20Warning_signal"] and not error_state["battery20Warning_active"]:
-    #         error_state["battery20Warning_active"] = True
-    #         flipped20 = True
+        if error_state["battery20Warning_signal"] and not error_state["battery20Warning_active"]:
+            error_state["battery20Warning_active"] = True
+            flipped20 = True
 
 
     if error_state["battery5Warning_signal"] and not error_state["battery5Warning_active"]:
@@ -221,7 +221,7 @@ def parameterize(program_id, fallbackSetExecutionMap=None):
         "sensorAskedPerson": False,
     }
 
-    #print("error_state, ", error_state) # TODO: next stop
+    print("error_state, ", error_state) 
 
     def generate_action_signals(flips):
             signals = {}

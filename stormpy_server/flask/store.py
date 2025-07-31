@@ -15,7 +15,8 @@ chargePending = False
 
 sensorErrorSignalActive = False
 
-# def set_sensor_signal_flag(val):
-#     global sensorErrorSignalActive
-#     sensorErrorSignalActive = val
-
+true_src_id = None
+src_name = None
+dst_id = None
+dst_idx_to_mother = None
+last_program_data = None

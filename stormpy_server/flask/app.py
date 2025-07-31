@@ -112,6 +112,7 @@ def receive_data():
                 
             else:
                 true_src_id = next(iter(filteredProgramDataIdList), src_id)
+
                 dst_id = destInfo["parentId"] 
                 dst_idx_to_mother = destInfo.get("idx", 0)
                 print(f"[REORDER] Moved {true_src_id} to {dst_id} at index {dst_idx_to_mother}")
@@ -122,14 +123,25 @@ def receive_data():
             # true_src_id = true_src_id_set.pop()
             print("and this is the thing added", true_src_id) 
 
+            store.true_src_id = true_src_id
+
         src_name = sourceInfo["data"]["name"]        # e.g.  "Kitchen"
+
+        store.src_name = src_name
+
         dst_id = destInfo["parentId"] 
+
+        store.dst_id = dst_id
 
         dst_idx_to_mother = destInfo.get("idx", 0) # this is important because actions can switch places
         #print("what is dst_idx_to_mother, ", dst_idx_to_mother)
 
+        store.dst_idx_to_mother = dst_idx_to_mother
 
-        ltl_results = build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, last_program_data)
+        store.last_program_data = last_program_data
+
+
+        ltl_results = build_model(store.true_src_id, store.src_name, store.dst_id, store.dst_idx_to_mother, store.last_program_data)
         #print("ltl_results, ", ltl_results)
 
 
@@ -154,8 +166,20 @@ def receive_data():
         value = data.get("value")
         print("level and value changed, ", level, value)
 
-        fallback_info = handle_battery(level, value)
-        return jsonify({"status": "battery", **fallback_info}), 200
+        handle_battery(level, value)
+
+        if store.last_program_data:
+            results = build_model(
+                store.true_src_id,
+                store.src_name,
+                store.dst_id,
+                store.dst_idx_to_mother,
+                store.last_program_data
+            )
+            return jsonify({"status": "battery", **results}), 200
+        else:
+            return jsonify({"status": "battery", "note": "No program context available", "fallbackSetSignals": []}), 200
+        #return jsonify({"status": "battery", **fallback_info}), 200
 
     elif op == "scenario2_error":
         signal = data.get("value")  
