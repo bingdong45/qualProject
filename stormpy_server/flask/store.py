@@ -7,6 +7,7 @@ fallback2components = defaultdict(list)
 fallbackSet2fallback = defaultdict(list)
 concurrent2actions = defaultdict(list)
 action2param = defaultdict(str)
+action2fallbackSet = defaultdict(str)
 
 battery20Warning = False
 battery5Warning = False

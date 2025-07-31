@@ -71,7 +71,7 @@ def battery_flip_for_concurrent(acts, error_state):
 def battery_flip_for(action_str, error_state):
 
     lowered = action_str.lower() #TODO: this is currently raw string (before namify)
-    print("what is lowered, ", lowered)
+    #print("what is lowered, ", lowered)
 
     flipped20 = None
     flipped5 = None
@@ -147,7 +147,7 @@ def battery_flip_for(action_str, error_state):
 
 def sensor_flip_for(action_str, error_state):
     lowered = action_str.lower()
-    print("what is lowered, ", lowered)
+    #print("what is lowered, ", lowered)
 
     flipped = None
 
@@ -221,7 +221,7 @@ def parameterize(program_id, fallbackSetExecutionMap=None):
         "sensorAskedPerson": False,
     }
 
-    print("error_state, ", error_state) # TODO: next stop
+    #print("error_state, ", error_state) # TODO: next stop
 
     def generate_action_signals(flips):
             signals = {}

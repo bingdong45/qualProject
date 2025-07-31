@@ -120,7 +120,7 @@ def receive_data():
             # programDataIdList |= true_src_id_set
 
             # true_src_id = true_src_id_set.pop()
-            #print(true_src_id) 
+            print("and this is the thing added", true_src_id) 
 
         src_name = sourceInfo["data"]["name"]        # e.g.  "Kitchen"
         dst_id = destInfo["parentId"] 
