@@ -2,7 +2,7 @@ from pathlib import Path
 from constants import *
 
 
-def write_prism_for_program(prism_actions, program_id, out_folder, file_ts, battery20_flips, battery5_flips):
+def write_prism_for_program(prism_actions, program_id, out_folder, file_ts, battery20_flips, battery5_flips, sensor_flips):
 
     transitions = []           # lines to append
     pc = 0
@@ -14,6 +14,7 @@ def write_prism_for_program(prism_actions, program_id, out_folder, file_ts, batt
     battery_globals = [
         f"global battery20Warning: bool init false;",
         f"global battery5Warning : bool init false;",
+        f"global sensorWarning: bool init false;"
         ""
     ]
 
@@ -21,6 +22,8 @@ def write_prism_for_program(prism_actions, program_id, out_folder, file_ts, batt
 
         battery20_flip = battery20_flips[i]
         battery5_flip = battery5_flips[i]
+
+        sensor_flip = sensor_flips[i]
 
         parts = prism_action.split("_")
         # Filter only those parts that map to PARAM_ACCEPTING_TYPES via ID2NAME
@@ -57,6 +60,11 @@ def write_prism_for_program(prism_actions, program_id, out_folder, file_ts, batt
                 update_parts.append("(battery5Warning'=true)")
             elif battery5_flip is False:
                 update_parts.append("(battery5Warning'=false)")
+
+            if sensor_flip is True:
+                update_parts.append("(sensorWarning'=true)")
+            elif sensor_flip is False:
+                update_parts.append("(sensorWarning'=false)")
 
 
             new_transition = f"{guard}-> {' & '.join(update_parts)};"
@@ -129,6 +137,8 @@ def transition_seq(idx: int, action: str) -> str:
         const = _const_for(action)
         if const == "BATTERY_CHARGING_STATION":
             updates += ["(ever_WentCharger'=true)"]
+        elif const == "PACKAGE_ROOM":
+            updates += ["(ever_WentPackage'=true)"]
 
     elif "say" in action:
         const = _const_for(action)
@@ -136,9 +146,17 @@ def transition_seq(idx: int, action: str) -> str:
             updates += ["(ever_BroadcastedCharger'=true)"]
         elif const == "ASK_FOR_CHARGER":
             updates += ["(ever_AskedCharger'=true)"]
+        elif const == "ASK_FOR_SENSOR_HELP":
+            updates += ["(ever_AskedSensorHelp'=true)"]
 
     elif "stop" in action:
         updates += ["(ever_Stopped'=true)"]
+
+    elif "reset" in action:
+        updates += ["(ever_Reseted'=true)"]
+
+    elif "look" in action:
+        updates += ["(ever_Looked'=true)"]
 
     elif "" in action:
         return
@@ -230,8 +248,17 @@ def transition_concur(action, pc):
             if "ask_for_charger" in split_action:
                 updates += ["(ever_AskedCharger'=true)"]
 
+            if "ask_for_sensor_help" in split_action or "sensor" in split_action:
+                updates += ["(ever_AskedSensorHelp'=true)"]
+
         if "stop" in split_action:
             updates += ["(ever_Stopped'=true)"]
+
+        if "reset" in split_action:
+            updates += ["(ever_Reseted'=true)"]
+
+        if "look" in action:
+            updates += ["(ever_Looked'=true)"]
 
     #updates += ["(lastAction'=ACT_NONE)"]
 

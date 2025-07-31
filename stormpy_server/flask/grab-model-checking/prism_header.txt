@@ -22,10 +22,17 @@ global everHeld_OBJ : bool init false;
 global everHeld_OBS : bool init false;
 
 global ever_WentCharger : bool init false;
+global ever_WentPackage : bool init false;
+
 global ever_Stopped: bool init false;
+
+global ever_Reseted : bool init false;
+
+global ever_Looked : bool init false;
 
 global ever_BroadcastedCharger : bool init false;
 global ever_AskedCharger : bool init false;
+global ever_AskedSensorHelp : bool init false;
 
 global handedThisStep  : bool init false;
 global grabbedThisStep : bool init false;

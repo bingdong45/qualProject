@@ -11,7 +11,7 @@ import stormpy
 
 from openai import OpenAI
 
-def model_check_program(prism_actions, program_id, battery20_flips, battery5_flips):
+def model_check_program(prism_actions, program_id, battery20_flips, battery5_flips, sensor_flips):
     global battery20Warning, battery5Warning, chargePending
 
     ts_folder = Path.cwd() / "grab-model-checking" / "prisms"
@@ -20,7 +20,7 @@ def model_check_program(prism_actions, program_id, battery20_flips, battery5_fli
     file_ts = datetime.now(CHI).strftime("%m%d%H%M%S")
     outfile = write_prism_for_program(
         prism_actions, program_id, ts_folder, file_ts,
-        battery20_flips, battery5_flips)
+        battery20_flips, battery5_flips, sensor_flips)
 
     ltl_file = Path.cwd() / "grab-model-checking" / "ltls.txt"
     ltl_lines = [
@@ -54,7 +54,7 @@ def model_check_program(prism_actions, program_id, battery20_flips, battery5_fli
 
 
     keyword_set = {kw.lower() for kw in keyword_set if kw}
-
+    print("active_labels, ", active_labels)
 
     for f in ltl_lines:
         if "battery5Warning" in f:
@@ -63,21 +63,24 @@ def model_check_program(prism_actions, program_id, battery20_flips, battery5_fli
         elif "battery20Warning" in f:
             if "battery20Warning" in active_labels:
                 formulas.add(f)
+        elif "sensorWarning" in f:
+            if "sensorWarning" in active_labels:
+                formulas.add(f)
         else:
             for kw in keyword_set:
                 for f in ltl_lines:
                     if kw in f:
                         formulas.add(f)
 
-    #print("keyword_set, ", keyword_set)
-    #print("formulas, ", formulas)
+    print("keyword_set, ", keyword_set)
+    print("formulas, ", formulas)
             
 
     for f in formulas:
         ok = stormpy.model_checking(model,
                                     stormpy.parse_properties(f, prism)[0]).at(0)
         
-        #print("f, ok, ", f, ok)
+        print("f, ok, ", f, ok)
         if not ok:
             violations.append(f)
 
