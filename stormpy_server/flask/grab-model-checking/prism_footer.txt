@@ -6,6 +6,7 @@ label "sensorWarning" = (sensorWarning);
 label "broadcast_charger" = (ever_BroadcastedCharger);
 label "ask_for_charger" = (ever_AskedCharger);
 label "ask_for_sensor_help" = (ever_AskedSensorHelp);
+label "say_excuse_me" = (ever_SaidExcuseMe);
 label "stop" = (ever_Stopped);
 label "reset" = (ever_Reseted);
 label "look_for" = (ever_Looked);

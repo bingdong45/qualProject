@@ -72,6 +72,24 @@ def handle_sensor(signal):
     "currentFallbackTypeId": ""
     }
 
+# Main function 5
+def handle_person_block(signal):
+
+    signal = bool(signal)
+
+    if signal:
+        store.personblockErrorSignalActive = True
+    else:
+        store.personblockErrorSignalActive = False
+
+    return {
+    "violations": [],
+    "clean": False, # differentiate from model checking case + should also send so that "undefined" is not overriden by True/False
+    "charge_pending": False,
+    "fallbackSetSignals": [],
+    "currentFallbackTypeId": ""
+    }
+
  
 @app.route("/receive_data", methods=["POST"])
 def receive_data():
@@ -184,12 +202,6 @@ def receive_data():
     elif op == "scenario2_error":
         signal = data.get("value")  
         print("signal for sensor error - scenario2", signal)
-        # if signal:
-        #     global sensorErrorSignalActive
-            
-        #     sensorErrorSignalActive = True
-        # #set_sensor_signal_flag(True if signal else False)
-        # print("changed sensor flag?, ", sensorErrorSignalActive)
 
         handle_sensor(signal)
 
@@ -200,6 +212,10 @@ def receive_data():
     elif op == "scenario3_error":
         signal = data.get("value")  
         print("signal for person block error - scenario3", signal)
+
+        handle_person_block(signal)
+
+        print("this should have changed, scenario 3, ", store.personblockErrorSignalActive)
         return jsonify({"status": "scenario3_error"}), 200
     
     elif op == "scenario4_error":

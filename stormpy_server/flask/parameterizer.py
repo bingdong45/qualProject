@@ -180,6 +180,33 @@ def sensor_flip_for(action_str, error_state):
 
     return flipped
 
+################
+# Person block related flips
+
+def person_block_flip_for(action_str, error_state):
+    lowered = action_str.lower()
+    print("what is lowered in person_block_flip_for, ", lowered)
+
+    flipped = None
+
+    # If scenario3_error signal is active, mark person block error as active
+    if error_state.get("personblockError_signal", False) and not error_state.get("personblockError_active", False):
+        error_state["personblockError_active"] = True
+        flipped = True
+
+    if "stop" in lowered:
+        error_state["personblockStopped"] = True
+
+    if "excuse" in lowered:
+        error_state["personblockSayExcuseMe"] = True
+
+    if error_state["personblockError_active"]:
+        if error_state["personblockStopped"] and error_state["personblockSayExcuseMe"]:
+            error_state["personblockError_active"] = False
+            flipped = False
+    
+    return flipped
+
 
 def parameterize(program_id, fallbackSetExecutionMap=None):
     """
@@ -198,6 +225,8 @@ def parameterize(program_id, fallbackSetExecutionMap=None):
     battery20Warning_flips = []; battery5Warning_flips = []
 
     sensor_flips = []
+
+    person_block_flips = []
 
     #print("this is sensorErrorSignalActive from checkpoint now this should read normally, ", store.sensorErrorSignalActive)
 
@@ -219,6 +248,12 @@ def parameterize(program_id, fallbackSetExecutionMap=None):
         "sensorReset": False,
         "sensorLookedAgain": False,
         "sensorAskedPerson": False,
+
+        # person block error related
+        "personblockError_signal": store.personblockErrorSignalActive,
+        "personblockError_active": False,
+        "personblockStopped": False,
+        "personblockSayExcuseMe": False,
     }
 
     #print("error_state, ", error_state) 
@@ -258,6 +293,9 @@ def parameterize(program_id, fallbackSetExecutionMap=None):
                 sensor_flip = sensor_flip_for(act, error_state)
                 sensor_flips.append(sensor_flip)
 
+                person_block_flip = person_block_flip_for(act, error_state)
+                person_block_flips.append(person_block_flip)
+
         elif top.startswith("fallbackType"):
             for act in resolve_fallback(top):
                 if isinstance(act, list):  # concurrent group
@@ -271,6 +309,9 @@ def parameterize(program_id, fallbackSetExecutionMap=None):
                         sensor_flips.append(sensor_flip)
 
                         # TODO: not calling sensor_flip_for_concurrent right now
+
+                        person_block_flip = person_block_flip_for(act, error_state)
+                        person_block_flips.append(person_block_flip)
                 else:
                     raw_list.append(act)
                     battery20_flip, battery5_flip = battery_flip_for(act, error_state)
@@ -278,6 +319,9 @@ def parameterize(program_id, fallbackSetExecutionMap=None):
 
                     sensor_flip = sensor_flip_for(act, error_state)
                     sensor_flips.append(sensor_flip)
+
+                    person_block_flip = person_block_flip_for(act, error_state)
+                    person_block_flips.append(person_block_flip)
 
         elif top.startswith("fallbackSetType"):
             # here don't resolve the entire fallbackSetType but resolve only the fallbackTypes that "succeeded"
@@ -301,6 +345,10 @@ def parameterize(program_id, fallbackSetExecutionMap=None):
                         sensor_flips.append(sensor_flip)
 
                         # TODO: not calling sensor_flip_for_concurrent right now
+
+                        person_block_flip = person_block_flip_for(act, error_state)
+                        person_block_flips.append(person_block_flip)
+
                 else:
                     raw_list.append(act)
                     battery20_flip, battery5_flip = battery_flip_for(act, error_state)
@@ -308,6 +356,9 @@ def parameterize(program_id, fallbackSetExecutionMap=None):
 
                     sensor_flip = sensor_flip_for(act, error_state)
                     sensor_flips.append(sensor_flip)
+
+                    person_block_flip = person_block_flip_for(act, error_state)
+                    person_block_flips.append(person_block_flip)
 
         elif top.startswith("concurrent"):
             acts = resolve_concurrent(top)
@@ -322,6 +373,9 @@ def parameterize(program_id, fallbackSetExecutionMap=None):
 
                 # TODO: not calling sensor_flip_for_concurrent right now
 
+                person_block_flip = person_block_flip_for(act, error_state)
+                person_block_flips.append(person_block_flip)
+
 
         else:  # direct action
             act = resolve_action(top)
@@ -332,12 +386,17 @@ def parameterize(program_id, fallbackSetExecutionMap=None):
             sensor_flip = sensor_flip_for(act, error_state)
             sensor_flips.append(sensor_flip)
 
+            person_block_flip = person_block_flip_for(act, error_state)
+            person_block_flips.append(person_block_flip)
+
 
         #print("this is battery20Warning_flips, output from concurrent battery flip, ", battery20Warning_flips)
         action_signals_20 = generate_action_signals(battery20Warning_flips)
         action_signals_5 = generate_action_signals(battery5Warning_flips)
 
         sensor_signals = generate_action_signals(sensor_flips)
+
+        person_block_signals = generate_action_signals(person_block_flips)
 
         #print("debugging action_signals_20 from parameterize, ", action_signals_20)
     return raw_list, battery20Warning_flips, battery5Warning_flips, sensor_flips, action_signals_20, action_signals_5, sensor_signals

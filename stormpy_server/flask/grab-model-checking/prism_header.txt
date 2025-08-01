@@ -33,6 +33,7 @@ global ever_Looked : bool init false;
 global ever_BroadcastedCharger : bool init false;
 global ever_AskedCharger : bool init false;
 global ever_AskedSensorHelp : bool init false;
+global ever_SaidExcuseMe : bool init false;
 
 global handedThisStep  : bool init false;
 global grabbedThisStep : bool init false;

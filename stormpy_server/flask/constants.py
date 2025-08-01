@@ -52,7 +52,8 @@ OBJECT_CONST = {
     "elderly_room": "ELDERLY_ROOM",
     "broadcast_charger": "BROADCAST_CHARGER",
     "ask_for_charger": "ASK_FOR_CHARGER",
-    "ask_for_sensor_help": "ASK_FOR_SENSOR_HELP"
+    "ask_for_sensor_help": "ASK_FOR_SENSOR_HELP",
+    "say_excuse_me": "SAY_EXCUSE_ME",
 }
 
 PARAM_PREFIXES = {          # first word of every parameter you support

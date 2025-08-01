@@ -140,7 +140,7 @@ def pick_fallbackSetIds(signal_map):
     """
     fallback_set_ids = list()
 
-    print("is this seeing the clean one, action2fallbackSet, ", action2fallbackSet)
+    #print("is this seeing the clean one, action2fallbackSet, ", action2fallbackSet)
     #print("what is action here, signal_map, ", signal_map)
 
     for action, signal in signal_map.items():
@@ -315,8 +315,8 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, programData):
 
 
         #print("when fallbackSet added")
-        #print("fallbackSetId sent to front, ", fallbackSetId)
-        #print("fallbackSet2fallback[fallbackSetId] sent to front, ", fallbackSet2fallback[fallbackSetId])
+        print("fallbackSetId sent to front, ", fallbackSetId)
+        print("fallbackSet2fallback[fallbackSetId] sent to front (case 6 - set added to program), ", fallbackSet2fallback[fallbackSetId])
 
         model_check_needed = True
 
@@ -352,8 +352,8 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, programData):
         add_action2fallbackSet_mapping(current_fallbackSetId, true_src_id)
 
         #print("when fallback added (for the second, third, ... time)")
-        #print("fallbackSetId sent to front, ", fallbackSetId)
-        #print("fallbackSet2fallback[fallbackSetId] sent to front, ", fallbackSet2fallback[fallbackSetId])
+        print("fallbackSetId sent to front, ", fallbackSetId)
+        print("fallbackSet2fallback[fallbackSetId] sent to front (case 7 - type added to set), ", fallbackSet2fallback[fallbackSetId])
 
         model_check_needed = True
 
@@ -451,17 +451,6 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, programData):
 
         model_check_needed = True
 
-        # set current_fallbackSetId
-        # for fb_id, components in fallback2components.items():
-
-        #     # if action_id in components:
-        #     #     current_fallbackTypeId = fb_id 
-        #     #     for fsid, fallback_ids in fallbackSet2fallback.items():
-        #     #         if fb_id in fallback_ids:
-        #     #             current_fallbackSetId = fsid
-        #     #             break
-        #     #     break
-
         print("what is action_id here (in build - case 11), ", action_id)
 
         resolved = resolve_action(action_id)
@@ -526,7 +515,7 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, programData):
             # fire model checking when action/parameter addition, fallbackType reordering
             # TODO: maybe switch parameterize and namify order
 
-            raw_list, battery20_flips, battery5_flips, sensor_flips, action_signals_20, action_signals_5, sensor_signals = parameterize(program_id)
+            raw_list, battery20_flips, battery5_flips, sensor_flips, person_block_flips, action_signals_20, action_signals_5, sensor_signals, person_block_signals = parameterize(program_id)
             #print("RAW_LIST in full parameterize, ", raw_list)
 
 
@@ -538,7 +527,8 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, programData):
                 
                 for error_type, signal_map in [("battery20Warning", action_signals_20),
                                             ("battery5Warning", action_signals_5),
-                                            ("sensorWarning", sensor_signals)]:
+                                            ("sensorWarning", sensor_signals),
+                                            ("personblockWarning", person_block_signals)]:
                     for fid in fallback_ids:
                         signal = get_signal_for_fallbackType(fid, signal_map)
                         if signal == "green":
@@ -549,7 +539,7 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, programData):
 
             
             # Parameterize again now with fallbackSetExecutionMap
-            raw_list, battery20_flips, battery5_flips, sensor_flips, action_signals_20, action_signals_5, sensor_signals = parameterize(
+            raw_list, battery20_flips, battery5_flips, sensor_flips, person_block_flips, action_signals_20, action_signals_5, sensor_signals, person_block_signals = parameterize(
                         program_id,
                         fallbackSetExecutionMap=fallbackSetExecutionMap
                     ) # TODO: okay this seems like a deeper issue... generating 
@@ -561,6 +551,7 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, programData):
             print(f"\n[BATTERY20_FLIPS for {program_id}]\n", battery20_flips)
             print(f"\n[BATTERY5_FLIPS for {program_id}]\n", battery5_flips)
             print(f"\n[SENSOR_FLIPS for {program_id}]\n", sensor_flips)
+            print(f"\n[PERSON_BLOCK_FLIPS for {program_id}]\n", person_block_flips)
 
 
             # print("what is action_signals_20, ", action_signals_20)
@@ -576,7 +567,7 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, programData):
             print(f"\n[PRISM_LIST for {program_id}]\n", prism_actions)
 
             # Model check
-            results = model_check_program(prism_actions, program_id, battery20_flips, battery5_flips, sensor_flips) 
+            results = model_check_program(prism_actions, program_id, battery20_flips, battery5_flips, sensor_flips, person_block_flips) 
 
 
             # Fallback results signaling
@@ -651,6 +642,7 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, programData):
                 ("battery20Warning", battery20_flips, action_signals_20),
                 ("battery5Warning", battery5_flips, action_signals_5),
                 ("sensorWarning",    sensor_flips,   sensor_signals),
+                ("personblockWarning", person_block_flips, person_block_signals)
             ]
 
             for error_type, flips, signal_map in signal_info:
@@ -674,6 +666,7 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, programData):
                         (error_type == "battery20Warning" and "20" in name)
                         or (error_type == "battery5Warning" and ("5" in name or "low" in name))
                         or (error_type == "sensorWarning" and "sensor" in name)
+                        or (error_type == "personblockWarning" and "person" in name)
                     ):
                         fids, fbt2sig, fbt2ov = compute_fallback_signals_for_set(fsid, signal_map)
                         active_error_signals[error_type] = {

@@ -2,7 +2,8 @@ from pathlib import Path
 from constants import *
 
 
-def write_prism_for_program(prism_actions, program_id, out_folder, file_ts, battery20_flips, battery5_flips, sensor_flips):
+def write_prism_for_program(prism_actions, program_id, out_folder, file_ts, 
+                            battery20_flips, battery5_flips, sensor_flips, person_block_flips):
 
     transitions = []           # lines to append
     pc = 0
@@ -15,6 +16,7 @@ def write_prism_for_program(prism_actions, program_id, out_folder, file_ts, batt
         f"global battery20Warning: bool init false;",
         f"global battery5Warning : bool init false;",
         f"global sensorWarning: bool init false;"
+        f"global personblockWarning: bool init false;"
         ""
     ]
 
@@ -24,6 +26,8 @@ def write_prism_for_program(prism_actions, program_id, out_folder, file_ts, batt
         battery5_flip = battery5_flips[i]
 
         sensor_flip = sensor_flips[i]
+
+        person_block_flip = person_block_flips[i]
 
         parts = prism_action.split("_")
         # Filter only those parts that map to PARAM_ACCEPTING_TYPES via ID2NAME
@@ -55,16 +59,21 @@ def write_prism_for_program(prism_actions, program_id, out_folder, file_ts, batt
             elif battery20_flip is False:
                 update_parts.append("(battery20Warning'=false)")
 
-
             if battery5_flip is True:
                 update_parts.append("(battery5Warning'=true)")
             elif battery5_flip is False:
                 update_parts.append("(battery5Warning'=false)")
 
+
             if sensor_flip is True:
                 update_parts.append("(sensorWarning'=true)")
             elif sensor_flip is False:
                 update_parts.append("(sensorWarning'=false)")
+
+            if person_block_flip is True:
+                update_parts.append("(personblockWarning'=true)")
+            elif person_block_flip is False:
+                update_parts.append("(personblockWarning'=false)")
 
 
             new_transition = f"{guard}-> {' & '.join(update_parts)};"
@@ -148,6 +157,8 @@ def transition_seq(idx: int, action: str) -> str:
             updates += ["(ever_AskedCharger'=true)"]
         elif const == "ASK_FOR_SENSOR_HELP":
             updates += ["(ever_AskedSensorHelp'=true)"]
+        elif const == "SAY_EXCUSE_ME":
+            updates += ["(ever_SaidExcuseMe'=true)"]
 
     elif "stop" in action:
         updates += ["(ever_Stopped'=true)"]
