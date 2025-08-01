@@ -203,6 +203,8 @@ def receive_data():
 
         handle_battery(level, value)
 
+        print("this changed store.battery5Warning to (this last one should be True), ", store.battery5Warning)
+
         if store.last_program_data:
             results = build_model(
                 store.true_src_id,

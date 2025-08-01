@@ -71,14 +71,20 @@ def battery_flip_for_concurrent(acts, error_state):
 def battery_flip_for(action_str, error_state):
 
     lowered = action_str.lower() #TODO: this is currently raw string (before namify)
-    #print("what is lowered, ", lowered)
+    print("what is lowered, ", lowered)
 
     flipped20 = None
     flipped5 = None
 
+    # TODO - check here
     match = re.search(r"(\d+)\s*grid", lowered)
-    if match and "charge" not in lowered:
-        steps = int(match.group(1))
+    #if match and "charge" not in lowered:
+
+    BATTERY_TRIGGERING_ACTIONS = ["moveforwardtype" , "tolocationtype"]
+    if any(lowered.startswith(prefix) for prefix in BATTERY_TRIGGERING_ACTIONS):
+        #steps = int(match.group(1))
+        print("yes it does go here and so this is error_state, ", error_state)
+
         #error_state["battery"] -= 80 * steps # actually, this works?!
         if error_state["battery5Warning_signal"] and not error_state["battery5Warning_active"]:
             error_state["battery5Warning_active"] = True
@@ -89,14 +95,14 @@ def battery_flip_for(action_str, error_state):
             flipped20 = True
 
 
-    if error_state["battery5Warning_signal"] and not error_state["battery5Warning_active"]:
-        error_state["battery5Warning_active"] = True
-        error_state["battery5Warning_signal"] = False
-        flipped5 = True
+    # if error_state["battery5Warning_signal"] and not error_state["battery5Warning_active"]:
+    #     error_state["battery5Warning_active"] = True
+    #     #error_state["battery5Warning_signal"] = False
+    #     flipped5 = True
 
-    if error_state["battery20Warning_signal"] and not error_state["battery20Warning_active"]:
-        error_state["battery20Warning_active"] = True
-        flipped20 = True
+    # if error_state["battery20Warning_signal"] and not error_state["battery20Warning_active"]:
+    #     error_state["battery20Warning_active"] = True
+    #     flipped20 = True
 
     if "stop" in lowered:
         error_state["stopped"] = True
@@ -207,6 +213,33 @@ def person_block_flip_for(action_str, error_state):
     
     return flipped
 
+################
+# Heavy related flips
+
+def heavy_flip_for(action_str, error_state):
+    lowered = action_str.lower()
+    print("what is lowered in heavy_flip_for, ", lowered)
+
+    flipped = None
+
+    # If scenario4_error signal is active, mark heavy error as active
+    if error_state.get("heavyError_signal", False) and not error_state.get("heavyError_active", False):
+        error_state["heavyError_active"] = True
+        flipped = True
+
+    if "adjust" and "heav" in lowered:
+        error_state["heavyAdjusted"] = True
+    
+    if "ask" and "grab" in lowered: 
+        error_state["heavyAskedPerson"] = True
+
+    if error_state["heavyError_active"]:
+        if error_state["heavyAdjusted"] and error_state["heavyAskedPerson"]:
+            error_state["heavyError_active"] = False
+            flipped = False
+    
+    return flipped
+
 
 def parameterize(program_id, fallbackSetExecutionMap=None):
     """
@@ -292,6 +325,9 @@ def parameterize(program_id, fallbackSetExecutionMap=None):
             return signals
 
     for top in store.program2actions.get(program_id, []):
+
+        print("the very error_state is passing, battery5Warning should be true, no, ", error_state)
+
         if top.startswith("skill"):
             for act in resolve_skill(top):
                 raw_list.append(act)
@@ -303,6 +339,9 @@ def parameterize(program_id, fallbackSetExecutionMap=None):
 
                 person_block_flip = person_block_flip_for(act, error_state)
                 person_block_flips.append(person_block_flip)
+
+                heavy_flip = heavy_flip_for(act, error_state)
+                heavy_flips.append(heavy_flip)
 
         elif top.startswith("fallbackType"):
             for act in resolve_fallback(top):
@@ -320,6 +359,9 @@ def parameterize(program_id, fallbackSetExecutionMap=None):
 
                         person_block_flip = person_block_flip_for(act, error_state)
                         person_block_flips.append(person_block_flip)
+
+                        heavy_flip = heavy_flip_for(act, error_state)
+                        heavy_flips.append(heavy_flip)
                 else:
                     raw_list.append(act)
                     battery20_flip, battery5_flip = battery_flip_for(act, error_state)
@@ -330,6 +372,9 @@ def parameterize(program_id, fallbackSetExecutionMap=None):
 
                     person_block_flip = person_block_flip_for(act, error_state)
                     person_block_flips.append(person_block_flip)
+
+                    heavy_flip = heavy_flip_for(act, error_state)
+                    heavy_flips.append(heavy_flip)
 
         elif top.startswith("fallbackSetType"):
             # here don't resolve the entire fallbackSetType but resolve only the fallbackTypes that "succeeded"
@@ -357,6 +402,9 @@ def parameterize(program_id, fallbackSetExecutionMap=None):
                         person_block_flip = person_block_flip_for(act, error_state)
                         person_block_flips.append(person_block_flip)
 
+                        heavy_flip = heavy_flip_for(act, error_state)
+                        heavy_flips.append(heavy_flip)
+
                 else:
                     raw_list.append(act)
                     battery20_flip, battery5_flip = battery_flip_for(act, error_state)
@@ -367,6 +415,9 @@ def parameterize(program_id, fallbackSetExecutionMap=None):
 
                     person_block_flip = person_block_flip_for(act, error_state)
                     person_block_flips.append(person_block_flip)
+
+                    heavy_flip = heavy_flip_for(act, error_state)
+                    heavy_flips.append(heavy_flip)
 
         elif top.startswith("concurrent"):
             acts = resolve_concurrent(top)
@@ -384,6 +435,9 @@ def parameterize(program_id, fallbackSetExecutionMap=None):
                 person_block_flip = person_block_flip_for(act, error_state)
                 person_block_flips.append(person_block_flip)
 
+                heavy_flip = heavy_flip_for(act, error_state)
+                heavy_flips.append(heavy_flip)
+
 
         else:  # direct action
             act = resolve_action(top)
@@ -397,6 +451,9 @@ def parameterize(program_id, fallbackSetExecutionMap=None):
             person_block_flip = person_block_flip_for(act, error_state)
             person_block_flips.append(person_block_flip)
 
+            heavy_flip = heavy_flip_for(act, error_state)
+            heavy_flips.append(heavy_flip)
+
 
         #print("this is battery20Warning_flips, output from concurrent battery flip, ", battery20Warning_flips)
         action_signals_20 = generate_action_signals(battery20Warning_flips)
@@ -406,6 +463,8 @@ def parameterize(program_id, fallbackSetExecutionMap=None):
 
         person_block_signals = generate_action_signals(person_block_flips)
 
+        heavy_signals = generate_action_signals(heavy_flips)
+
         #print("debugging action_signals_20 from parameterize, ", action_signals_20)
-    return raw_list, battery20Warning_flips, battery5Warning_flips, sensor_flips, person_block_flips, action_signals_20, action_signals_5, sensor_signals, person_block_signals
+    return raw_list, battery20Warning_flips, battery5Warning_flips, sensor_flips, person_block_flips, heavy_flips, action_signals_20, action_signals_5, sensor_signals, person_block_signals, heavy_signals
 

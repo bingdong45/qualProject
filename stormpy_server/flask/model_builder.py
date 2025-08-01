@@ -539,7 +539,7 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, programData):
 
             
             # Parameterize again now with fallbackSetExecutionMap
-            raw_list, battery20_flips, battery5_flips, sensor_flips, person_block_flips, action_signals_20, action_signals_5, sensor_signals, person_block_signals = parameterize(
+            raw_list, battery20_flips, battery5_flips, sensor_flips, person_block_flips, heavy_flips, action_signals_20, action_signals_5, sensor_signals, person_block_signals, heavy_signals = parameterize(
                         program_id,
                         fallbackSetExecutionMap=fallbackSetExecutionMap
                     ) # TODO: okay this seems like a deeper issue... generating 
