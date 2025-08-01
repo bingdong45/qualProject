@@ -228,6 +228,8 @@ def parameterize(program_id, fallbackSetExecutionMap=None):
 
     person_block_flips = []
 
+    heavy_flips = []
+
     #print("this is sensorErrorSignalActive from checkpoint now this should read normally, ", store.sensorErrorSignalActive)
 
     error_state = {
@@ -254,6 +256,12 @@ def parameterize(program_id, fallbackSetExecutionMap=None):
         "personblockError_active": False,
         "personblockStopped": False,
         "personblockSayExcuseMe": False,
+
+        # heavy error related
+        "heavyError_signal": store.heavyErrorSignalActive,
+        "heavyError_active": False,
+        "heavyAdjusted": False,
+        "heavyAskedPerson": False,
     }
 
     #print("error_state, ", error_state) 
