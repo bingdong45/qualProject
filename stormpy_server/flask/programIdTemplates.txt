@@ -1,3 +1,5 @@
+adjustGripLighterType-zc66cf2d-fbf7-45eb-b428-9437900b80dc
+adjustGripHeavierType-zc66cf2d-fbf7-45eb-b428-9437900b80dc
 closeGripperType-cc66cf2d-fbf7-45eb-b428-9437900b80dc
 concurrentType-2f4348c8-8b88-441d-95c9-dc9874848629
 movementType-08892a7c1c1911ecbe2600155d1a70a2
