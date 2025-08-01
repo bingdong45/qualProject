@@ -15,7 +15,7 @@ def write_prism_for_program(prism_actions, program_id, out_folder, file_ts,
     battery_globals = [
         f"global battery20Warning: bool init false;",
         f"global battery5Warning : bool init false;",
-        f"global sensorWarning: bool init false;"
+        f"global sensorWarning: bool init false;",
         f"global personblockWarning: bool init false;"
         ""
     ]

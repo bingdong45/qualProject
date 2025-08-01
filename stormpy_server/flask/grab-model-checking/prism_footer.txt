@@ -3,6 +3,7 @@ label "go_battery_charging_station" = (ever_WentCharger);
 label "battery20Warning" = (battery20Warning);
 label "battery5Warning" = (battery5Warning);
 label "sensorWarning" = (sensorWarning);
+label "personblockWarning" = (personblockWarning);
 label "broadcast_charger" = (ever_BroadcastedCharger);
 label "ask_for_charger" = (ever_AskedCharger);
 label "ask_for_sensor_help" = (ever_AskedSensorHelp);

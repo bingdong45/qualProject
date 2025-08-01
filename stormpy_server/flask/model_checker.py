@@ -66,6 +66,9 @@ def model_check_program(prism_actions, program_id, battery20_flips, battery5_fli
         elif "sensorWarning" in f:
             if "sensorWarning" in active_labels:
                 formulas.add(f)
+        elif "personblockWarning" in f:
+            if "personblockWarning" in active_labels:
+                formulas.add(f)
         else:
             for kw in keyword_set:
                 for f in ltl_lines:

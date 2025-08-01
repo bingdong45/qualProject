@@ -399,5 +399,5 @@ def parameterize(program_id, fallbackSetExecutionMap=None):
         person_block_signals = generate_action_signals(person_block_flips)
 
         #print("debugging action_signals_20 from parameterize, ", action_signals_20)
-    return raw_list, battery20Warning_flips, battery5Warning_flips, sensor_flips, action_signals_20, action_signals_5, sensor_signals
+    return raw_list, battery20Warning_flips, battery5Warning_flips, sensor_flips, person_block_flips, action_signals_20, action_signals_5, sensor_signals, person_block_signals
 
