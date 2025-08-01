@@ -171,7 +171,7 @@ def transition_concur(action, pc):
     updates = [f"(pc'={pc+1})"]
     
     split_actions = split_concurrent_action(action)
-    print("split_actions, ", split_actions)
+    #print("split_actions, ", split_actions)
 
     # only concurrent action pair that denotes context-aware battery charging
     # has_broadcast = any("broadcast" in a for a in split_actions)
@@ -189,9 +189,9 @@ def transition_concur(action, pc):
 
         # can hit multiple if conditions
         if "grab" in split_action:
-            print("has grab")
+            #print("has grab")
             const = _const_for(split_action)
-            print("const for grab, ", const)
+            #print("const for grab, ", const)
 
             guard   += " & held = NONE"
             updates += [f"(held'={const})"]
@@ -205,9 +205,9 @@ def transition_concur(action, pc):
 
 
         if "put" in split_action:     
-            print("has put")   
+            #print("has put")   
             const = _const_for(split_action)
-            print("const for put, ", const)
+            #print("const for put, ", const)
 
             #guard   += f" & held = {const}"
             updates += ["(held'=NONE)"]
@@ -219,9 +219,9 @@ def transition_concur(action, pc):
             updates += ["(movedThisStep'=true)"] 
 
         if "hand" in split_action:
-            print("has hand")
+            #print("has hand")
             const = _const_for(split_action)
-            print("const for hand, ", const)
+            #print("const for hand, ", const)
 
             #guard   += f" & held = {const}"
             updates += ["(held'=NONE)"] 

@@ -17,7 +17,7 @@ Regarding labels, another thing that you should note that the label used in the 
 
 Another thing to note is that: If there are several LTL properties that are checked against the action sequence, provide an explanation that considers the meaning of all those LTL properties. Sometimes, the action sequence may include actions that does not relate to the LTL properties, and in that case, you should be able to distinguish which actions those are and generate coherent explanations on what specific action within the action sequences have led to a violation of the LTL properties. 
 
-Regarding the output format, do not specifically mention the action sequence(s) names, the LTL property formula used, and the label(s) inside the LTL properties. Do give a high-level interpretation of what the LTL property is trying to check for and provide a suggestion for next steps. Provide your response in exactly 2 sentences: [Category] / [Explanation]. [Next steps].
+Regarding the output format, do not specifically mention the action sequence(s) names, the LTL property formula used, and the label(s) inside the LTL properties. Do give a high-level interpretation of what the LTL property is trying to check for, but not what it means verbatim, but by explaining the significance of what the LTL property (properties) suggest(s). Based on this, also provide a high-level suggestion for next steps. Provide your response in exactly 2 sentences: [Category] / [Explanation]. [Next steps].
 
 ---------
 Here are examples of the inputs and outputs:
@@ -49,4 +49,4 @@ Input:
 Action sequence: [battery low warning triggered, fallback added but no response yet]
 LTL properties: P>=1 [ G ( !"battery20Warning" | F "go_charger" ) ] 
 Output:
-Explanation: "Context-aware / The robot encountered a low battery (battery20Warning), but never proceeded to go to the charger. When battery is low, the robot must eventually attempt to recharge."
+Explanation: Context-aware / The robot encountered a low battery, but never proceeded to go to the charger. When battery is low, the robot must eventually attempt to recharge.

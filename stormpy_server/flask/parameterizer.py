@@ -47,8 +47,8 @@ def battery_flip_for_concurrent(acts, error_state):
     pre_battery5 = error_state["battery5Warning_active"]
 
     full_action_string = "_".join(acts).lower()
-    print("full_action_string, ", full_action_string)
-    print("pre_battery20, ", pre_battery20)
+    #print("full_action_string, ", full_action_string)
+    #print("pre_battery20, ", pre_battery20)
 
     if pre_battery20:
         if ("battery charging station" in full_action_string or "broadcast_charger" in full_action_string):
@@ -64,7 +64,7 @@ def battery_flip_for_concurrent(acts, error_state):
         error_state["battery5Warning_active"] = False
         flipped5 = False
 
-    print("final flipped20, flipped5", flipped20, flipped5)
+    #print("final flipped20, flipped5", flipped20, flipped5)
     return flipped20, flipped5
 
 
@@ -147,7 +147,7 @@ def battery_flip_for(action_str, error_state):
 
 def sensor_flip_for(action_str, error_state):
     lowered = action_str.lower()
-    #print("what is lowered, ", lowered)
+    print("what is lowered in sensor_flip_for, ", lowered)
 
     flipped = None
 
@@ -162,7 +162,7 @@ def sensor_flip_for(action_str, error_state):
     if "reset_camera" in lowered or "reset camera" in lowered or "reset" in lowered:
         error_state["sensorReset"] = True
 
-    if "look_for" in lowered or "look for" in lowered or "look" in lowered:
+    if "look" in lowered and "target parcel" in lowered:
         error_state["sensorLookedAgain"] = True
 
     if "ask_for_help" in lowered or "ask for help" in lowered or "help" in lowered:
@@ -199,7 +199,7 @@ def parameterize(program_id, fallbackSetExecutionMap=None):
 
     sensor_flips = []
 
-    print("this is sensorErrorSignalActive from checkpoint now this should read normally, ", store.sensorErrorSignalActive)
+    #print("this is sensorErrorSignalActive from checkpoint now this should read normally, ", store.sensorErrorSignalActive)
 
     error_state = {
         # battery related
@@ -221,7 +221,7 @@ def parameterize(program_id, fallbackSetExecutionMap=None):
         "sensorAskedPerson": False,
     }
 
-    print("error_state, ", error_state) 
+    #print("error_state, ", error_state) 
 
     def generate_action_signals(flips):
             signals = {}
@@ -290,7 +290,7 @@ def parameterize(program_id, fallbackSetExecutionMap=None):
 
             for act in resolved:
                 if isinstance(act, list):
-                    print("this is act from concurrent calling battery_flip_for_concurrent, ", act)
+                    #print("this is act from concurrent calling battery_flip_for_concurrent, ", act)
                     if act:
                         raw_list.append(act)
                         # battery20Warning_flips.append(None); battery5Warning_flips.append(None)
