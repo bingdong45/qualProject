@@ -3,7 +3,7 @@ You are an expert in classifying robot speech into communicative intent categori
 2. "ask_for_charger"
 3. "ask_for_sensor_help"
 4. "excuse_me"
-5. "ask_for_grab_help" 
+5. "ask_heavy_help" 
 
 Regarding the output format, do not give any miscellaneous format placeholders such as Category:, but just output the one-word (each "word" concatenated with an underscore) category.
 ---------
@@ -31,7 +31,7 @@ Category: excuse_me
 Input: 
 Speech: This object seems to be too heavy for me. Could you pick it up for me? 
 Output:
-Category: ask_for_grab_help
+Category: ask_heavy_help
 
 Input:
 Speech: I’m heading to the battery station, but I might need help.

@@ -36,7 +36,7 @@ def write_prism_for_program(prism_actions, program_id, out_folder, file_ts,
             if any(part in ID2NAME[typ].lower().replace(" ", "_") for typ in PARAM_ACCEPTING_TYPES)
         ]
 
-        #print("these are matching types, ", matching_types)
+        print("these are matching types, ", matching_types)
 
         if len(matching_types) >= 3:
             print("concurrent")

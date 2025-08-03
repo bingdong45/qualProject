@@ -28,6 +28,8 @@ ID2NAME = {
     "handObjToType": "Hand To",
     "lookForType": "Look Object",
     "resetCameraType": "Reset Camera",
+    "adjustGripHeavierType": "Adjust Heavier",
+    "adjustGripLighterType": "Adjust Lighter",
 
 }
 VERBS = set(name.split()[0].lower() for name in ID2NAME.values())
@@ -66,5 +68,6 @@ CHI = ZoneInfo("America/Chicago")
 
 ACTIONS = {
     "toLocationType", "moveForwardType", "rotateType", "grabType", "putAsideType",
-    "handObjToType", "sayType", "stopStretchType", "saveLogStretchType", "lookForType", "resetCameraType"
+    "handObjToType", "sayType", "stopStretchType", "saveLogStretchType", "lookForType", "resetCameraType",
+    "adjustGripHeavierType", "adjustGripLighterType", 
 }

@@ -528,7 +528,8 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, programData):
                 for error_type, signal_map in [("battery20Warning", action_signals_20),
                                             ("battery5Warning", action_signals_5),
                                             ("sensorWarning", sensor_signals),
-                                            ("personblockWarning", person_block_signals)]:
+                                            ("personblockWarning", person_block_signals),
+                                            ("heavyWarning", heavy_signals)]:
                     for fid in fallback_ids:
                         signal = get_signal_for_fallbackType(fid, signal_map)
                         if signal == "green":
@@ -552,6 +553,7 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, programData):
             print(f"\n[BATTERY5_FLIPS for {program_id}]\n", battery5_flips)
             print(f"\n[SENSOR_FLIPS for {program_id}]\n", sensor_flips)
             print(f"\n[PERSON_BLOCK_FLIPS for {program_id}]\n", person_block_flips)
+            print(f"\n[HEAVIER_FLIPS for {program_id}]\n", heavy_flips)
 
 
             # print("what is action_signals_20, ", action_signals_20)
