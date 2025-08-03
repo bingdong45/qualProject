@@ -44,9 +44,9 @@ def write_prism_for_program(prism_actions, program_id, out_folder, file_ts,
             if any(part in ID2NAME[typ].lower().replace(" ", "_") for typ in PARAM_ACCEPTING_TYPES)
         ]
 
-        #print("parts, these are matching types, ", parts, matching_types)
+        print("parts, these are matching types, ", parts, matching_types)
 
-        if len(matching_types) >= 3:
+        if len(matching_types) >= 3 and not ("say" in parts and "grab" in parts and "for" in parts):
             print("concurrent")
             #print("prism_action, matching_types, ", prism_action, matching_types)
             #transitions.append(transition_concur(prism_action, pc)) 
@@ -135,6 +135,8 @@ def transition_seq(idx: int, action: str) -> str:
                 #f"(lastAction'=ACT_GRAB_{const})",
                 "(everHeld_OBJ'=true)"      # remember we’ve held the target
             ]
+        elif const == "OBS":
+            updates += ["(everHeld_OBS'=true)"]
         # elif const == "NONE":
         #     updates += ["(lastAction'=ACT_NONE)"]
         elif const == "FENCE":
@@ -149,10 +151,15 @@ def transition_seq(idx: int, action: str) -> str:
         const = _const_for(action)
         #guard   += f" & held = {const}"
         updates += ["(held'=NONE)"]
-        if const == "NONE":
-            updates += ["(lastAction'=ACT_NONE)"]
-        else:
-            updates += [f"(lastAction'=ACT_MOVE_{const})"]
+        if const == "OBJ":
+            updates += ["(everPut_OBJ'=true)"]
+        elif const == "OBS":
+            updates += ["(everPut_OBS'=true)"]
+        elif const == "FENCE":
+            updates += ["(everPut_Fence'=true)"]
+        elif const == "CART":
+            updates += ["(everPut_Cart'=true)"]
+
 
     elif verb == "hand":
         const = _const_for(action)

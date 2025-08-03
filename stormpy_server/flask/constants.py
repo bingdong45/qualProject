@@ -17,16 +17,16 @@ ID2NAME = {
     "toLocationType": "Go",
     "stopStretchType": "Stop Stretch Action",
     "saveLogStretchType": "Save Stretch Log",
-    "putAsideType": "Put Aside Object",
-    "grabType": "Grab Object",
-    "sayType": "Stretch Say",
+    "putAsideType": "Put Aside",
+    "grabType": "Grab",
+    "sayType": "Say",
     "moveForwardType": "Move Forward",
     "rotateType": "Rotate Stretch",
     "slowerStretchType": "Move Slower",
     "fasterStretchType": "Move Faster",
     "skillType": "Action Cluster",
     "handObjToType": "Hand To",
-    "lookForType": "Look Object",
+    "lookForType": "Look",
     "resetCameraType": "Reset Camera",
     "adjustGripHeavierType": "Adjust Heavier",
     "adjustGripLighterType": "Adjust Lighter",
@@ -59,6 +59,7 @@ OBJECT_CONST = {
     "ask_for_sensor_help": "ASK_FOR_SENSOR_HELP",
     "say_excuse_me": "SAY_EXCUSE_ME",
     "ask_heavy_help": "ASK_FOR_HEAVY_HELP",
+    "ask_grab_for_me": "ASK_FOR_GRAB_BEHALF",
 }
 
 PARAM_PREFIXES = {          # first word of every parameter you support

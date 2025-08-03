@@ -14,12 +14,10 @@ battery5Warning = False
 chargePending = False
 
 sensorErrorSignalActive = False
-
 personblockErrorSignalActive = False
-
 heavyErrorSignalActive = False
-
 cartblockErrorSignalActive = False
+packageblockErrorSignalActive = False
 
 true_src_id = None
 src_name = None

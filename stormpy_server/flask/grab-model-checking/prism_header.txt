@@ -25,6 +25,11 @@ const int SAY_ASK_FOR_CHARGER = 2;
 global everHeld_OBJ : bool init false;
 global everHeld_OBS : bool init false;
 
+global everPut_OBJ : bool init false;
+global everPut_OBS : bool init false;
+global everPut_Fence : bool init false;
+global everPut_Cart : bool init false;
+
 global ever_WentCharger : bool init false;
 global ever_WentPackage : bool init false;
 
