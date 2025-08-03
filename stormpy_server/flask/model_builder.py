@@ -515,7 +515,8 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, programData):
             # fire model checking when action/parameter addition, fallbackType reordering
             # TODO: maybe switch parameterize and namify order
 
-            raw_list, battery20_flips, battery5_flips, sensor_flips, person_block_flips, heavy_flips, action_signals_20, action_signals_5, sensor_signals, person_block_signals, heavy_signals = parameterize(program_id)
+            raw_list, battery20_flips, battery5_flips, sensor_flips, person_block_flips, heavy_flips, cart_block_flips, 
+            action_signals_20, action_signals_5, sensor_signals, person_block_signals, heavy_signals, cart_block_signals = parameterize(program_id)
             #print("RAW_LIST in full parameterize, ", raw_list)
 
 
@@ -529,7 +530,8 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, programData):
                                             ("battery5Warning", action_signals_5),
                                             ("sensorWarning", sensor_signals),
                                             ("personblockWarning", person_block_signals),
-                                            ("heavyWarning", heavy_signals)]:
+                                            ("heavyWarning", heavy_signals),
+                                            ("cartblockWarning", cart_block_signals)]:
                     for fid in fallback_ids:
                         signal = get_signal_for_fallbackType(fid, signal_map)
                         if signal == "green":
@@ -540,7 +542,7 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, programData):
 
             
             # Parameterize again now with fallbackSetExecutionMap
-            raw_list, battery20_flips, battery5_flips, sensor_flips, person_block_flips, heavy_flips, action_signals_20, action_signals_5, sensor_signals, person_block_signals, heavy_signals = parameterize(
+            raw_list, battery20_flips, battery5_flips, sensor_flips, person_block_flips, heavy_flips, cart_block_flips, action_signals_20, action_signals_5, sensor_signals, person_block_signals, heavy_signals, cart_block_signals = parameterize(
                         program_id,
                         fallbackSetExecutionMap=fallbackSetExecutionMap
                     ) # TODO: okay this seems like a deeper issue... generating 
@@ -554,6 +556,7 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, programData):
             print(f"\n[SENSOR_FLIPS for {program_id}]\n", sensor_flips)
             print(f"\n[PERSON_BLOCK_FLIPS for {program_id}]\n", person_block_flips)
             print(f"\n[HEAVIER_FLIPS for {program_id}]\n", heavy_flips)
+            print(f"\n[CART_BLOCK_FLIPS for {program_id}]\n", cart_block_flips)
 
 
             # print("what is action_signals_20, ", action_signals_20)
@@ -571,7 +574,7 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, programData):
             # Model check
             results = model_check_program(prism_actions, program_id, 
                                           battery20_flips, battery5_flips, 
-                                          sensor_flips, person_block_flips, heavy_flips) 
+                                          sensor_flips, person_block_flips, heavy_flips, cart_block_flips) 
 
 
             # Fallback results signaling

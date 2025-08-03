@@ -4,7 +4,8 @@ from constants import *
 
 def write_prism_for_program(prism_actions, program_id, out_folder, file_ts, 
                             battery20_flips, battery5_flips, 
-                            sensor_flips, person_block_flips, heavy_flips):
+                            sensor_flips, person_block_flips, heavy_flips,
+                            cart_block_flips):
 
     transitions = []           # lines to append
     pc = 0
@@ -18,7 +19,8 @@ def write_prism_for_program(prism_actions, program_id, out_folder, file_ts,
         f"global battery5Warning : bool init false;",
         f"global sensorWarning: bool init false;",
         f"global personblockWarning: bool init false;",
-        f"global heavyWarning: bool init false;"
+        f"global heavyWarning: bool init false;",
+        f"global cartblockWarning: bool init false;"
         ""
     ]
 
@@ -32,6 +34,8 @@ def write_prism_for_program(prism_actions, program_id, out_folder, file_ts,
         person_block_flip = person_block_flips[i]
 
         heavy_flip = heavy_flips[i]
+
+        cart_block_flip = cart_block_flips[i]
 
         parts = prism_action.split("_")
         # Filter only those parts that map to PARAM_ACCEPTING_TYPES via ID2NAME
@@ -129,6 +133,7 @@ def transition_seq(idx: int, action: str) -> str:
         elif const == "NONE":
             updates += ["(lastAction'=ACT_NONE)"]
         else:
+            # ASSUMING THAT CART ALSO GOES HERE
             updates += [f"(lastAction'=ACT_GRAB_{const})"]
                     
 
@@ -184,6 +189,7 @@ def transition_seq(idx: int, action: str) -> str:
             updates += ["(ever_SaidExcuseMe'=true)"]
         elif const == "ASK_FOR_HEAVY_HELP":
             updates += ["(ever_AskedHeavyHelp'=true)"]
+            # ASSUMING THAT CART ALSO GOES HERE (asking human for help)
 
     elif "stop" in action:
         updates += ["(ever_Stopped'=true)"]

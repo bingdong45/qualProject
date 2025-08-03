@@ -13,7 +13,7 @@ from openai import OpenAI
 
 def model_check_program(prism_actions, program_id, 
                         battery20_flips, battery5_flips, 
-                        sensor_flips, person_block_flips, heavy_flips):
+                        sensor_flips, person_block_flips, heavy_flips, cart_block_flips):
     global battery20Warning, battery5Warning, chargePending
 
     ts_folder = Path.cwd() / "grab-model-checking" / "prisms"
@@ -22,7 +22,7 @@ def model_check_program(prism_actions, program_id,
     file_ts = datetime.now(CHI).strftime("%m%d%H%M%S")
     outfile = write_prism_for_program(
         prism_actions, program_id, ts_folder, file_ts,
-        battery20_flips, battery5_flips, sensor_flips, person_block_flips, heavy_flips)
+        battery20_flips, battery5_flips, sensor_flips, person_block_flips, heavy_flips, cart_block_flips)
 
     ltl_file = Path.cwd() / "grab-model-checking" / "ltls.txt"
     ltl_lines = [

@@ -107,6 +107,24 @@ def handle_heavy(signal):
     "fallbackSetSignals": [],
     "currentFallbackTypeId": ""
     }
+
+# Main function 7
+def handle_cart_block(signal):
+
+    signal = bool(signal)
+
+    if signal:
+        store.cartblockErrorSignalActive = True
+    else:
+        store.cartblockErrorSignalActive = False
+
+    return {
+    "violations": [],
+    "clean": False, # differentiate from model checking case + should also send so that "undefined" is not overriden by True/False
+    "charge_pending": False,
+    "fallbackSetSignals": [],
+    "currentFallbackTypeId": ""
+    }
  
 @app.route("/receive_data", methods=["POST"])
 def receive_data():
@@ -251,6 +269,11 @@ def receive_data():
     elif op == "scenario5_cartblock":
         signal = data.get("value")
         print("signal for cart block error - scenario5", signal)
+
+        handle_cart_block(signal)
+
+        print("this should have changed, scenario 5_cartblock, ", store.cartblockErrorSignalActive)
+
         return jsonify({"status": "scenario5_cartblock"}), 200
 
     elif op == "scenario5_packageblock":

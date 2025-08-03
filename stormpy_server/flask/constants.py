@@ -48,6 +48,8 @@ PARAM_ACCEPTING_TYPES = {
 OBJECT_CONST = {                     
     "target_parcel": "OBJ",
     "other_parcel":         "OBS",
+    "cart": "CART",
+    "fence" : "FENCE",
     "battery_charging_station": "BATTERY_CHARGING_STATION",
     "package_room": "PACKAGE_ROOM",
     "activity_area": "ACTIVITY_AREA",
@@ -60,7 +62,7 @@ OBJECT_CONST = {
 }
 
 PARAM_PREFIXES = {          # first word of every parameter you support
-    "target", "other", "elderly", "facility", "person"
+    "target", "other", "cart", "fence", "elderly", "facility", "person"
 }
 
 

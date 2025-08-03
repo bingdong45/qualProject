@@ -19,6 +19,8 @@ personblockErrorSignalActive = False
 
 heavyErrorSignalActive = False
 
+cartblockErrorSignalActive = False
+
 true_src_id = None
 src_name = None
 dst_id = None

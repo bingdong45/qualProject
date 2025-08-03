@@ -240,6 +240,36 @@ def heavy_flip_for(action_str, error_state):
     
     return flipped
 
+################
+# Cartblock related flips
+
+def cart_block_flip_for(action_str, error_state):
+    lowered = action_str.lower()
+    print("what is lowered in cart_block_flip_for, ", lowered)
+
+    flipped = None
+
+    # If scenario5_cartblock error signal is active, mark cartblock error as active
+    if error_state.get("cartblockError_signal", False) and not error_state.get("cartblockError_active", False):
+        error_state["cartblockError_active"] = True
+        flipped = True
+
+    if "cart" and "block" in lowered:
+        error_state["cartblockAttempted"] = True
+    
+    if "ask" and "grab" in lowered: 
+        error_state["cartblockAskedPerson"] = True
+
+    if error_state["cartblockError_active"]:
+        if error_state["cartblockAskedPerson"]:
+            error_state["cartblockError_active"] = False
+            flipped = False
+        # just attempting is not enough; error remains active
+        elif error_state["cartblockAttempted"]:
+            pass
+    
+    return flipped
+
 
 def parameterize(program_id, fallbackSetExecutionMap=None):
     """
@@ -262,6 +292,8 @@ def parameterize(program_id, fallbackSetExecutionMap=None):
     person_block_flips = []
 
     heavy_flips = []
+
+    cart_block_flips = []
 
     #print("this is sensorErrorSignalActive from checkpoint now this should read normally, ", store.sensorErrorSignalActive)
 
@@ -295,6 +327,12 @@ def parameterize(program_id, fallbackSetExecutionMap=None):
         "heavyError_active": False,
         "heavyAdjusted": False,
         "heavyAskedPerson": False,
+
+        # cart block error related
+        "cartblockError_signal": store.cartblockErrorSignalActive,
+        "cartblockError_active": False,
+        "cartblockAttempted": False,
+        "cartblockAskedPerson": False,
     }
 
     #print("error_state, ", error_state) 
@@ -343,6 +381,9 @@ def parameterize(program_id, fallbackSetExecutionMap=None):
                 heavy_flip = heavy_flip_for(act, error_state)
                 heavy_flips.append(heavy_flip)
 
+                cart_block_flip = cart_block_flip_for(act, error_state)
+                cart_block_flips.append(cart_block_flip)
+
         elif top.startswith("fallbackType"):
             for act in resolve_fallback(top):
                 if isinstance(act, list):  # concurrent group
@@ -362,6 +403,10 @@ def parameterize(program_id, fallbackSetExecutionMap=None):
 
                         heavy_flip = heavy_flip_for(act, error_state)
                         heavy_flips.append(heavy_flip)
+
+                        cart_block_flip = cart_block_flip_for(act, error_state)
+                        cart_block_flips.append(cart_block_flip)
+
                 else:
                     raw_list.append(act)
                     battery20_flip, battery5_flip = battery_flip_for(act, error_state)
@@ -375,6 +420,9 @@ def parameterize(program_id, fallbackSetExecutionMap=None):
 
                     heavy_flip = heavy_flip_for(act, error_state)
                     heavy_flips.append(heavy_flip)
+
+                    cart_block_flip = cart_block_flip_for(act, error_state)
+                    cart_block_flips.append(cart_block_flip)
 
         elif top.startswith("fallbackSetType"):
             # here don't resolve the entire fallbackSetType but resolve only the fallbackTypes that "succeeded"
@@ -405,6 +453,9 @@ def parameterize(program_id, fallbackSetExecutionMap=None):
                         heavy_flip = heavy_flip_for(act, error_state)
                         heavy_flips.append(heavy_flip)
 
+                        cart_block_flip = cart_block_flip_for(act, error_state)
+                        cart_block_flips.append(cart_block_flip)
+
                 else:
                     raw_list.append(act)
                     battery20_flip, battery5_flip = battery_flip_for(act, error_state)
@@ -418,6 +469,9 @@ def parameterize(program_id, fallbackSetExecutionMap=None):
 
                     heavy_flip = heavy_flip_for(act, error_state)
                     heavy_flips.append(heavy_flip)
+
+                    cart_block_flip = cart_block_flip_for(act, error_state)
+                    cart_block_flips.append(cart_block_flip)
 
         elif top.startswith("concurrent"):
             acts = resolve_concurrent(top)
@@ -438,6 +492,9 @@ def parameterize(program_id, fallbackSetExecutionMap=None):
                 heavy_flip = heavy_flip_for(act, error_state)
                 heavy_flips.append(heavy_flip)
 
+                cart_block_flip = cart_block_flip_for(act, error_state)
+                cart_block_flips.append(cart_block_flip)
+
 
         else:  # direct action
             act = resolve_action(top)
@@ -454,6 +511,9 @@ def parameterize(program_id, fallbackSetExecutionMap=None):
             heavy_flip = heavy_flip_for(act, error_state)
             heavy_flips.append(heavy_flip)
 
+            cart_block_flip = cart_block_flip_for(act, error_state)
+            cart_block_flips.append(cart_block_flip)
+
 
         #print("this is battery20Warning_flips, output from concurrent battery flip, ", battery20Warning_flips)
         action_signals_20 = generate_action_signals(battery20Warning_flips)
@@ -465,6 +525,8 @@ def parameterize(program_id, fallbackSetExecutionMap=None):
 
         heavy_signals = generate_action_signals(heavy_flips)
 
+        cart_block_signals = generate_action_signals(cart_block_flips)
+
         #print("debugging action_signals_20 from parameterize, ", action_signals_20)
-    return raw_list, battery20Warning_flips, battery5Warning_flips, sensor_flips, person_block_flips, heavy_flips, action_signals_20, action_signals_5, sensor_signals, person_block_signals, heavy_signals
+    return raw_list, battery20Warning_flips, battery5Warning_flips, sensor_flips, person_block_flips, heavy_flips, action_signals_20, action_signals_5, sensor_signals, person_block_signals, heavy_signals, cart_block_signals
 
