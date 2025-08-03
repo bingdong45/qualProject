@@ -98,7 +98,7 @@ def write_prism_for_program(prism_actions, program_id, out_folder, file_ts,
     body = "\n".join(
     ["module action_sequence",
         f"\tpc : [0..{pc}] init 0;",
-        "\theld : [0..2] init NONE;",
+        "\theld : [0..4] init NONE;",
         *transitions,
         "endmodule"]
     )
@@ -127,14 +127,17 @@ def transition_seq(idx: int, action: str) -> str:
         updates += [f"(held'={const})"]
         if const == "OBJ":                  # target object
             updates += [
-                f"(lastAction'=ACT_GRAB_{const})",
+                #f"(lastAction'=ACT_GRAB_{const})",
                 "(everHeld_OBJ'=true)"      # remember we’ve held the target
             ]
-        elif const == "NONE":
-            updates += ["(lastAction'=ACT_NONE)"]
-        else:
+        # elif const == "NONE":
+        #     updates += ["(lastAction'=ACT_NONE)"]
+        elif const == "FENCE":
+            updates += [f"(everGrabbedFence'=true)"]
+        elif const == "CART":
             # ASSUMING THAT CART ALSO GOES HERE
-            updates += [f"(lastAction'=ACT_GRAB_{const})"]
+            updates += [f"(everGrabbedCart'=true)"]
+        
                     
 
     elif verb == "put":        

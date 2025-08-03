@@ -3,6 +3,8 @@ mdp
 const int NONE = 0;
 const int OBJ  = 1;
 const int OBS  = 2;
+const int FENCE = 3;
+const int CART = 4;
 
 const int ACT_NONE     = 0;
 const int ACT_GRAB_OBJ = 1;
@@ -13,6 +15,8 @@ const int ACT_HAND_OBJ = 5;
 const int ACT_HAND_OBS = 6;
 const int ACT_GO_BATTERY_CHARGING_STATION = 7;
 const int ACT_STOP = 8;
+const int ACT_GRAB_FENCE = 9;
+const int ACT_GRAB_CART = 10;
 
 const int SAY_NONE = 0;
 const int SAY_BROADCAST_CHARGER = 1;
@@ -32,6 +36,9 @@ global ever_Looked : bool init false;
 
 global ever_AdjustLight : bool init false;
 global ever_AdjustHeavy : bool init false;
+
+global everGrabbedFence : bool init false;
+global everGrabbedCart : bool init false;
 
 global ever_BroadcastedCharger : bool init false;
 global ever_AskedCharger : bool init false;

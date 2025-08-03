@@ -245,7 +245,7 @@ def heavy_flip_for(action_str, error_state):
 
 def cart_block_flip_for(action_str, error_state):
     lowered = action_str.lower()
-    print("what is lowered in cart_block_flip_for, ", lowered)
+    print("what is lowered in cart_block_flip_for and this is the error_state, ", lowered, error_state)
 
     flipped = None
 
@@ -254,10 +254,10 @@ def cart_block_flip_for(action_str, error_state):
         error_state["cartblockError_active"] = True
         flipped = True
 
-    if "cart" and "block" in lowered:
+    if ("cart" in lowered or "fence" in lowered) and ("grab" in lowered):
         error_state["cartblockAttempted"] = True
     
-    if "ask" and "grab" in lowered: 
+    if ("ask" in lowered) and ("grab" in lowered): 
         error_state["cartblockAskedPerson"] = True
 
     if error_state["cartblockError_active"]:
@@ -266,7 +266,7 @@ def cart_block_flip_for(action_str, error_state):
             flipped = False
         # just attempting is not enough; error remains active
         elif error_state["cartblockAttempted"]:
-            pass
+            flipped = True
     
     return flipped
 
@@ -364,7 +364,8 @@ def parameterize(program_id, fallbackSetExecutionMap=None):
 
     for top in store.program2actions.get(program_id, []):
 
-        print("the very error_state is passing, battery5Warning should be true, no, ", error_state)
+        #print("the very error_state is passing, battery5Warning should be true, no, ", error_state)
+        print("this is top, ", top)
 
         if top.startswith("skill"):
             for act in resolve_skill(top):
@@ -498,6 +499,8 @@ def parameterize(program_id, fallbackSetExecutionMap=None):
 
         else:  # direct action
             act = resolve_action(top)
+            print("act, isn't this rotate, ", act)
+
             raw_list.append(act)
             battery20_flip, battery5_flip = battery_flip_for(act, error_state)
             battery20Warning_flips.append(battery20_flip); battery5Warning_flips.append(battery5_flip)
@@ -528,5 +531,7 @@ def parameterize(program_id, fallbackSetExecutionMap=None):
         cart_block_signals = generate_action_signals(cart_block_flips)
 
         #print("debugging action_signals_20 from parameterize, ", action_signals_20)
-    return raw_list, battery20Warning_flips, battery5Warning_flips, sensor_flips, person_block_flips, heavy_flips, action_signals_20, action_signals_5, sensor_signals, person_block_signals, heavy_signals, cart_block_signals
+
+        print("so this should be raw_list, right, ", raw_list)
+    return raw_list, battery20Warning_flips, battery5Warning_flips, sensor_flips, person_block_flips, heavy_flips, cart_block_flips, action_signals_20, action_signals_5, sensor_signals, person_block_signals, heavy_signals, cart_block_signals
 
