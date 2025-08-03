@@ -650,7 +650,7 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, programData):
                 ("sensorWarning",    sensor_flips,   sensor_signals),
                 ("personblockWarning", person_block_flips, person_block_signals),
                 ("heavyWarning", heavy_flips, heavy_signals),
-                ("carblockWarning", cart_block_flips, cart_block_signals),
+                ("cartblockWarning", cart_block_flips, cart_block_signals),
             ]
 
             for error_type, flips, signal_map in signal_info:
