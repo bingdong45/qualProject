@@ -90,6 +90,11 @@ def write_prism_for_program(prism_actions, program_id, out_folder, file_ts,
             elif heavy_flip is False:
                 update_parts.append("(heavyWarning'=false)")
 
+            if cart_block_flip is True:
+                update_parts.append("(cartblockWarning'=true)")
+            elif cart_block_flip is False:
+                update_parts.append("(cartblockWarning'=false)")
+
 
             new_transition = f"{guard}-> {' & '.join(update_parts)};"
             transitions.append(new_transition)
@@ -191,7 +196,8 @@ def transition_seq(idx: int, action: str) -> str:
         elif const == "SAY_EXCUSE_ME":
             updates += ["(ever_SaidExcuseMe'=true)"]
         elif const == "ASK_FOR_HEAVY_HELP":
-            updates += ["(ever_AskedHeavyHelp'=true)"]
+            updates += ["(ever_AskedHeavyHelp'=true)", 
+                        "(everGrabbedCart'=false)", "(everGrabbedFence'=false)"]
             # ASSUMING THAT CART ALSO GOES HERE (asking human for help)
 
     elif "stop" in action:

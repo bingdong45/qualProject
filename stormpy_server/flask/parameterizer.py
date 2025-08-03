@@ -230,7 +230,7 @@ def heavy_flip_for(action_str, error_state):
     if ("adjust" in lowered) and ("heav" in lowered):
         error_state["heavyAdjusted"] = True
     
-    if ("ask" in lowered) and ("grab" in lowered): 
+    if ("ask" in lowered) and ("heavy" in lowered): 
         error_state["heavyAskedPerson"] = True
 
     if error_state["heavyError_active"]:

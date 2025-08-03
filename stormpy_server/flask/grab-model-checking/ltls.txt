@@ -10,3 +10,4 @@ P<=0 [ F ( "concurrent_hand_robotmove" | "concurrent_grab_robotmove" | "concurre
 P>=1 [ G ( !"sensorWarning" | (F ("stop" & F ("reset" & F "look_for")) | F ("stop" & F "ask_for_sensor_help" ) ) )] 
 P>=1 [ G ( !"personblockWarning" | (F ("stop" & F "say_excuse_me" ) ) )] 
 P>=1 [ G ( !"heavyWarning" | (F "adjust_grip_for_heavy" | F "ask_for_heavy_help" ) )] 
+P>=1 [ G ( !"cartblockWarning" | F "ask_for_heavy_help"  )] 
