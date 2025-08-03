@@ -53,6 +53,8 @@ speechType-08892a7c1c1911ecbe2600155d1a70a2
 stopStretchType-ac66cf2d-fbf7-45eb-b428-9437900b80dc
 thingType-98892a7c1c1911ecbe2600155d1a70a2
 thingType-08892a7c1c1911ecbe2600155d1a70a2
+thingType-18892a7c1c1911ecbe2600155d1a70a2
+thingType-28892a7c1c1911ecbe2600155d1a70a2
 toLocation-b7daabbd-6e24-4b8f-9c8e-5ea22d727ad0
 tool0
 upper_arm_link
