@@ -3,7 +3,8 @@ from constants import *
 
 
 def write_prism_for_program(prism_actions, program_id, out_folder, file_ts, 
-                            battery20_flips, battery5_flips, sensor_flips, person_block_flips):
+                            battery20_flips, battery5_flips, 
+                            sensor_flips, person_block_flips, heavy_flips):
 
     transitions = []           # lines to append
     pc = 0
@@ -16,7 +17,8 @@ def write_prism_for_program(prism_actions, program_id, out_folder, file_ts,
         f"global battery20Warning: bool init false;",
         f"global battery5Warning : bool init false;",
         f"global sensorWarning: bool init false;",
-        f"global personblockWarning: bool init false;"
+        f"global personblockWarning: bool init false;",
+        f"global heavyWarning: bool init false;"
         ""
     ]
 
@@ -29,6 +31,8 @@ def write_prism_for_program(prism_actions, program_id, out_folder, file_ts,
 
         person_block_flip = person_block_flips[i]
 
+        heavy_flip = heavy_flips[i]
+
         parts = prism_action.split("_")
         # Filter only those parts that map to PARAM_ACCEPTING_TYPES via ID2NAME
         matching_types = [
@@ -36,7 +40,7 @@ def write_prism_for_program(prism_actions, program_id, out_folder, file_ts,
             if any(part in ID2NAME[typ].lower().replace(" ", "_") for typ in PARAM_ACCEPTING_TYPES)
         ]
 
-        print("these are matching types, ", matching_types)
+        print("parts, these are matching types, ", parts, matching_types)
 
         if len(matching_types) >= 3:
             print("concurrent")
@@ -48,6 +52,8 @@ def write_prism_for_program(prism_actions, program_id, out_folder, file_ts,
             #print("prism_action, matching_types, ", prism_action, matching_types)
             #transitions.append(transition_seq(pc, prism_action))
             base = transition_seq(pc, prism_action)
+
+            # OH the zero matching types also go into here, which is fine, as long as they have the correct prism_action
 
         if base:
             #print("base, prism_action, ",base, prism_action)
@@ -74,6 +80,11 @@ def write_prism_for_program(prism_actions, program_id, out_folder, file_ts,
                 update_parts.append("(personblockWarning'=true)")
             elif person_block_flip is False:
                 update_parts.append("(personblockWarning'=false)")
+
+            if heavy_flip is True:
+                update_parts.append("(heavyWarning'=true)")
+            elif heavy_flip is False:
+                update_parts.append("(heavyWarning'=false)")
 
 
             new_transition = f"{guard}-> {' & '.join(update_parts)};"
@@ -142,6 +153,18 @@ def transition_seq(idx: int, action: str) -> str:
     elif verb == "move":
         const = _const_for(action)
     
+    elif verb == "adjust":
+        if "light" in action:
+            const = _const_for(action)
+            updates += [f"(ever_AdjustLight'=true)"]
+        elif "heav" in action:
+            #print("this should hit adjust heavy")
+            #print("adjust should print out NONE for _const_for")
+            const = _const_for(action)
+            #print("this is const, ", const)
+
+            updates += [f"(ever_AdjustHeavy'=true)"]
+
     elif verb == "go":
         const = _const_for(action)
         if const == "BATTERY_CHARGING_STATION":
@@ -159,6 +182,8 @@ def transition_seq(idx: int, action: str) -> str:
             updates += ["(ever_AskedSensorHelp'=true)"]
         elif const == "SAY_EXCUSE_ME":
             updates += ["(ever_SaidExcuseMe'=true)"]
+        elif const == "ASK_FOR_HEAVY_HELP":
+            updates += ["(ever_AskedHeavyHelp'=true)"]
 
     elif "stop" in action:
         updates += ["(ever_Stopped'=true)"]
@@ -298,7 +323,7 @@ def _const_for(sub_action: str) -> str:
     tok = sub_action.split("_")
 
     # 1) drop the verb
-    if tok and tok[0] in {"grab", "hand", "put", "go", "move", "say"}:
+    if tok and tok[0] in {"grab", "hand", "put", "go", "move", "say", "adjust"}:
         tok = tok[1:]
 
     # 2) drop the optional "to"

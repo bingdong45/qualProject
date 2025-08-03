@@ -569,7 +569,9 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, programData):
             print(f"\n[PRISM_LIST for {program_id}]\n", prism_actions)
 
             # Model check
-            results = model_check_program(prism_actions, program_id, battery20_flips, battery5_flips, sensor_flips, person_block_flips) 
+            results = model_check_program(prism_actions, program_id, 
+                                          battery20_flips, battery5_flips, 
+                                          sensor_flips, person_block_flips, heavy_flips) 
 
 
             # Fallback results signaling
@@ -644,7 +646,8 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, programData):
                 ("battery20Warning", battery20_flips, action_signals_20),
                 ("battery5Warning", battery5_flips, action_signals_5),
                 ("sensorWarning",    sensor_flips,   sensor_signals),
-                ("personblockWarning", person_block_flips, person_block_signals)
+                ("personblockWarning", person_block_flips, person_block_signals),
+                ("heavyWarning", heavy_flips, heavy_signals),
             ]
 
             for error_type, flips, signal_map in signal_info:
@@ -669,6 +672,7 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, programData):
                         or (error_type == "battery5Warning" and ("5" in name or "low" in name))
                         or (error_type == "sensorWarning" and "sensor" in name)
                         or (error_type == "personblockWarning" and "person" in name)
+                        or (error_type == "heavyWarning" and "heavy" in name)
                     ):
                         fids, fbt2sig, fbt2ov = compute_fallback_signals_for_set(fsid, signal_map)
                         active_error_signals[error_type] = {
