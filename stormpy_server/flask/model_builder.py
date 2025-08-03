@@ -555,7 +555,7 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, programData):
             print(f"\n[SENSOR_FLIPS for {program_id}]\n", sensor_flips)
             print(f"\n[PERSON_BLOCK_FLIPS for {program_id}]\n", person_block_flips)
             print(f"\n[HEAVIER_FLIPS for {program_id}]\n", heavy_flips)
-            print(f"\n[CART_BLOCK_FLIPS for {program_id}]\n", cart_block_flips)
+            print(f"\n[CART/FENCE_BLOCK_FLIPS for {program_id}]\n", cart_block_flips)
 
 
             # print("what is action_signals_20, ", action_signals_20)
@@ -650,6 +650,7 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, programData):
                 ("sensorWarning",    sensor_flips,   sensor_signals),
                 ("personblockWarning", person_block_flips, person_block_signals),
                 ("heavyWarning", heavy_flips, heavy_signals),
+                ("carblockWarning", cart_block_flips, cart_block_signals),
             ]
 
             for error_type, flips, signal_map in signal_info:
@@ -675,6 +676,7 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, programData):
                         or (error_type == "sensorWarning" and "sensor" in name)
                         or (error_type == "personblockWarning" and "person" in name)
                         or (error_type == "heavyWarning" and "heavy" in name)
+                        or (error_type == "cartblockWarning" and "cart" in name)
                     ):
                         fids, fbt2sig, fbt2ov = compute_fallback_signals_for_set(fsid, signal_map)
                         active_error_signals[error_type] = {
