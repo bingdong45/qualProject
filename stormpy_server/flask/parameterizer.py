@@ -218,7 +218,7 @@ def person_block_flip_for(action_str, error_state):
 
 def heavy_flip_for(action_str, error_state):
     lowered = action_str.lower()
-    print("what is lowered in heavy_flip_for, ", lowered)
+    print("what is lowered in heavy_flip_for/should check here!, ", lowered)
 
     flipped = None
 
@@ -227,10 +227,10 @@ def heavy_flip_for(action_str, error_state):
         error_state["heavyError_active"] = True
         flipped = True
 
-    if "adjust" and "heav" in lowered:
+    if ("adjust" in lowered) and ("heav" in lowered):
         error_state["heavyAdjusted"] = True
     
-    if "ask" and "grab" in lowered: 
+    if ("ask" in lowered) and ("grab" in lowered): 
         error_state["heavyAskedPerson"] = True
 
     if error_state["heavyError_active"]:
@@ -245,9 +245,15 @@ def heavy_flip_for(action_str, error_state):
 
 def cart_block_flip_for(action_str, error_state):
     lowered = action_str.lower()
-    print("what is lowered in cart_block_flip_for and this is the error_state, ", lowered, error_state)
+    #print("what is lowered in cart_block_flip_for and this is the error_state, ", lowered, error_state)
 
     flipped = None
+
+    # Adding this to see whether initial rotate action is no longer flipped True after
+    # signal changed to True
+    TRIGGERING_ACTIONS = ["grabtype", "tolocationtype", "moveforwardtype", "saytype"]
+    if not any(lowered.startswith(typ) for typ in TRIGGERING_ACTIONS) and not ("cart" in lowered or "fence" in lowered):
+        return None
 
     # If scenario5_cartblock error signal is active, mark cartblock error as active
     if error_state.get("cartblockError_signal", False) and not error_state.get("cartblockError_active", False):
@@ -255,10 +261,12 @@ def cart_block_flip_for(action_str, error_state):
         flipped = True
 
     if ("cart" in lowered or "fence" in lowered) and ("grab" in lowered):
+        #print("grab in lowered, right, ", lowered)
         error_state["cartblockAttempted"] = True
     
-    if ("ask" in lowered) and ("grab" in lowered): 
+    if ("ask" in lowered) and ("heavy" in lowered): 
         error_state["cartblockAskedPerson"] = True
+        error_state["cartblockAttempted"] = False
 
     if error_state["cartblockError_active"]:
         if error_state["cartblockAskedPerson"]:
@@ -268,6 +276,7 @@ def cart_block_flip_for(action_str, error_state):
         elif error_state["cartblockAttempted"]:
             flipped = True
     
+    print("this is error_state after lowered applied, lowered, error_state,", lowered, error_state)
     return flipped
 
 
