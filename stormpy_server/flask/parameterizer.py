@@ -71,7 +71,7 @@ def battery_flip_for_concurrent(acts, error_state):
 def battery_flip_for(action_str, error_state):
 
     lowered = action_str.lower() #TODO: this is currently raw string (before namify)
-    print("what is lowered, ", lowered)
+    #print("what is lowered, ", lowered)
 
     flipped20 = None
     flipped5 = None
@@ -153,7 +153,7 @@ def battery_flip_for(action_str, error_state):
 
 def sensor_flip_for(action_str, error_state):
     lowered = action_str.lower()
-    print("what is lowered in sensor_flip_for, ", lowered)
+    #print("what is lowered in sensor_flip_for, ", lowered)
 
     flipped = None
 
@@ -191,7 +191,7 @@ def sensor_flip_for(action_str, error_state):
 
 def person_block_flip_for(action_str, error_state):
     lowered = action_str.lower()
-    print("what is lowered in person_block_flip_for, ", lowered)
+    #print("what is lowered in person_block_flip_for, ", lowered)
 
     flipped = None
 
@@ -234,7 +234,7 @@ def heavy_flip_for(action_str, error_state):
         error_state["heavyAskedPerson"] = True
 
     if error_state["heavyError_active"]:
-        if error_state["heavyAdjusted"] and error_state["heavyAskedPerson"]:
+        if error_state["heavyAdjusted"] or error_state["heavyAskedPerson"]:
             error_state["heavyError_active"] = False
             flipped = False
     

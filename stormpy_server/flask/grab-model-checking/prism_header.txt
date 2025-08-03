@@ -31,7 +31,7 @@ global ever_Reseted : bool init false;
 global ever_Looked : bool init false;
 
 global ever_AdjustLight : bool init false;
-global every_AdjustHeavy : bool init false;
+global ever_AdjustHeavy : bool init false;
 
 global ever_BroadcastedCharger : bool init false;
 global ever_AskedCharger : bool init false;
