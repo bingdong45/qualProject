@@ -218,7 +218,7 @@ def person_block_flip_for(action_str, error_state):
 
 def heavy_flip_for(action_str, error_state):
     lowered = action_str.lower()
-    print("what is lowered in heavy_flip_for/should check here!, ", lowered)
+    #print("what is lowered in heavy_flip_for/should check here!, ", lowered)
 
     flipped = None
 
@@ -276,7 +276,7 @@ def cart_block_flip_for(action_str, error_state):
         elif error_state["cartblockAttempted"]:
             flipped = True
     
-    print("this is error_state after lowered applied, lowered, error_state,", lowered, error_state)
+    #print("this is error_state after lowered applied, lowered, error_state,", lowered, error_state)
     return flipped
 
 ################
@@ -288,8 +288,10 @@ def package_block_flip_for(action_str, error_state):
 
     flipped = None
 
-    TRIGGERING_ACTIONS = ["grabtype", "tolocationtype", "moveforwardtype", "saytype"]
-    if not any(lowered.startswith(typ) for typ in TRIGGERING_ACTIONS) and not ("cart" in lowered or "fence" in lowered):
+    TRIGGERING_ACTIONS = ["grabtype", "tolocationtype", "moveforwardtype", "putasidetype", "saytype", "lookfortype"]
+
+    print("does lowered not start with lookfortype, ", lowered.startswith("lookfortype"))
+    if not any(lowered.startswith(typ) for typ in TRIGGERING_ACTIONS):
         return None
 
     # If scenario5_packageblock error signal is active, mark packageblock error as active
@@ -306,12 +308,19 @@ def package_block_flip_for(action_str, error_state):
     if ("ask" in lowered) and ("grab" in lowered):
         error_state["packageblockAskedPerson"] = True
 
+    if ("look" in lowered) and ("target" in lowered):
+        print("so not this?")
+        error_state["packageblockContinue"] = True
+
     if error_state["packageblockError_active"]:
-        if (error_state["packageblockPickedOther"] and error_state["packageblockPutAsideOther"]) or error_state["packageblockAskedPerson"]:
+        if (error_state["packageblockPickedOther"] and error_state["packageblockPutAsideOther"] and error_state["packageblockContinue"]) or error_state["packageblockAskedPerson"]:
+            print("hey not this?")
             error_state["packageblockError_active"] = False
             flipped = False
+    print("error_state at this point, ", error_state)
 
     return flipped
+
 
 def parameterize(program_id, fallbackSetExecutionMap=None):
     """
@@ -383,6 +392,7 @@ def parameterize(program_id, fallbackSetExecutionMap=None):
         "packageblockError_active": False,
         "packageblockPickedOther": False,
         "packageblockPutAsideOther": False,
+        "packageblockContinue": False,
         "packageblockAskedPerson": False
     }
 

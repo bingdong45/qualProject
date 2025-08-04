@@ -5,7 +5,7 @@ from constants import *
 def write_prism_for_program(prism_actions, program_id, out_folder, file_ts, 
                             battery20_flips, battery5_flips, 
                             sensor_flips, person_block_flips, heavy_flips,
-                            cart_block_flips):
+                            cart_block_flips, package_block_flips):
 
     transitions = []           # lines to append
     pc = 0
@@ -20,7 +20,8 @@ def write_prism_for_program(prism_actions, program_id, out_folder, file_ts,
         f"global sensorWarning: bool init false;",
         f"global personblockWarning: bool init false;",
         f"global heavyWarning: bool init false;",
-        f"global cartblockWarning: bool init false;"
+        f"global cartblockWarning: bool init false;",
+        f"global packageblockWarning: bool init false;"
         ""
     ]
 
@@ -36,6 +37,8 @@ def write_prism_for_program(prism_actions, program_id, out_folder, file_ts,
         heavy_flip = heavy_flips[i]
 
         cart_block_flip = cart_block_flips[i]
+
+        package_block_flip = package_block_flips[i]
 
         parts = prism_action.split("_")
         # Filter only those parts that map to PARAM_ACCEPTING_TYPES via ID2NAME
@@ -146,7 +149,6 @@ def transition_seq(idx: int, action: str) -> str:
             updates += [f"(everGrabbedCart'=true)"]
         
                     
-
     elif verb == "put":        
         const = _const_for(action)
         #guard   += f" & held = {const}"
@@ -206,6 +208,8 @@ def transition_seq(idx: int, action: str) -> str:
             updates += ["(ever_AskedHeavyHelp'=true)", 
                         "(everGrabbedCart'=false)", "(everGrabbedFence'=false)"]
             # ASSUMING THAT CART ALSO GOES HERE (asking human for help)
+        elif const == "ASK_FOR_GRAB_BEHALF":
+            updates += ["(ever_AskedHelp'=true)"]
 
     elif "stop" in action:
         updates += ["(ever_Stopped'=true)"]
@@ -214,7 +218,15 @@ def transition_seq(idx: int, action: str) -> str:
         updates += ["(ever_Reseted'=true)"]
 
     elif "look" in action:
-        updates += ["(ever_Looked'=true)"]
+        const = _const_for(action)
+        if const == "OBJ":
+            updates += ["(ever_Looked_OBJ'=true)"]
+        elif const == "OBS":
+            updates += ["(ever_Looked_OBS'=true)"]
+        elif const == "FENCE":
+            updates += ["(ever_Looked_FENCE'=true)"]
+        elif const == "CART":
+            updates += ["(ever_Looked_CART'=true)"]
 
     elif "" in action:
         return

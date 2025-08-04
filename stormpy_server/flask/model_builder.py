@@ -575,7 +575,8 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, programData):
             # Model check
             results = model_check_program(prism_actions, program_id, 
                                           battery20_flips, battery5_flips, 
-                                          sensor_flips, person_block_flips, heavy_flips, cart_block_flips) 
+                                          sensor_flips, person_block_flips, heavy_flips, 
+                                          cart_block_flips, package_block_flips) 
 
 
             # Fallback results signaling

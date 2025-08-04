@@ -37,7 +37,10 @@ global ever_Stopped: bool init false;
 
 global ever_Reseted : bool init false;
 
-global ever_Looked : bool init false;
+global ever_Looked_OBJ : bool init false;
+global ever_Looked_OBS : bool init false;
+global ever_Looked_FENCE : bool init false;
+global every_Looked_CART : bool init false;
 
 global ever_AdjustLight : bool init false;
 global ever_AdjustHeavy : bool init false;
@@ -50,6 +53,7 @@ global ever_AskedCharger : bool init false;
 global ever_AskedSensorHelp : bool init false;
 global ever_SaidExcuseMe : bool init false;
 global ever_AskedHeavyHelp : bool init false;
+global ever_AskedHelp : bool init false;
 
 global handedThisStep  : bool init false;
 global grabbedThisStep : bool init false;
