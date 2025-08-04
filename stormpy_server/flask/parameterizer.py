@@ -83,7 +83,7 @@ def battery_flip_for(action_str, error_state):
     BATTERY_TRIGGERING_ACTIONS = ["moveforwardtype" , "tolocationtype"]
     if any(lowered.startswith(prefix) for prefix in BATTERY_TRIGGERING_ACTIONS):
         #steps = int(match.group(1))
-        print("yes it does go here and so this is error_state, ", error_state)
+        #print("yes it does go here and so this is error_state, ", error_state)
 
         #error_state["battery"] -= 80 * steps # actually, this works?!
         if error_state["battery5Warning_signal"] and not error_state["battery5Warning_active"]:
@@ -284,13 +284,13 @@ def cart_block_flip_for(action_str, error_state):
 
 def package_block_flip_for(action_str, error_state):
     lowered = action_str.lower()
-    print("what is lowered in package_block_flip_for, ", lowered)
+    #print("what is lowered in package_block_flip_for, ", lowered)
 
     flipped = None
 
     TRIGGERING_ACTIONS = ["grabtype", "tolocationtype", "moveforwardtype", "putasidetype", "saytype", "lookfortype"]
 
-    print("does lowered not start with lookfortype, ", lowered.startswith("lookfortype"))
+    #print("does lowered not start with lookfortype, ", lowered.startswith("lookfortype"))
     if not any(lowered.startswith(typ) for typ in TRIGGERING_ACTIONS):
         return None
 
@@ -317,7 +317,7 @@ def package_block_flip_for(action_str, error_state):
             print("hey not this?")
             error_state["packageblockError_active"] = False
             flipped = False
-    print("error_state at this point, ", error_state)
+    #this point, ", error_state)
 
     return flipped
 
@@ -426,7 +426,7 @@ def parameterize(program_id, fallbackSetExecutionMap=None):
     for top in store.program2actions.get(program_id, []):
 
         #print("the very error_state is passing, battery5Warning should be true, no, ", error_state)
-        print("this is top, ", top)
+        #print("this is top, ", top)
 
         if top.startswith("skill"):
             for act in resolve_skill(top):
@@ -578,7 +578,7 @@ def parameterize(program_id, fallbackSetExecutionMap=None):
 
         else:  # direct action
             act = resolve_action(top)
-            print("act, isn't this rotate, ", act)
+            #print("act, isn't this rotate, ", act)
 
             raw_list.append(act)
             battery20_flip, battery5_flip = battery_flip_for(act, error_state)

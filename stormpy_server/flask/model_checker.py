@@ -57,7 +57,7 @@ def model_check_program(prism_actions, program_id,
 
 
     keyword_set = {kw.lower() for kw in keyword_set if kw}
-    #print("active_labels, ", active_labels)
+    print("active_labels, ", active_labels)
 
     for f in ltl_lines:
         if "battery5Warning" in f:
@@ -78,21 +78,24 @@ def model_check_program(prism_actions, program_id,
         elif "cartblockWarning" in f:
             if "cartblockWarning" in active_labels:
                 formulas.add(f)
+        elif "packageblockWarning" in f:
+            if "packageblockWarning" in active_labels:
+                formulas.add(f)
         else:
             for kw in keyword_set:
                 for f in ltl_lines:
                     if kw in f:
                         formulas.add(f)
 
-    #print("keyword_set, ", keyword_set)
-    #print("formulas, ", formulas)
+    print("keyword_set, ", keyword_set)
+    print("formulas, ", formulas)
             
 
     for f in formulas:
         ok = stormpy.model_checking(model,
                                     stormpy.parse_properties(f, prism)[0]).at(0)
         
-        #print("f, ok, ", f, ok)
+        print("f, ok, ", f, ok)
         if not ok:
             violations.append(f)
 
