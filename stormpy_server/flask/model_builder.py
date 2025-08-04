@@ -654,6 +654,7 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, programData):
                 ("personblockWarning", person_block_flips, person_block_signals),
                 ("heavyWarning", heavy_flips, heavy_signals),
                 ("cartblockWarning", cart_block_flips, cart_block_signals),
+                ("packageblockWarning", package_block_flips, package_block_signals)
             ]
 
             for error_type, flips, signal_map in signal_info:
@@ -680,6 +681,7 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, programData):
                         or (error_type == "personblockWarning" and "person" in name)
                         or (error_type == "heavyWarning" and "heavy" in name)
                         or (error_type == "cartblockWarning" and "cart" in name)
+                        or (error_type == "packageblockWarning" and "package" in name)
                     ):
                         fids, fbt2sig, fbt2ov = compute_fallback_signals_for_set(fsid, signal_map)
                         active_error_signals[error_type] = {

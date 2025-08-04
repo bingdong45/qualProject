@@ -98,6 +98,11 @@ def write_prism_for_program(prism_actions, program_id, out_folder, file_ts,
             elif cart_block_flip is False:
                 update_parts.append("(cartblockWarning'=false)")
 
+            if package_block_flip is True:
+                update_parts.append("(packageblockWarning'=true)")
+            elif package_block_flip is False:
+                update_parts.append("(packageblockWarning'=false)")
+
 
             new_transition = f"{guard}-> {' & '.join(update_parts)};"
             transitions.append(new_transition)
@@ -357,7 +362,7 @@ def _const_for(sub_action: str) -> str:
     tok = sub_action.split("_")
 
     # 1) drop the verb
-    if tok and tok[0] in {"grab", "hand", "put", "go", "move", "say", "adjust"}:
+    if tok and tok[0] in {"grab", "hand", "put", "go", "move", "say", "adjust", "look"}:
         tok = tok[1:]
 
     # 2) drop the optional "to"
