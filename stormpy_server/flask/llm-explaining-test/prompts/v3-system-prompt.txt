@@ -60,7 +60,7 @@ Output:
 Stretch encountered a low battery warning (battery is 20% or below), but you haven't programmed steps to resolve the low battery failure appropriately. Make sure that Stretch does charge and when moving to go the battery charging station, let the people around it know what it is doing and heading towards so they can step back for safety.
 
 Input:
-LTL properties: P>=1 [ G ( !"battery5Warning" | F "ask_for_charger" | F "stop") ]
+LTL properties: P>=1 [ G ( !"battery5Warning" | F "ask_for_charger" ) ]
 Output:
 Stretch encountered a critical battery warning (battery is 5% or below), but you haven't programmed steps to resolve the critical battery failure appropriately. Make sure that appropriate measures are made so that Stretch can cope with this situation. Programming Stretch to move to new locations or to perform battery-consuming actions, for example, would be inadequate because then Stretch might stop in the middle of an interaction or a task and that may be dangerous.
 
