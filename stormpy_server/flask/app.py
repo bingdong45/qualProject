@@ -2,8 +2,10 @@ from flask import Flask, request, jsonify
 from flask_cors import CORS
 
 from model_builder import *
-#from store import *
+
 import store
+
+from constants import *
 
 import os
 
@@ -11,7 +13,8 @@ app = Flask(__name__)
 
 CORS(
     app,
-    resources={r"/receive_*": {"origins": "http://localhost:5173"}},
+    resources={r"/receive_*": {"origins": "http://localhost:5173"},
+               r"/classify_speech": {"origins": "http://localhost:5173"},},
     supports_credentials=True,           # if you ever send cookies/Authorization
     allow_headers=["Content-Type"], 
 )
@@ -144,6 +147,35 @@ def handle_package_block(signal):
     "currentFallbackTypeId": ""
     }
  
+@app.route("/classify_speech", methods=["POST"])
+def classify_speech():
+    data = request.get_json()
+    speech = data.get("speech")
+
+    c_client = OpenAI(api_key=os.getenv("OPENAI_API_KEY"))
+
+    c_messages = [
+                {"role": "system", "content": CLASSIFY_SYSTEM_PROMPT},
+                {
+                    "role": "user",
+                    "content": (
+                        f"Speech: {speech}\n"
+                        "Category:"
+                    ),
+                },
+            ]
+    
+    c_reply = c_client.chat.completions.create(
+                model="gpt-4o-mini",
+                messages=c_messages,
+                temperature=0.2,
+            )
+    
+    speech_classification = c_reply.choices[0].message.content.strip()
+
+    return jsonify({"classification": speech_classification})
+
+
 @app.route("/receive_data", methods=["POST"])
 def receive_data():
     global programDataIdList
