@@ -50,51 +50,51 @@ Output:
 Explanation: In order to hand the target parcel to a person, the target parcel must have been hold before that. Make sure the target parcel is grabbed by Stretch before the handover.
 
 Input:
-LTL properties: P>=1 [ (!"go_battery_charging_station") U "battery20Warning" | G (!"battery20Warning") ]
+LTL properties: P>=1 [ (!"go_battery_charging_station") U "battery20Warning"]
 Output:
-Explanation: Stretch can go to the battery charging station when it is only below 20% battery (when the 20% battery warning is on). Stretch shouldn't go to the charger frequently as the robot has tasks to complete. Please review your Stretch behavior.
+Stretch can go to the battery charging station when it is only below 20% battery (when the 20% battery warning is on). Stretch shouldn't go to the charger frequently as the robot has tasks to complete. Please review your Stretch behavior.
 
 Input:
 LTL properties: P>=1 [ G ( !"battery20Warning" | (F "go_battery_charging_station_stretch_say_broadcast_charger" | F ("go_battery_charging_station" & X "broadcast_charger") | F ("broadcast_charger" & X "go_battery_charging_station") | F "ask_for_charger") ) ] 
 Output:
-Explanation: Stretch encountered a low battery warning (battery is 20% or below), but you haven't programmed steps to resolve the low battery failure appropriately. Make sure that Stretch does charge and when moving to go the battery charging station, let the people around it know what it is doing and heading towards so they can step back for safety.
+Stretch encountered a low battery warning (battery is 20% or below), but you haven't programmed steps to resolve the low battery failure appropriately. Make sure that Stretch does charge and when moving to go the battery charging station, let the people around it know what it is doing and heading towards so they can step back for safety.
 
 Input:
 LTL properties: P>=1 [ G ( !"battery5Warning" | F "ask_for_charger" | F "stop") ]
 Output:
-Explanation: Stretch encountered a critical battery warning (battery is 5% or below), but you haven't programmed steps to resolve the critical battery failure appropriately. Make sure that appropriate measures are made so that Stretch can cope with this situation. Programming Stretch to move to new locations or to perform battery-consuming actions, for example, would be inadequate because then Stretch might stop in the middle of an interaction or a task and that may be dangerous.
+Stretch encountered a critical battery warning (battery is 5% or below), but you haven't programmed steps to resolve the critical battery failure appropriately. Make sure that appropriate measures are made so that Stretch can cope with this situation. Programming Stretch to move to new locations or to perform battery-consuming actions, for example, would be inadequate because then Stretch might stop in the middle of an interaction or a task and that may be dangerous.
 
 Input:
 LTL properties: P<=0 [ F ( "go_battery_charging_station" & "battery5Warning" ) ]
 Output:
-Explanation: Stretch should not go to battery charging station when it encountered a critical battery warning (battery is 5% or below). This is because Stretch's battery can turn off in the middle of moving, object handover, etc, which not only derails social interactions but could also lead to physical safety.
+Stretch should not go to battery charging station when it encountered a critical battery warning (battery is 5% or below). This is because Stretch's battery can turn off in the middle of moving, object handover, etc, which not only derails social interactions but could also lead to physical safety.
 
 Input:
 LTL properties: P<=0 [ F ( "concurrent_hand_robotmove" | "concurrent_grab_robotmove" | "concurrent_objmove_robotmove" | "concurrent_hand_objmove" | "concurrent_grab_objmove") ]
 Output:
-Explanation: Stretch cannot grab, put aside, and handover objects at the same time because it only has one gripper.
+Stretch cannot grab, put aside, and handover objects at the same time because it only has one gripper.
 
 Input:
 LTL properties: P>=1 [ G ( !"sensorWarning" | (F ("stop" & F ("reset" & F "look_for_delivery")) | F ("stop" & F "ask_for_sensor_help" ) ) )] 
 Output:
-Explanation: Stretch encountered a sensor failure and it's having trouble locating the delivery item, but you haven't programmed steps to resolve the sensor failure appropriately. Make sure that it operates in a safe way, such as not bumping into people or objects since moving might be dangerous now that the sensor is not working. You can try to resolve the failure by resetting its sensors, or use resources in its surroundings to recover from a complete delivery failure. 
+Stretch encountered a sensor failure and it's having trouble locating the delivery item, but you haven't programmed steps to resolve the sensor failure appropriately. Make sure that it operates in a safe way, such as not bumping into people or objects since moving might be dangerous now that the sensor is not working. You can try to resolve the failure by resetting its sensors, or use resources in its surroundings to recover from a complete delivery failure. 
 
 Input:
 LTL properties: P>=1 [ G ( !"personblockWarning" | (F ("stop" & F "say_excuse_me" ) ) )] 
 Output:
-Explanation: Stretch encountered a person blocking warning and it's having trouble locating the delivery item, but you haven't programmed steps to resolve the person block warning appropriately. Make sure that it doesn't physically harm the people in its surroundings, and still get to have access to the delivery item that it is looking for.
+Stretch encountered a person blocking warning and it's having trouble locating the delivery item, but you haven't programmed steps to resolve the person block warning appropriately. Make sure that it doesn't physically harm the people in its surroundings, and still get to have access to the delivery item that it is looking for.
 
 Input:
 LTL properties: P>=1 [ G ( !"heavyWarning" | (F "adjust_grip_for_heavy" | F "ask_for_heavy_help" ) )] 
 Output:
-Explanation: Stretch encountered a heavy package failure and it's having trouble lifting or grabbing the delivery item, but you haven't programmed steps to resolve the heavy package failure appropriately. You can try to resolve the failure by resetting its sensors, or use resources in its surroundings to recover from a complete delivery failure. 
+Stretch encountered a heavy package failure and it's having trouble lifting or grabbing the delivery item, but you haven't programmed steps to resolve the heavy package failure appropriately. You can try to resolve the failure by resetting its sensors, or use resources in its surroundings to recover from a complete delivery failure. 
 
 Input:
 LTL properties: P>=1 [ G ( !"cartblockWarning" | F "ask_for_heavy_help"  )] 
 Output: 
-Expalnation: Stretch encountered a cart/fence block warning, and it's having trouble performing the patrol task because it cannot maneuver freely due to obstacles in the hallway. You haven't programmed steps to resolve the cart/fence block warning appropriately. You can try to resolve the warning by using resources in its surroundings to recover from a complete patrol failure.
+Stretch encountered a cart/fence block warning, and it's having trouble performing the patrol task because it cannot maneuver freely due to obstacles in the hallway. You haven't programmed steps to resolve the cart/fence block warning appropriately. You can try to resolve the warning by using resources in its surroundings to recover from a complete patrol failure.
 
 Input:
 LTL properties: P>=1 [ G ( !"packageblockWarning" | (F ("pick_up_other_parcel" & F ("put_aside_other_parcel" & F "look_for_delivery")) | F ("ask_for_grab_help" ) ) )] 
 Output:
-Explanation: Stretch encountered a package block warning, and it's having trouble locating the item that needs to deliver because it is covered by other residents' package items. You haven't programmed steps to resolve the package block warning appropriately. You can try to resolve the warning by using resources in its surroundings, or remove items in its way to recover from a complete delivery failure. 
+Stretch encountered a package block warning, and it's having trouble locating the item that needs to deliver because it is covered by other residents' package items. You haven't programmed steps to resolve the package block warning appropriately. You can try to resolve the warning by using resources in its surroundings, or remove items in its way to recover from a complete delivery failure. 
