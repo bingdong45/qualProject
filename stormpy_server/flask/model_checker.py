@@ -84,6 +84,10 @@ def model_check_program(prism_actions, program_id,
         else:
             for kw in keyword_set:
                 for f in ltl_lines:
+                    if "battery20Warning" in f and "battery20Warning" not in active_labels:
+                        continue
+                    if "battery5Warning" in f and "battery5Warning" not in active_labels:
+                        continue
                     if kw in f:
                         formulas.add(f)
 
