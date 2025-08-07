@@ -142,6 +142,7 @@ def explain_ltl(action_sequence, ltl_props):
         {
             "role": "user",
             "content": (
+                f"Action sequence: {action_sequence}\n"
                 f"LTL properties: {ltl_props}\n"
                 "Explanation:"
             ),

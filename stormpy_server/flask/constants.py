@@ -60,6 +60,7 @@ OBJECT_CONST = {
     "say_excuse_me": "SAY_EXCUSE_ME",
     "ask_heavy_help": "ASK_FOR_HEAVY_HELP",
     "ask_grab_for_me": "ASK_FOR_GRAB_BEHALF",
+    "ask_for_grab_help": "ASK_FOR_GRAB_BEHALF",
 }
 
 PARAM_PREFIXES = {          # first word of every parameter you support

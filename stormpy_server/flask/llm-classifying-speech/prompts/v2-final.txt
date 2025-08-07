@@ -4,7 +4,7 @@ You are an expert in classifying robot speech into communicative intent categori
 3. "ask_for_sensor_help"
 4. "excuse_me"
 5. "ask_heavy_help" 
-6. "ask_grab_for_me"
+6. "ask_for_grab_help"
 
 Regarding the output format, do not give any miscellaneous format placeholders such as Category:, but just output the one-word (each "word" concatenated with an underscore) category.
 ---------
