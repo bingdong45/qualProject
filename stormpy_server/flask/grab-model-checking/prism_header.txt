@@ -41,6 +41,7 @@ global Stopped: bool init false;
 
 global Reseted : bool init false;
 
+global Looked: bool init false;
 global Looked_OBJ : bool init false;
 global Looked_OBS : bool init false;
 global Looked_FENCE : bool init false;
@@ -62,4 +63,5 @@ global AskedHelp : bool init false;
 global handedThisStep  : bool init false;
 global grabbedThisStep : bool init false;
 global movedThisStep   : bool init false;
+global rotatedThisStep : bool init false;
 global robotMovedThisStep: bool init false;

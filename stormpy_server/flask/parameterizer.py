@@ -553,22 +553,25 @@ def parameterize(program_id, fallbackSetExecutionMap=None):
                 battery20_flip, battery5_flip = battery_flip_for_concurrent(acts, error_state) 
                 battery20Warning_flips.append(battery20_flip); battery5Warning_flips.append(battery5_flip)
 
-                sensor_flip = sensor_flip_for(act, error_state)
-                sensor_flips.append(sensor_flip)
+                # sensor_flip = sensor_flip_for(acts, error_state)
+                # sensor_flips.append(sensor_flip)
 
-                # TODO: not calling sensor_flip_for_concurrent right now
+                # # TODO: not calling sensor_flip_for_concurrent right now
 
-                person_block_flip = person_block_flip_for(act, error_state)
-                person_block_flips.append(person_block_flip)
+                # person_block_flip = person_block_flip_for(acts, error_state)
+                # person_block_flips.append(person_block_flip)
 
-                heavy_flip = heavy_flip_for(act, error_state)
-                heavy_flips.append(heavy_flip)
+                # heavy_flip = heavy_flip_for(acts, error_state)
+                # heavy_flips.append(heavy_flip)
 
-                cart_block_flip = cart_block_flip_for(act, error_state)
-                cart_block_flips.append(cart_block_flip)
+                # cart_block_flip = cart_block_flip_for(acts, error_state)
+                # cart_block_flips.append(cart_block_flip)
 
-                package_block_flip = package_block_flip_for(act, error_state)
-                package_block_flips.append(package_block_flip)
+                # package_block_flip = package_block_flip_for(acts, error_state)
+                # package_block_flips.append(package_block_flip)
+
+                # TODO: for now even turn off sensor_flip_for, etc 
+                print("this is raw_list for concurrent actions, ", raw_list)
 
 
         else:  # direct action

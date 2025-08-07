@@ -30,15 +30,17 @@ def write_prism_for_program(prism_actions, program_id, out_folder, file_ts,
         battery20_flip = battery20_flips[i]
         battery5_flip = battery5_flips[i]
 
-        sensor_flip = sensor_flips[i]
+        # sensor_flip = sensor_flips[i]
 
-        person_block_flip = person_block_flips[i]
+        # person_block_flip = person_block_flips[i]
 
-        heavy_flip = heavy_flips[i]
+        # heavy_flip = heavy_flips[i]
 
-        cart_block_flip = cart_block_flips[i]
+        # cart_block_flip = cart_block_flips[i]
 
-        package_block_flip = package_block_flips[i]
+        # package_block_flip = package_block_flips[i]
+        
+        # TODO: comment these out in the meantime
 
         parts = prism_action.split("_")
         # Filter only those parts that map to PARAM_ACCEPTING_TYPES via ID2NAME
@@ -49,10 +51,15 @@ def write_prism_for_program(prism_actions, program_id, out_folder, file_ts,
 
         print("parts, these are matching types, ", parts, matching_types)
 
+        parallelable_keywords = ["go", "grab", "put", "hand", "rotate", "look", "adjust", "stop", "reset", "save"]
+
         if len(matching_types) >= 3 and not ("say" in parts and "grab" in parts and "for" in parts):
             print("concurrent")
             #print("prism_action, matching_types, ", prism_action, matching_types)
             #transitions.append(transition_concur(prism_action, pc)) 
+            base = transition_concur(prism_action, pc)
+        elif any (k in parts for k in parallelable_keywords) and ("say" in parts):
+            print("concurrent, prism_action, ", prism_action)
             base = transition_concur(prism_action, pc)
         else:
             #print("single")
@@ -78,30 +85,32 @@ def write_prism_for_program(prism_actions, program_id, out_folder, file_ts,
                 update_parts.append("(battery5Warning'=false)")
 
 
-            if sensor_flip is True:
-                update_parts.append("(sensorWarning'=true)")
-            elif sensor_flip is False:
-                update_parts.append("(sensorWarning'=false)")
+            # if sensor_flip is True:
+            #     update_parts.append("(sensorWarning'=true)")
+            # elif sensor_flip is False:
+            #     update_parts.append("(sensorWarning'=false)")
 
-            if person_block_flip is True:
-                update_parts.append("(personblockWarning'=true)")
-            elif person_block_flip is False:
-                update_parts.append("(personblockWarning'=false)")
+            # if person_block_flip is True:
+            #     update_parts.append("(personblockWarning'=true)")
+            # elif person_block_flip is False:
+            #     update_parts.append("(personblockWarning'=false)")
 
-            if heavy_flip is True:
-                update_parts.append("(heavyWarning'=true)")
-            elif heavy_flip is False:
-                update_parts.append("(heavyWarning'=false)")
+            # if heavy_flip is True:
+            #     update_parts.append("(heavyWarning'=true)")
+            # elif heavy_flip is False:
+            #     update_parts.append("(heavyWarning'=false)")
 
-            if cart_block_flip is True:
-                update_parts.append("(cartblockWarning'=true)")
-            elif cart_block_flip is False:
-                update_parts.append("(cartblockWarning'=false)")
+            # if cart_block_flip is True:
+            #     update_parts.append("(cartblockWarning'=true)")
+            # elif cart_block_flip is False:
+            #     update_parts.append("(cartblockWarning'=false)")
 
-            if package_block_flip is True:
-                update_parts.append("(packageblockWarning'=true)")
-            elif package_block_flip is False:
-                update_parts.append("(packageblockWarning'=false)")
+            # if package_block_flip is True:
+            #     update_parts.append("(packageblockWarning'=true)")
+            # elif package_block_flip is False:
+            #     update_parts.append("(packageblockWarning'=false)")
+
+            # TODO: comment this out too for now
 
 
             new_transition = f"{guard}-> {' & '.join(update_parts)};"
@@ -174,7 +183,10 @@ def transition_seq(idx: int, action: str) -> str:
             updates += ["(Handed_OBS'=true)"]
     
     elif verb == "move":
-        const = _const_for(action)
+        return 
+    
+    elif verb == "rotate":
+        return
     
     elif verb == "adjust":
         if "light" in action:
@@ -248,6 +260,7 @@ def transition_concur(action, pc):
     split_actions = split_concurrent_action(action)
 
     for split_action in split_actions:
+        print("this is split_action, ", split_action)
 
         # can hit multiple if conditions
         if "grab" in split_action:
@@ -256,7 +269,7 @@ def transition_concur(action, pc):
             #print("const for grab, ", const)
 
             guard   += " & held = NONE"
-            updates += [f"(held'={const})"]
+            #updates += [f"(held'={const})"]
             if const == "OBJ":                  # target object
                 updates += [
                     "(Held_OBJ'=true)"      # remember we’ve held the target
@@ -278,7 +291,7 @@ def transition_concur(action, pc):
             #print("const for put, ", const)
 
             #guard   += f" & held = {const}"
-            updates += ["(held'=NONE)"]
+            #updates += ["(held'=NONE)"]
 
             if const == "OBJ":
                 updates += ["(Put_OBJ'=true)"]
@@ -297,7 +310,7 @@ def transition_concur(action, pc):
             #print("const for hand, ", const)
 
             #guard   += f" & held = {const}"
-            updates += ["(held'=NONE)"] 
+            #updates += ["(held'=NONE)"] 
             if const == "OBJ":
                 updates += ["(Handed_OBJ'=true)"]
             elif const == "OBS":
@@ -309,6 +322,8 @@ def transition_concur(action, pc):
             const = _const_for(split_action)
             updates += ["(robotMovedThisStep'=true)"] 
 
+        if "rotate" in split_action:
+            updates += ["(rotatedThisStep'=true)"]
 
         if "go" in split_action:
             const = _const_for(action)
@@ -362,8 +377,8 @@ def transition_concur(action, pc):
     #updates += ["(lastAction'=ACT_NONE)"]
 
     # in summary, concurrent actions: 
-    # 1) can't hand and robot move, can't grab and robot move, can't object move and robot move (safety), 
-    # 2) can't hand and object move, can't grab and object move (physically can't place aside = move objects and hand/grab them)
+    # 1) can't hand and robot move/rotate, can't grab and robot move/rotate, can't object move and robot move/rotate (safety), 
+    # 2) can't hand and object move, can't grab and object move (physically can't place aside = move objects and hand/grab them), can't move and object move, can't rotate and object move
     return f"[{action}] {guard} -> {' & '.join(updates)};"
 
 
