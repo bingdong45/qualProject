@@ -1,3 +1,4 @@
+label "hand_delivery" = (everHanded_OBJ);
 label "everHeld_delivery" = (everHeld_OBJ);
 label "pick_up_other_parcel" = (everHeld_OBS);
 label "go_battery_charging_station" = (ever_WentCharger);

@@ -124,10 +124,7 @@ def write_prism_for_program(prism_actions, program_id, out_folder, file_ts,
     return outfile
 
 def transition_seq(idx: int, action: str) -> str:
-    """
-    Builds a PRISM transition line, even if the action has no parameter
-    (e.g. 'grab_object').  Missing constants are mapped to 'GEN'.
-    """
+
     guard   = f"pc={idx}"
     updates = [f"(pc'={idx+1})"]
 
@@ -172,10 +169,10 @@ def transition_seq(idx: int, action: str) -> str:
         const = _const_for(action)
         #guard   += f" & held = {const}"
         updates += ["(held'=NONE)"] 
-        if const == "NONE":
-            updates += ["(lastAction'=ACT_NONE)"]
-        else:
-            updates += [f"(lastAction'=ACT_HAND_{const})"]
+        if const == "OBJ":
+            updates += ["(everHanded_OBJ'=true)"]
+        elif const == "OBS":
+            updates += ["(everHanded_OBS'=true)"]
     
     elif verb == "move":
         const = _const_for(action)
@@ -234,6 +231,8 @@ def transition_seq(idx: int, action: str) -> str:
             updates += ["(ever_Looked_CART'=true)"]
 
     elif "" in action:
+        return
+    elif "save" in action:
         return
     else:
         raise ValueError(f"Unknown verb in action '{action}'")
