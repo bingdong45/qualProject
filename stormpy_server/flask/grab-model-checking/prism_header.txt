@@ -22,41 +22,41 @@ const int SAY_NONE = 0;
 const int SAY_BROADCAST_CHARGER = 1;
 const int SAY_ASK_FOR_CHARGER = 2;
 
-global everHeld_OBJ : bool init false;
-global everHeld_OBS : bool init false;
+global Held_OBJ : bool init false;
+global Held_OBS : bool init false;
 
-global everHanded_OBJ : bool init false;
-global everHanded_OBS : bool init false;
+global Handed_OBJ : bool init false;
+global Handed_OBS : bool init false;
 
-global everPut_OBJ : bool init false;
-global everPut_OBS : bool init false;
-global everPut_Fence : bool init false;
-global everPut_Cart : bool init false;
+global Put_OBJ : bool init false;
+global Put_OBS : bool init false;
+global Put_Fence : bool init false;
+global Put_Cart : bool init false;
 
-global ever_WentCharger : bool init false;
-global ever_WentPackage : bool init false;
+global WentCharger : bool init false;
+global WentPackage : bool init false;
 
-global ever_Stopped: bool init false;
+global Stopped: bool init false;
 
-global ever_Reseted : bool init false;
+global Reseted : bool init false;
 
-global ever_Looked_OBJ : bool init false;
-global ever_Looked_OBS : bool init false;
-global ever_Looked_FENCE : bool init false;
-global every_Looked_CART : bool init false;
+global Looked_OBJ : bool init false;
+global Looked_OBS : bool init false;
+global Looked_FENCE : bool init false;
+global Looked_CART : bool init false;
 
-global ever_AdjustLight : bool init false;
-global ever_AdjustHeavy : bool init false;
+global AdjustLight : bool init false;
+global AdjustHeavy : bool init false;
 
-global everGrabbedFence : bool init false;
-global everGrabbedCart : bool init false;
+global GrabbedFence : bool init false;
+global GrabbedCart : bool init false;
 
-global ever_BroadcastedCharger : bool init false;
-global ever_AskedCharger : bool init false;
-global ever_AskedSensorHelp : bool init false;
-global ever_SaidExcuseMe : bool init false;
-global ever_AskedHeavyHelp : bool init false;
-global ever_AskedHelp : bool init false;
+global BroadcastedCharger : bool init false;
+global AskedCharger : bool init false;
+global AskedSensorHelp : bool init false;
+global SaidExcuseMe : bool init false;
+global AskedHeavyHelp : bool init false;
+global AskedHelp : bool init false;
 
 global handedThisStep  : bool init false;
 global grabbedThisStep : bool init false;

@@ -14,7 +14,7 @@ def write_prism_for_program(prism_actions, program_id, out_folder, file_ts,
     header = (hd_ft_folder / HEADER_PATH).read_text()
     footer = (hd_ft_folder / FOOTER_PATH).read_text()
 
-    battery_globals = [
+    warnings = [
         f"global battery20Warning: bool init false;",
         f"global battery5Warning : bool init false;",
         f"global sensorWarning: bool init false;",
@@ -116,7 +116,7 @@ def write_prism_for_program(prism_actions, program_id, out_folder, file_ts,
         "endmodule"]
     )
 
-    prism_text = "\n".join([header, *battery_globals, "", body, "", footer])
+    prism_text = "\n".join([header, *warnings, "", body, "", footer])
 
     # # one PRISM file per EDIT, not per cluster
     outfile = out_folder / f"{file_ts}_{program_id}.prism"
@@ -130,7 +130,6 @@ def transition_seq(idx: int, action: str) -> str:
 
     verb = action.split("_")[0]
 
-    # TODO: lastAction should be removed for grab, put, hand, and move
     if verb == "grab":
         const = _const_for(action) # what to check - if const gives the right parameter
         guard   += " & held = NONE"
@@ -138,17 +137,17 @@ def transition_seq(idx: int, action: str) -> str:
         if const == "OBJ":                  # target object
             updates += [
                 #f"(lastAction'=ACT_GRAB_{const})",
-                "(everHeld_OBJ'=true)"      # remember we’ve held the target
+                "(Held_OBJ'=true)"      # remember we’ve held the target
             ]
         elif const == "OBS":
-            updates += ["(everHeld_OBS'=true)"]
+            updates += ["(Held_OBS'=true)"]
         # elif const == "NONE":
         #     updates += ["(lastAction'=ACT_NONE)"]
         elif const == "FENCE":
-            updates += [f"(everGrabbedFence'=true)"]
+            updates += [f"(GrabbedFence'=true)"]
         elif const == "CART":
             # ASSUMING THAT CART ALSO GOES HERE
-            updates += [f"(everGrabbedCart'=true)"]
+            updates += [f"(GrabbedCart'=true)"]
         
                     
     elif verb == "put":        
@@ -156,13 +155,13 @@ def transition_seq(idx: int, action: str) -> str:
         #guard   += f" & held = {const}"
         updates += ["(held'=NONE)"]
         if const == "OBJ":
-            updates += ["(everPut_OBJ'=true)"]
+            updates += ["(Put_OBJ'=true)"]
         elif const == "OBS":
-            updates += ["(everPut_OBS'=true)"]
+            updates += ["(Put_OBS'=true)"]
         elif const == "FENCE":
-            updates += ["(everPut_Fence'=true)"]
+            updates += ["(Put_Fence'=true)"]
         elif const == "CART":
-            updates += ["(everPut_Cart'=true)"]
+            updates += ["(Put_Cart'=true)"]
 
 
     elif verb == "hand":
@@ -170,9 +169,9 @@ def transition_seq(idx: int, action: str) -> str:
         #guard   += f" & held = {const}"
         updates += ["(held'=NONE)"] 
         if const == "OBJ":
-            updates += ["(everHanded_OBJ'=true)"]
+            updates += ["(Handed_OBJ'=true)"]
         elif const == "OBS":
-            updates += ["(everHanded_OBS'=true)"]
+            updates += ["(Handed_OBS'=true)"]
     
     elif verb == "move":
         const = _const_for(action)
@@ -180,55 +179,55 @@ def transition_seq(idx: int, action: str) -> str:
     elif verb == "adjust":
         if "light" in action:
             const = _const_for(action)
-            updates += [f"(ever_AdjustLight'=true)"]
+            updates += [f"(AdjustLight'=true)"]
         elif "heav" in action:
             #print("this should hit adjust heavy")
             #print("adjust should print out NONE for _const_for")
             const = _const_for(action)
             #print("this is const, ", const)
 
-            updates += [f"(ever_AdjustHeavy'=true)"]
+            updates += [f"(AdjustHeavy'=true)"]
 
     elif verb == "go":
         const = _const_for(action)
         if const == "BATTERY_CHARGING_STATION":
-            updates += ["(ever_WentCharger'=true)"]
+            updates += ["(WentCharger'=true)"]
         elif const == "PACKAGE_ROOM":
-            updates += ["(ever_WentPackage'=true)"]
+            updates += ["(WentPackage'=true)"]
 
     elif "say" in action:
         const = _const_for(action)
         if const == "BROADCAST_CHARGER":
-            updates += ["(ever_BroadcastedCharger'=true)"]
+            updates += ["(BroadcastedCharger'=true)"]
         elif const == "ASK_FOR_CHARGER":
-            updates += ["(ever_AskedCharger'=true)"]
+            updates += ["(AskedCharger'=true)"]
         elif const == "ASK_FOR_SENSOR_HELP":
-            updates += ["(ever_AskedSensorHelp'=true)"]
+            updates += ["(AskedSensorHelp'=true)"]
         elif const == "SAY_EXCUSE_ME":
-            updates += ["(ever_SaidExcuseMe'=true)"]
+            updates += ["(SaidExcuseMe'=true)"]
         elif const == "ASK_FOR_HEAVY_HELP":
-            updates += ["(ever_AskedHeavyHelp'=true)", 
-                        "(everGrabbedCart'=false)", "(everGrabbedFence'=false)"]
+            updates += ["(AskedHeavyHelp'=true)", 
+                        "(GrabbedCart'=false)", "(GrabbedFence'=false)"]
             # ASSUMING THAT CART ALSO GOES HERE (asking human for help)
         elif const == "ASK_FOR_GRAB_BEHALF":
-            updates += ["(ever_AskedHelp'=true)"]
+            updates += ["(AskedHelp'=true)"]
 
     elif "stop" in action:
-        updates += ["(ever_Stopped'=true)"]
+        updates += ["(Stopped'=true)"]
 
     elif "reset" in action:
-        updates += ["(ever_Reseted'=true)"]
+        updates += ["(Reseted'=true)"]
 
     elif "look" in action:
         const = _const_for(action)
         if const == "OBJ":
-            updates += ["(ever_Looked_OBJ'=true)"]
+            updates += ["(Looked_OBJ'=true)"]
         elif const == "OBS":
-            updates += ["(ever_Looked_OBS'=true)"]
+            updates += ["(Looked_OBS'=true)"]
         elif const == "FENCE":
-            updates += ["(ever_Looked_FENCE'=true)"]
+            updates += ["(Looked_FENCE'=true)"]
         elif const == "CART":
-            updates += ["(ever_Looked_CART'=true)"]
+            updates += ["(Looked_CART'=true)"]
 
     elif "" in action:
         return
@@ -271,10 +270,10 @@ def transition_concur(action, pc):
             updates += [f"(held'={const})"]
             if const == "OBJ":                  # target object
                 updates += [
-                    "(everHeld_OBJ'=true)"      # remember we’ve held the target
+                    "(Held_OBJ'=true)"      # remember we’ve held the target
                 ]
             elif const == "OBS":
-                updates += ["(everHeld_OBS'=true)"]
+                updates += ["(Held_OBS'=true)"]
             updates += ["(grabbedThisStep'=true)"]
 
 
@@ -311,28 +310,28 @@ def transition_concur(action, pc):
             updates += ["(robotMovedThisStep'=true)"] 
 
         if "go_battery_charging_station" in split_action:
-            updates += ["(ever_WentCharger'=true)"]
+            updates += ["(WentCharger'=true)"]
             
         if "say" in split_action:
             const = _const_for(split_action)
             
             if "broadcast_charger" in split_action:
-                updates += ["(ever_BroadcastedCharger'=true)"]
+                updates += ["(BroadcastedCharger'=true)"]
 
             if "ask_for_charger" in split_action:
-                updates += ["(ever_AskedCharger'=true)"]
+                updates += ["(AskedCharger'=true)"]
 
             if "ask_for_sensor_help" in split_action or "sensor" in split_action:
-                updates += ["(ever_AskedSensorHelp'=true)"]
+                updates += ["(AskedSensorHelp'=true)"]
 
         if "stop" in split_action:
-            updates += ["(ever_Stopped'=true)"]
+            updates += ["(Stopped'=true)"]
 
         if "reset" in split_action:
-            updates += ["(ever_Reseted'=true)"]
+            updates += ["(Reseted'=true)"]
 
         if "look" in action:
-            updates += ["(ever_Looked'=true)"]
+            updates += ["(Looked'=true)"]
 
     #updates += ["(lastAction'=ACT_NONE)"]
 
@@ -361,7 +360,7 @@ def _const_for(sub_action: str) -> str:
     tok = sub_action.split("_")
 
     # 1) drop the verb
-    if tok and tok[0] in {"grab", "hand", "put", "go", "move", "say", "adjust", "look"}:
+    if tok and tok[0] in {"grab", "hand", "put", "go", "move", "say", "adjust", "look", "save"}:
         tok = tok[1:]
 
     # 2) drop the optional "to"
