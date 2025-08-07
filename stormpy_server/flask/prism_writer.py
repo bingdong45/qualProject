@@ -194,6 +194,8 @@ def transition_seq(idx: int, action: str) -> str:
             updates += ["(WentCharger'=true)"]
         elif const == "PACKAGE_ROOM":
             updates += ["(WentPackage'=true)"]
+        elif const == "ACTIVITY_AREA":
+            updates += ["WentActivity'=true"]
 
     elif "say" in action:
         const = _const_for(action)
@@ -244,21 +246,8 @@ def transition_concur(action, pc):
     updates = [f"(pc'={pc+1})"]
     
     split_actions = split_concurrent_action(action)
-    #print("split_actions, ", split_actions)
-
-    # only concurrent action pair that denotes context-aware battery charging
-    # has_broadcast = any("broadcast" in a for a in split_actions)
-    # has_go_charger = any("go_battery_charging_station" in a for a in split_actions)
-
-    # if has_go_charger:
-    #     if has_broadcast:
-    #         updates += ["(battery20Warning'=false)"]
-    #     else:
-    #         updates += ["(battery20Warning'=true)"]
 
     for split_action in split_actions:
-
-        # TODO: lastAction should be removed for grab, put, hand, and move
 
         # can hit multiple if conditions
         if "grab" in split_action:
@@ -274,6 +263,12 @@ def transition_concur(action, pc):
                 ]
             elif const == "OBS":
                 updates += ["(Held_OBS'=true)"]
+            elif const == "FENCE":
+                updates += [f"(GrabbedFence'=true)"]
+            elif const == "CART":
+                # ASSUMING THAT CART ALSO GOES HERE
+                updates += [f"(GrabbedCart'=true)"]
+
             updates += ["(grabbedThisStep'=true)"]
 
 
@@ -284,10 +279,15 @@ def transition_concur(action, pc):
 
             #guard   += f" & held = {const}"
             updates += ["(held'=NONE)"]
-            # if const == "NONE":
-            #     updates += ["(lastAction'=ACT_NONE)"]
-            # else:
-            #     updates += [f"(lastAction'=ACT_MOVE_{const})"]
+
+            if const == "OBJ":
+                updates += ["(Put_OBJ'=true)"]
+            elif const == "OBS":
+                updates += ["(Put_OBS'=true)"]
+            elif const == "FENCE":
+                updates += ["(Put_Fence'=true)"]
+            elif const == "CART":
+                updates += ["(Put_Cart'=true)"]
 
             updates += ["(movedThisStep'=true)"] 
 
@@ -298,10 +298,10 @@ def transition_concur(action, pc):
 
             #guard   += f" & held = {const}"
             updates += ["(held'=NONE)"] 
-            # if const == "NONE":
-            #     updates += ["(lastAction'=ACT_NONE)"]
-            # else:
-            #     updates += [f"(lastAction'=ACT_HAND_{const})"]
+            if const == "OBJ":
+                updates += ["(Handed_OBJ'=true)"]
+            elif const == "OBS":
+                updates += ["(Handed_OBS'=true)"]
 
             updates += ["(handedThisStep'=true)"] 
         
@@ -309,20 +309,35 @@ def transition_concur(action, pc):
             const = _const_for(split_action)
             updates += ["(robotMovedThisStep'=true)"] 
 
-        if "go_battery_charging_station" in split_action:
-            updates += ["(WentCharger'=true)"]
+
+        if "go" in split_action:
+            const = _const_for(action)
+            if const == "BATTERY_CHARGING_STATION":
+                updates += ["(WentCharger'=true)"]
+            elif const == "PACKAGE_ROOM":
+                updates += ["(WentPackage'=true)"]
+            elif const == "ACTIVITY_AREA":
+                updates += ["WentActivity'=true"]
             
+
         if "say" in split_action:
             const = _const_for(split_action)
             
-            if "broadcast_charger" in split_action:
+            if const == "BROADCAST_CHARGER":
                 updates += ["(BroadcastedCharger'=true)"]
-
-            if "ask_for_charger" in split_action:
+            elif const == "ASK_FOR_CHARGER":
                 updates += ["(AskedCharger'=true)"]
-
-            if "ask_for_sensor_help" in split_action or "sensor" in split_action:
+            elif const == "ASK_FOR_SENSOR_HELP":
                 updates += ["(AskedSensorHelp'=true)"]
+            elif const == "SAY_EXCUSE_ME":
+                updates += ["(SaidExcuseMe'=true)"]
+            elif const == "ASK_FOR_HEAVY_HELP":
+                updates += ["(AskedHeavyHelp'=true)", 
+                            "(GrabbedCart'=false)", "(GrabbedFence'=false)"]
+                # ASSUMING THAT CART ALSO GOES HERE (asking human for help)
+            elif const == "ASK_FOR_GRAB_BEHALF":
+                updates += ["(AskedHelp'=true)"]
+
 
         if "stop" in split_action:
             updates += ["(Stopped'=true)"]
@@ -330,8 +345,19 @@ def transition_concur(action, pc):
         if "reset" in split_action:
             updates += ["(Reseted'=true)"]
 
-        if "look" in action:
+        if "look" in split_action:
+            if const == "OBJ":
+                updates += ["(Looked_OBJ'=true)"]
+            elif const == "OBS":
+                updates += ["(Looked_OBS'=true)"]
+            elif const == "FENCE":
+                updates += ["(Looked_FENCE'=true)"]
+            elif const == "CART":
+                updates += ["(Looked_CART'=true)"]
             updates += ["(Looked'=true)"]
+
+        if "save" in split_action:
+            return
 
     #updates += ["(lastAction'=ACT_NONE)"]
 

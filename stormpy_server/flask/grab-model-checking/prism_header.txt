@@ -35,6 +35,7 @@ global Put_Cart : bool init false;
 
 global WentCharger : bool init false;
 global WentPackage : bool init false;
+global WentActivity : bool init false;
 
 global Stopped: bool init false;
 
