@@ -95,15 +95,6 @@ def battery_flip_for(action_str, error_state):
             flipped20 = True
 
 
-    # if error_state["battery5Warning_signal"] and not error_state["battery5Warning_active"]:
-    #     error_state["battery5Warning_active"] = True
-    #     #error_state["battery5Warning_signal"] = False
-    #     flipped5 = True
-
-    # if error_state["battery20Warning_signal"] and not error_state["battery20Warning_active"]:
-    #     error_state["battery20Warning_active"] = True
-    #     flipped20 = True
-
     if "stop" in lowered:
         error_state["stopped"] = True
 
@@ -113,36 +104,39 @@ def battery_flip_for(action_str, error_state):
     if "go_battery_charging_station" in lowered or "battery charging station" in lowered:
         error_state["battery20WentToStation"] = True
 
-
     if "ask_for_charger" in lowered or "ask for charger" in lowered:
-        if error_state["battery20Warning_active"]:
+        error_state["askedForCharger"] = True
+    # if "ask_for_charger" in lowered or "ask for charger" in lowered:
+    #     if error_state["battery20Warning_active"]:
+    #         error_state["battery20Warning_active"] = False
+    #         flipped20 = False
+    #     # if error_state["battery5Warning_active"] and error_state.get("stopped"):
+    #     #     error_state["battery5Warning_active"] = False
+    #     #     flipped5 = False
+    #     if error_state["battery5Warning_active"]:
+    #         error_state["battery5Warning_active"] = False
+    #         flipped5 = False
+
+    if error_state["battery20Warning_active"]:
+        if error_state["battery20Broadcasted"] and error_state["battery20WentToStation"]:
             error_state["battery20Warning_active"] = False
             flipped20 = False
-        # if error_state["battery5Warning_active"] and error_state.get("stopped"):
-        #     error_state["battery5Warning_active"] = False
-        #     flipped5 = False
-        if error_state["battery5Warning_active"]:
-            error_state["battery5Warning_active"] = False
-            flipped5 = False
-
-    elif error_state["battery20Warning_active"]:
-        if error_state.get("stopped"):
-            # Option 2 or 3
-            if error_state["battery20Broadcasted"] and error_state["battery20WentToStation"]:
-                error_state["battery20Warning_active"] = False
-                flipped20 = False
-            elif error_state["battery20Broadcasted"] or error_state["battery20WentToStation"]:
-                flipped20 = True  # Attempted partial fix
-            else:
-                flipped20 = None
+        # elif error_state["battery20Broadcasted"] or error_state["battery20WentToStation"]:
+        #     flipped20 = True  # Attempted partial fix
         elif error_state["battery20WentToStation"] and not error_state.get("battery20Broadcasted"):
             flipped20 = True
+        else:
+            flipped20 = None
+        
 
-    
     if error_state["battery5Warning_active"]:
-        if "stop" in lowered:
+        if error_state.get("stopped") and error_state.get("askedForCharger"):
             error_state["battery5Warning_active"] = False
             flipped5 = False # keep this still?
+        elif error_state.get("stopped") and not error_state.get("askedForCharger"):
+            flipped5 = None
+        elif error_state.get("askedForCharger") and not error_state.get("stopped"):
+            flipped5 = True
     
 
     return flipped20, flipped5
@@ -358,6 +352,7 @@ def parameterize(program_id, fallbackSetExecutionMap=None):
         "battery20Warning_active": False,
         "battery5Warning_active": False,
         "stopped": False,
+        "askedForCharger": False,
         "battery20Broadcasted": False,
         "battery20WentToStation": False,
 
