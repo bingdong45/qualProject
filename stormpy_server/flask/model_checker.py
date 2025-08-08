@@ -3,7 +3,7 @@ from datetime import datetime
 import os
 
 from constants import *
-from store import *
+import store
 
 from prism_writer import write_prism_for_program
 
@@ -14,7 +14,6 @@ from openai import OpenAI
 def model_check_program(prism_actions, program_id, 
                         battery20_flips, battery5_flips, 
                         sensor_flips, person_block_flips, heavy_flips, cart_block_flips, package_block_flips):
-    global battery20Warning, battery5Warning, chargePending
 
     ts_folder = Path.cwd() / "grab-model-checking" / "prisms"
     ts_folder.mkdir(exist_ok=True)
@@ -103,18 +102,34 @@ def model_check_program(prism_actions, program_id,
         if not ok:
             violations.append(f)
 
+    hadWarning = bool(store.battery20Warning or store.battery5Warning)
 
+    trigger_recharge = False
 
     clean = not violations
-    if clean and chargePending:
-        battery20Warning = battery5Warning = chargePending = False
+
+    if hadWarning and not clean:
+        # violation happened
+        store.chargePending = True
+
+    elif clean and store.chargePending:
+        # violation resolved now
+        store.chargePending = False
+        trigger_recharge = True
+    
+    else:
+        trigger_recharge = False
+
+    # if clean and chargePending:
+    #     battery20Warning = battery5Warning = chargePending = False
 
     # Explanation (per formula, with context-aware trace if applicable)
     if clean:
         return {
             "violations": [],
             "clean": True,
-            "charge_pending": chargePending
+            "charge_pending": store.chargePending,
+            "trigger_charge": trigger_recharge
         }
     else:
         explained_violations = []
@@ -128,7 +143,7 @@ def model_check_program(prism_actions, program_id,
         return {
             "violations": explained_violations,
             "clean": False,
-            "charge_pending": chargePending
+            "charge_pending": store.chargePending
         }
         
 def explain_ltl(action_sequence, ltl_props):

@@ -576,7 +576,7 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, programData):
 
 
             #print("this is action2fallbackSet, ", action2fallbackSet)
-            # TODO: so something here needs postprocessing?
+            
             def normalize_action2fallbackSet(original_map, program2actions):
                 """
                 Create a cleaned copy of action2fallbackSet:
@@ -613,8 +613,7 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, programData):
                 return cleaned_map
 
             cleaned = normalize_action2fallbackSet(action2fallbackSet, program2actions)
-            #print("this is the cleaned one:, ", cleaned)
-            # TODO: if this looks okay, then I should assign cleaned to action2fallbackSet
+            
             action2fallbackSet = cleaned
             #print("this is the cleaned one action2fallbackSet:, ", action2fallbackSet)
 
