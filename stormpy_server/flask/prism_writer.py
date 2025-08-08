@@ -30,7 +30,7 @@ def write_prism_for_program(prism_actions, program_id, out_folder, file_ts,
         battery20_flip = battery20_flips[i]
         battery5_flip = battery5_flips[i]
 
-        # sensor_flip = sensor_flips[i]
+        #sensor_flip = sensor_flips[i]
 
         # person_block_flip = person_block_flips[i]
 
@@ -182,11 +182,11 @@ def transition_seq(idx: int, action: str) -> str:
         elif const == "OBS":
             updates += ["(Handed_OBS'=true)"]
     
-    elif verb == "move":
-        return 
+    # elif verb == "move":
+    #     return 
     
-    elif verb == "rotate":
-        return
+    # elif verb == "rotate":
+    #     return
     
     elif verb == "adjust":
         if "light" in action:
@@ -245,13 +245,13 @@ def transition_seq(idx: int, action: str) -> str:
 
     elif "" in action:
         return
-    elif "save" in action:
-        return
+    # elif "save" in action:
+    #     return
     else:
         raise ValueError(f"Unknown verb in action '{action}'")
 
     return f"[{action}] {guard} -> {' & '.join(updates)};"
-
+    # <- save, move, rotate all falls under here
 
 def transition_concur(action, pc):
     guard   = f"pc={pc}"
@@ -371,8 +371,8 @@ def transition_concur(action, pc):
                 updates += ["(Looked_CART'=true)"]
             updates += ["(Looked'=true)"]
 
-        if "save" in split_action:
-            return
+        # if "save" in split_action:
+        #     return
 
     #updates += ["(lastAction'=ACT_NONE)"]
 
@@ -380,7 +380,7 @@ def transition_concur(action, pc):
     # 1) can't hand and robot move/rotate, can't grab and robot move/rotate, can't object move and robot move/rotate (safety), 
     # 2) can't hand and object move, can't grab and object move (physically can't place aside = move objects and hand/grab them), can't move and object move, can't rotate and object move
     return f"[{action}] {guard} -> {' & '.join(updates)};"
-
+    # <- save falls here
 
 
 def _const_for(sub_action: str) -> str:

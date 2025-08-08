@@ -47,7 +47,7 @@ def battery_flip_for_concurrent(acts, error_state):
     pre_battery5 = error_state["battery5Warning_active"]
 
     full_action_string = "_".join(acts).lower()
-    #print("full_action_string, ", full_action_string)
+    print("full_action_string, ", full_action_string)
     #print("pre_battery20, ", pre_battery20)
 
     if pre_battery20:
@@ -60,9 +60,10 @@ def battery_flip_for_concurrent(acts, error_state):
             error_state["battery20Warning_active"] = False
             flipped20 = False
 
-    if pre_battery5 and "stop" in full_action_string:
-        error_state["battery5Warning_active"] = False
-        flipped5 = False
+    if pre_battery5:
+        if "stop" in full_action_string and "ask_for_charger" in full_action_string:
+            error_state["battery5Warning_active"] = False
+            flipped5 = False
 
     #print("final flipped20, flipped5", flipped20, flipped5)
     return flipped20, flipped5
@@ -508,22 +509,22 @@ def parameterize(program_id, fallbackSetExecutionMap=None):
                         battery20_flip, battery5_flip = battery_flip_for_concurrent(act, error_state) 
                         battery20Warning_flips.append(battery20_flip); battery5Warning_flips.append(battery5_flip)
 
-                        sensor_flip = sensor_flip_for(act, error_state)
-                        sensor_flips.append(sensor_flip)
+                        # sensor_flip = sensor_flip_for(act, error_state)
+                        # sensor_flips.append(sensor_flip)
 
-                        # TODO: not calling sensor_flip_for_concurrent right now
+                        # # TODO: not calling sensor_flip_for_concurrent right now
 
-                        person_block_flip = person_block_flip_for(act, error_state)
-                        person_block_flips.append(person_block_flip)
+                        # person_block_flip = person_block_flip_for(act, error_state)
+                        # person_block_flips.append(person_block_flip)
 
-                        heavy_flip = heavy_flip_for(act, error_state)
-                        heavy_flips.append(heavy_flip)
+                        # heavy_flip = heavy_flip_for(act, error_state)
+                        # heavy_flips.append(heavy_flip)
 
-                        cart_block_flip = cart_block_flip_for(act, error_state)
-                        cart_block_flips.append(cart_block_flip)
+                        # cart_block_flip = cart_block_flip_for(act, error_state)
+                        # cart_block_flips.append(cart_block_flip)
 
-                        package_block_flip = package_block_flip_for(act, error_state)
-                        package_block_flips.append(package_block_flip)
+                        # package_block_flip = package_block_flip_for(act, error_state)
+                        # package_block_flips.append(package_block_flip)
 
                 else:
                     raw_list.append(act)
@@ -553,7 +554,7 @@ def parameterize(program_id, fallbackSetExecutionMap=None):
                 battery20_flip, battery5_flip = battery_flip_for_concurrent(acts, error_state) 
                 battery20Warning_flips.append(battery20_flip); battery5Warning_flips.append(battery5_flip)
 
-                # sensor_flip = sensor_flip_for(acts, error_state)
+                # sensor_flip = sensor_flip_for_concurrent(acts, error_state)
                 # sensor_flips.append(sensor_flip)
 
                 # # TODO: not calling sensor_flip_for_concurrent right now
