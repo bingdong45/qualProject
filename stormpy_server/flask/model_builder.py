@@ -45,16 +45,6 @@ def get_signal_for_fallbackType(fallbackTypeId, action_signals):
     else:
         return "red"  # any mix of red/yellow, or incomplete resolution
 
-# def compute_fallback_signals_for_set(fallbackSetId, action_signals):
-
-#     fallback_ids = fallbackSet2fallback.get(fallbackSetId, [])
-#     fallbackType2signal = {}
-
-#     for fb_id in fallback_ids:
-#         signal = get_signal_for_fallbackType(fb_id, action_signals)
-#         fallbackType2signal[fb_id] = signal
-
-#     return fallback_ids, fallbackType2signal
 
 def compute_fallback_signals_for_set(fallbackSetId, action_signals):
     """
@@ -165,6 +155,8 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, programData):
 
     current_fallbackSetId = None; current_fallbackTypeId = None
 
+    current_programId = None
+
     param_classification = None
 
     fallbackSet2fallback.clear()
@@ -174,12 +166,6 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, programData):
             for child_id in obj.get("properties", {}).get("children", []):
                 if child_id in programData and programData[child_id]["type"].startswith("fallbackType"):
                     fallbackSet2fallback[obj_id].append(child_id)
-
-    # fallbackType2set = {
-    #     fbt_id: fsid
-    #     for fsid, fbt_ids in fallbackSet2fallback.items()
-    #     for fbt_id in fbt_ids
-    # }
 
     
     # CASE 1: action → program
@@ -195,6 +181,10 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, programData):
 
         model_check_needed = True
 
+        # set current programId
+        current_programId = program_id
+
+
     # CASE 2: skill → program
     elif true_src_id.startswith("skill") and dst_id.startswith("program"):
         program_id = dst_id
@@ -208,6 +198,9 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, programData):
         program2actions[program_id].insert(dst_idx_to_mother, true_src_id)
 
         model_check_needed = True
+
+        # set current programId
+        current_programId = program_id
 
     # CASE 3: action → skill
     elif starts_with_any(true_src_id, ACTIONS) and dst_id.startswith("skill"):
@@ -235,6 +228,12 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, programData):
                         break
                 break
 
+        # set current_programId
+        for pid, items in program2actions.items():
+            if skill_id in items:
+                current_programId = pid
+                break
+
     # CASE 4: action → fallbackType
     elif starts_with_any(true_src_id, ACTIONS) and dst_id.startswith("fallbackType"):
         fallback_id = dst_id
@@ -259,6 +258,20 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, programData):
                 add_action2fallbackSet_mapping(current_fallbackSetId, true_src_id)
                 break
 
+        # set current_programId
+        # 1) it could be fallbackType -> fallbackSetType -> programType
+        # OR 2) it could be fallbackType -> programType
+        if current_fallbackSetId:
+            for pid, items in program2actions.items():
+                if current_fallbackSetId in items:
+                    current_programId = pid
+                    break
+        else:
+            for pid, items in program2actions.items():
+                if fallback_id in items:
+                    current_programId = pid
+                    break
+
     # CASE 5: skill → fallbackType
     elif true_src_id.startswith("skill") and dst_id.startswith("fallbackType"):
         fallback_id = dst_id
@@ -280,6 +293,20 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, programData):
                 break
 
         model_check_needed = True
+
+        # set current_programId
+        # 1) it could be fallbackType -> fallbackSetType -> programType
+        # OR 2) it could be fallbackType -> programType (though unlikely)
+        if current_fallbackSetId:
+            for pid, items in program2actions.items():
+                if current_fallbackSetId in items:
+                    current_programId = pid
+                    break
+        else:
+            for pid, items in program2actions.items():
+                if fallback_id in items:
+                    current_programId = pid
+                    break
 
 
     # CASE 6: fallbackSetType → program 
@@ -304,23 +331,17 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, programData):
             for fid in fallback_ids
         }
 
-        # ui_fallback_set_update = {
-        #     "fallbackSetId": fallbackSetId,
-        #     "fallbacks": fallback_ids,
-        #     "fallbackNames": fallback_names,
-        # }
-
         current_fallbackSetId = fallbackSetId
 
-        ##  I think it needs adding here
         add_action2fallbackSet_mapping(current_fallbackSetId, true_src_id)
 
-
-        #print("when fallbackSet added")
         print("fallbackSetId sent to front, ", fallbackSetId)
         print("fallbackSet2fallback[fallbackSetId] sent to front (case 6 - set added to program), ", fallbackSet2fallback[fallbackSetId])
 
         model_check_needed = True
+
+        # set current_programId
+        current_programId = program_id
 
     # CASE 7: fallbackType -> fallbackSetType
     elif true_src_id.startswith("fallbackType") and dst_id.startswith("fallbackSetType"):
@@ -342,12 +363,6 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, programData):
             for fid in fallback_ids
         }
 
-        # ui_fallback_set_update = {
-        #     "fallbackSetId": fallbackSetId,
-        #     "fallbacks": fallback_ids,
-        #     "fallbackNames": fallback_names,
-        # }
-
         current_fallbackTypeId = fallback_id
 
         current_fallbackSetId = fallbackSetId
@@ -358,6 +373,12 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, programData):
         print("fallbackSet2fallback[fallbackSetId] sent to front (case 7 - type added to set), ", fallbackSet2fallback[fallbackSetId])
 
         model_check_needed = True
+
+        # set current_programId
+        for pid, items in program2actions.items():
+            if current_fallbackSetId in items:
+                current_programId = pid
+                break
 
     # CASE 8: concurrent → program
     # TEST applying the model_check_needed logic
@@ -372,6 +393,9 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, programData):
         concurrent2actions.setdefault(true_src_id, [])
 
         model_check_needed = True
+
+        # set current_programId
+        current_programId = program_id
 
     # CASE 9: concurrent → fallbackType
     elif true_src_id.startswith("concurrent") and dst_id.startswith("fallbackType"):
@@ -394,6 +418,19 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, programData):
 
         model_check_needed = True
 
+        # set current_programId
+        # 1) it could be fallbackType -> fallbackSetType -> programType
+        # OR 2) it could be fallbackType -> programType (though unlikely)
+        if current_fallbackSetId:
+            for pid, items in program2actions.items():
+                if current_fallbackSetId in items:
+                    current_programId = pid
+                    break
+        else:
+            for pid, items in program2actions.items():
+                if fallback_id in items:
+                    current_programId = pid
+                    break
 
     # CASE 10: action → concurrent
     elif starts_with_any(true_src_id, ACTIONS) and dst_id.startswith("concurrent"):
@@ -411,6 +448,7 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, programData):
         # set current_fallbackSetId
         for fb_id, components in fallback2components.items():
             if concurrent_id in components:
+                # set current_fallbackId
                 current_fallbackTypeId = fb_id 
                 for fsid, fallback_ids in fallbackSet2fallback.items():
                     if fb_id in fallback_ids:
@@ -418,6 +456,20 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, programData):
                         add_action2fallbackSet_mapping(current_fallbackSetId, true_src_id)
                         break
                 break
+        
+        # set current_programId
+        # 1) concurrent -> fallbackType -> fallbackSetType -> program 
+        # 2) OR concurrent -> program
+        if current_fallbackSetId:
+            for pid, items in program2actions.items():
+                if current_fallbackSetId in items:
+                    current_programId = pid
+                    break
+        else:
+            for pid, items in program2actions.items():
+                if concurrent_id in items:
+                    current_programId = pid
+                    break
 
     
     # CASE 11: param -> action
@@ -453,7 +505,6 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, programData):
 
         model_check_needed = True
 
-
         print("what is action_id here (in build - case 11), ", action_id)
 
         resolved = resolve_action(action_id)
@@ -472,12 +523,13 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, programData):
                 #print("what is resolved/unfolded, ", resolved, unfolded)
                 
                 if resolved in unfolded:
+                    # set current_fallbackTypeId
                     current_fallbackTypeId = fb_id 
                     for fsid, fallback_ids in fallbackSet2fallback.items():
                         if fb_id in fallback_ids:
+                            # set current_fallbackSetId
                             current_fallbackSetId = fsid
-                            #print("this sets current_fallbackSetId, ", current_fallbackSetId)
-                            #add_action2fallbackSet_mapping(current_fallbackSetId, true_src_id)
+
                             action2fallbackSet.setdefault(resolved, current_fallbackSetId)
                             action2fallbackSet.setdefault(action_id, current_fallbackSetId)
                             break
@@ -485,7 +537,6 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, programData):
 
         # fallback2components can be rightfully empty
         else:
-            #print("it goes in here, right?")
             for program_id, components in program2actions.items():
                 for comp_id in components:
                     if comp_id.startswith("fallbackSetType"):
@@ -496,6 +547,81 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, programData):
                                 action2fallbackSet[resolved].append(comp_id)
                             if comp_id not in action2fallbackSet[action_id]:
                                 action2fallbackSet[action_id].append(comp_id)
+
+        # set current_programId
+        # 1) param -> action -> program
+        # OR 2) param -> action -> skill -> program
+        # OR 3) param -> action -> concurrent -> program
+        # OR 4) param -> action -> skill -> fallbackType -> fallbackSetType -> program
+        # OR 5) param -> action -> concurrent -> fallbackType -> fallbackSetType -> program
+        
+        # 1) param -> action -> program
+        if current_programId is None:
+            for pid, items in program2actions.items():
+                if action_id in items or resolved in items:
+                    current_programId = pid
+                    break
+
+        # 2) param -> action -> skill -> program
+        if current_programId is None:
+            for pid, items in program2actions.items():
+                for obj in items:
+                    if obj.startswith("skill"):
+                        try:
+                            if resolved in resolve_skill(obj):
+                                current_programId = pid
+                                break
+                        except Exception:
+                            pass
+                if current_programId:
+                    break
+
+        # 3) param -> action -> concurrent -> program
+        if current_programId is None:
+            for pid, items in program2actions.items():
+                for obj in items:
+                    if obj.startswith("concurrent"):
+                        try:
+                            if resolved in resolve_skill(obj):
+                                current_programId = pid
+                                break
+                        except Exception:
+                            pass
+                if current_programId:
+                    break
+
+        # 4) param -> action -> skill -> fallbackType -> fallbackSetType -> program
+        # 5) param -> action -> concurrent -> fallbackType -> fallbackSetType -> program
+        if current_programId is None:
+            if current_fallbackSetId:
+                for pid, items in program2actions.items():
+                    if current_fallbackSetId in items:
+                        current_programId = pid
+                        break
+            else:
+                # Walk via fallbackType -> set -> program
+                for fb_id, components in fallback2components.items():
+                    # unfold components
+                    unfolded = []
+                    for c in components:
+                        if c.startswith("skill"):
+                            unfolded.extend(resolve_skill(c))
+                        elif c.startswith("concurrent"):
+                            unfolded.extend(resolve_concurrent(c))
+                        else:
+                            unfolded.append(resolve_action(c))
+                    if resolved in unfolded:
+                        # fb -> set
+                        for fsid, fids in fallbackSet2fallback.items():
+                            if fb_id in fids:
+                                # set -> program
+                                for pid, items in program2actions.items():
+                                    if fsid in items:
+                                        current_programId = pid
+                                        break
+                                break
+                    if current_programId:
+                        break
 
 
 
@@ -513,10 +639,9 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, programData):
     print("----------")
 
     if model_check_needed:
-        for program_id, children in program2actions.items():
+        for program_id, children in program2actions.items(): # TODO: this needs fixing
 
             # fire model checking when action/parameter addition, fallbackType reordering
-            # TODO: maybe switch parameterize and namify order
 
             raw_list, battery20_flips, battery5_flips, sensor_flips, person_block_flips, heavy_flips, cart_block_flips, package_block_flips, action_signals_20, action_signals_5, sensor_signals, person_block_signals, heavy_signals, cart_block_signals, package_block_signals = parameterize(program_id)
             print("RAW_LIST in full parameterize, ", raw_list)
@@ -715,6 +840,7 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, programData):
 
             return results
         
+
     return {
         "violations": [],
         "clean": False, # differentiate from model checked ones
