@@ -91,13 +91,13 @@ Stretch cannot grab, put aside, and handover objects at the same time because it
 
 Input:
 Action sequences: ["go_package_room", "say_hi"]
-LTL properties: P>=1 [ G ( !"sensorWarning" | (F ("stop" & F ("reset" & F "look_for_delivery")) | F ("stop" & F "ask_for_sensor_help" ) ) )] 
+LTL properties: P>=1 [ G ( !"sensorWarning" | (F ("stop" & F ("reset" & F "look_for_delivery")) | F ("stop" & F "ask_for_sensor_help" ) | F "stop_and_ask_sensor_help" ) )] 
 Output:
 Stretch encountered a sensor failure and it's having trouble locating the delivery item, but you haven't programmed steps to resolve the sensor failure appropriately. Make sure that it operates in a safe way, such as not bumping into people or objects since moving might be dangerous now that the sensor is not working. You can try to resolve the failure by resetting its sensors, or use resources in its surroundings to recover from a complete delivery failure. 
 
 Input:
 Action sequences: ["go_package_room", "rotate_clockwise_rotate_1_time", "move_forward_1_grid", (personblockWarning occurred), "stop"]
-LTL properties: P>=1 [ G ( !"personblockWarning" | (F ("stop" & F "say_excuse_me" ) ) )] 
+LTL properties: P>=1 [ G ( !"personblockWarning" | (F ("stop" & F "say_excuse_me" ) | F "stop_and_say_excuse_me" ) )]
 Output:
 Stretch encountered a person blocking warning and it's having trouble locating the delivery item, but you haven't programmed steps to resolve the person block warning appropriately. Make sure that it doesn't physically harm the people in its surroundings, and still get to have access to the delivery item that it is looking for by using its surrounding resources.
 

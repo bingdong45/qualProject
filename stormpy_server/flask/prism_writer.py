@@ -34,14 +34,12 @@ def write_prism_for_program(prism_actions, program_id, out_folder, file_ts,
 
         person_block_flip = person_block_flips[i]
 
-        # heavy_flip = heavy_flips[i]
+        heavy_flip = heavy_flips[i]
 
         # cart_block_flip = cart_block_flips[i]
 
         # package_block_flip = package_block_flips[i]
         
-        # TODO: comment these out in the meantime
-
         parts = prism_action.split("_")
         # Filter only those parts that map to PARAM_ACCEPTING_TYPES via ID2NAME
         matching_types = [
@@ -97,10 +95,10 @@ def write_prism_for_program(prism_actions, program_id, out_folder, file_ts,
             elif person_block_flip is False:
                 update_parts.append("(personblockWarning'=false)")
 
-            # if heavy_flip is True:
-            #     update_parts.append("(heavyWarning'=true)")
-            # elif heavy_flip is False:
-            #     update_parts.append("(heavyWarning'=false)")
+            if heavy_flip is True:
+                update_parts.append("(heavyWarning'=true)")
+            elif heavy_flip is False:
+                update_parts.append("(heavyWarning'=false)")
 
             # if cart_block_flip is True:
             #     update_parts.append("(cartblockWarning'=true)")
@@ -329,7 +327,7 @@ def transition_concur(action, pc):
             updates += ["(rotatedThisStep'=true)"]
 
         if "go" in split_action:
-            const = _const_for(action)
+            const = _const_for(split_action)
             if const == "BATTERY_CHARGING_STATION":
                 updates += ["(WentCharger'=true)"]
             elif const == "PACKAGE_ROOM":
@@ -337,6 +335,17 @@ def transition_concur(action, pc):
             elif const == "ACTIVITY_AREA":
                 updates += ["WentActivity'=true"]
             
+        if "adjust" in split_action:
+            if "light" in split_action:
+                const = _const_for(split_action)
+                updates += [f"(AdjustLight'=true)"]
+            elif "heav" in split_action:
+                #print("this should hit adjust heavy")
+                #print("adjust should print out NONE for _const_for")
+                const = _const_for(split_action)
+                #print("this is const, ", const)
+
+                updates += [f"(AdjustHeavy'=true)"]
 
         if "say" in split_action:
             const = _const_for(split_action)
