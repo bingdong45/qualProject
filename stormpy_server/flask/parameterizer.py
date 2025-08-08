@@ -72,7 +72,7 @@ def battery_flip_for_concurrent(acts, error_state):
 def battery_flip_for(action_str, error_state):
 
     lowered = action_str.lower() #TODO: this is currently raw string (before namify)
-    #print("what is lowered, ", lowered)
+    #print("what is lowered in battery_flip_for, ", lowered)
 
     flipped20 = None
     flipped5 = None
@@ -82,6 +82,7 @@ def battery_flip_for(action_str, error_state):
     #if match and "charge" not in lowered:
 
     BATTERY_TRIGGERING_ACTIONS = ["moveforwardtype" , "tolocationtype"]
+    #print("error_state in battery_flip_for, ", error_state)
     if any(lowered.startswith(prefix) for prefix in BATTERY_TRIGGERING_ACTIONS):
         #steps = int(match.group(1))
         #print("yes it does go here and so this is error_state, ", error_state)
@@ -92,6 +93,7 @@ def battery_flip_for(action_str, error_state):
             flipped5 = True
 
         if error_state["battery20Warning_signal"] and not error_state["battery20Warning_active"]:
+            #print("does it not hit here")
             error_state["battery20Warning_active"] = True
             flipped20 = True
 
@@ -126,8 +128,8 @@ def battery_flip_for(action_str, error_state):
         #     flipped20 = True  # Attempted partial fix
         elif error_state["battery20WentToStation"] and not error_state.get("battery20Broadcasted"):
             flipped20 = True
-        else:
-            flipped20 = None
+        # else:
+        #     flipped20 = None
         
 
     if error_state["battery5Warning_active"]:

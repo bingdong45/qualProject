@@ -519,7 +519,7 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, programData):
             # TODO: maybe switch parameterize and namify order
 
             raw_list, battery20_flips, battery5_flips, sensor_flips, person_block_flips, heavy_flips, cart_block_flips, package_block_flips, action_signals_20, action_signals_5, sensor_signals, person_block_signals, heavy_signals, cart_block_signals, package_block_signals = parameterize(program_id)
-            #print("RAW_LIST in full parameterize, ", raw_list)
+            print("RAW_LIST in full parameterize, ", raw_list)
 
 
             # Build fallbackSetExecutionMap using action_signals
@@ -924,7 +924,8 @@ def revise_model(deleted_thing_id, deleted_from_parentId, programData):
                     fallbackSetExecutionMap=fallbackSetExecutionMap
                 )
         
-        #print(f"\n[RAW_LIST for {program_id}]\n", raw_list)
+        print(f"\n[RAW_LIST for {program_id}]\n", raw_list)
+        print(f"\n[BATTERY20 for {program_id}]\n", battery20_flips)
 
         # namify
         prism_actions = namify(raw_list)

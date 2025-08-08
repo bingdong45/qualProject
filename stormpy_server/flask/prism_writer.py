@@ -138,6 +138,7 @@ def transition_seq(idx: int, action: str) -> str:
     updates = [f"(pc'={idx+1})"]
 
     verb = action.split("_")[0]
+    print("this is verb, ", verb)
 
     if verb == "grab":
         const = _const_for(action) # what to check - if const gives the right parameter
@@ -158,7 +159,7 @@ def transition_seq(idx: int, action: str) -> str:
             # ASSUMING THAT CART ALSO GOES HERE
             updates += [f"(GrabbedCart'=true)"]
         
-                    
+                 
     elif verb == "put":        
         const = _const_for(action)
         #guard   += f" & held = {const}"
@@ -244,15 +245,24 @@ def transition_seq(idx: int, action: str) -> str:
         elif const == "CART":
             updates += ["(Looked_CART'=true)"]
 
-    elif "" in action:
-        return
+    # elif "" in action:
+    #     return
+    
+    elif verb in ("move", "save", "rotate"):
+        print("verb, ", verb)
+        const = _const_for(action)
+
     # elif "save" in action:
     #     return
+
     else:
         raise ValueError(f"Unknown verb in action '{action}'")
 
+    print(f"{action}, [{action}] {guard} -> {' & '.join(updates)};")
+
     return f"[{action}] {guard} -> {' & '.join(updates)};"
     # <- save, move, rotate all falls under here
+
 
 def transition_concur(action, pc):
     guard   = f"pc={pc}"
