@@ -78,6 +78,24 @@ def write_prism_for_program(prism_actions, program_id, out_folder, file_ts,
                 update_parts.append("(battery20Warning'=true)")
             elif battery20_flip is False:
                 update_parts.append("(battery20Warning'=false)")
+                # set labels that were used for this error to be resolved
+                # reset_labels = [
+                #     "(BroadcastedCharger'=false)",
+                #     "(WentCharger'=false)",
+                #     "(AskedCharger'=false)",
+                #     "(Stopped'=false)"
+                # ]
+                # # update_parts.extend([
+                # #     "(BroadcastedCharger'=false)",
+                # #     "(WentCharger'=false)",
+                # #     "(AskedCharger'=false)",
+                # #     "(Stopped'=false)"
+                # # ])
+                # existing_vars = {p.split("'=")[0].strip("(") for p in update_parts}
+                # for reset in reset_labels:
+                #     var_name = reset.split("'=")[0].strip("(")
+                #     if var_name not in existing_vars:
+                #         update_parts.append(reset)
 
             if battery5_flip is True:
                 update_parts.append("(battery5Warning'=true)")
