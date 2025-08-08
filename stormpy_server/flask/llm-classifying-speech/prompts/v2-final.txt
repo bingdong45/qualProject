@@ -42,4 +42,4 @@ Category: ask_for_charger
 Input:
 Speech ; Hey, can you pick this package up for me?
 Output:
-Category: ask_grab_for_me
+Category: ask_for_grab_help
