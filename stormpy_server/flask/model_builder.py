@@ -582,7 +582,7 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, programData):
                 for obj in items:
                     if obj.startswith("concurrent"):
                         try:
-                            if resolved in resolve_skill(obj):
+                            if resolved in resolve_concurrent(obj):
                                 current_programId = pid
                                 break
                         except Exception:
@@ -720,22 +720,25 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, programData):
             items = program2actions.get(current_programId, [])
 
             for i, obj_id in enumerate(items):
-                if obj_id.startswith("fallbackSetType") and obj_id in original_map:
-                    # Find the previous non-fallbackSetType item
-                    prev_target = None
-                    for j in range(i - 1, -1, -1):
-                        prev_id = items[j]
-                        if not prev_id.startswith("fallbackSetType"):
-                            prev_target = prev_id
-                            break
-                        # Remove fallbackSetType self-mapping
-                        if prev_target:
-                            for fsid in cleaned_map[obj_id]:
-                                if fsid not in cleaned_map[prev_target]:
-                                    cleaned_map[prev_target].append(fsid)
-                            del cleaned_map[obj_id]
-                        else:
-                            del cleaned_map[obj_id]
+                if not obj_id.startswith("fallbackSetType"):
+                    continue
+                if obj_id not in cleaned_map:
+                    continue
+                # Find the previous non-fallbackSetType item
+                prev_target = None
+                for j in range(i - 1, -1, -1):
+                    prev_id = items[j]
+                    if not prev_id.startswith("fallbackSetType"):
+                        prev_target = prev_id
+                        break
+                fsids = cleaned_map.get(obj_id, [])
+                if prev_target and fsids:
+                    for fsid in fsids:
+                        if fsid not in cleaned_map[prev_target]:
+                            cleaned_map[prev_target].append(fsid)
+
+                if obj_id in cleaned_map:
+                    del cleaned_map[obj_id]
 
             for k, v in list(cleaned_map.items()):
                 base = k.split("_", 1)[0]

@@ -116,6 +116,9 @@ def model_check_program(prism_actions, program_id,
         # violation resolved now
         store.chargePending = False
         trigger_recharge = True
+        # important!
+        store.battery20Warning = False
+        store.battery5Warning = False
     
     else:
         trigger_recharge = False
