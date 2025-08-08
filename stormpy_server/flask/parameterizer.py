@@ -47,7 +47,7 @@ def battery_flip_for_concurrent(acts, error_state):
     pre_battery5 = error_state["battery5Warning_active"]
 
     full_action_string = "_".join(acts).lower()
-    print("full_action_string, ", full_action_string)
+    #print("full_action_string, ", full_action_string)
     #print("pre_battery20, ", pre_battery20)
 
     if pre_battery20:
@@ -145,6 +145,21 @@ def battery_flip_for(action_str, error_state):
 
 ################
 # Sensor related flips
+def sensor_flip_for_concurrent(acts, error_state):
+    flipped = None
+
+    sensor_error = error_state["sensorError_active"]
+
+    full_action_string = "_".join(acts).lower()
+    print("full_action_string, ", full_action_string)
+
+    if sensor_error:
+        if "stop" in full_action_string and "ask_for_sensor_help" in full_action_string:
+            error_state["sensorError_active"] = False
+            flipped = False
+
+    return flipped
+
 
 def sensor_flip_for(action_str, error_state):
     lowered = action_str.lower()
@@ -509,8 +524,8 @@ def parameterize(program_id, fallbackSetExecutionMap=None):
                         battery20_flip, battery5_flip = battery_flip_for_concurrent(act, error_state) 
                         battery20Warning_flips.append(battery20_flip); battery5Warning_flips.append(battery5_flip)
 
-                        # sensor_flip = sensor_flip_for(act, error_state)
-                        # sensor_flips.append(sensor_flip)
+                        sensor_flip = sensor_flip_for_concurrent(act, error_state)
+                        sensor_flips.append(sensor_flip)
 
                         # # TODO: not calling sensor_flip_for_concurrent right now
 
@@ -554,8 +569,8 @@ def parameterize(program_id, fallbackSetExecutionMap=None):
                 battery20_flip, battery5_flip = battery_flip_for_concurrent(acts, error_state) 
                 battery20Warning_flips.append(battery20_flip); battery5Warning_flips.append(battery5_flip)
 
-                # sensor_flip = sensor_flip_for_concurrent(acts, error_state)
-                # sensor_flips.append(sensor_flip)
+                sensor_flip = sensor_flip_for_concurrent(acts, error_state)
+                sensor_flips.append(sensor_flip)
 
                 # # TODO: not calling sensor_flip_for_concurrent right now
 

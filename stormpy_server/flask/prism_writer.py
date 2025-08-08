@@ -30,7 +30,7 @@ def write_prism_for_program(prism_actions, program_id, out_folder, file_ts,
         battery20_flip = battery20_flips[i]
         battery5_flip = battery5_flips[i]
 
-        #sensor_flip = sensor_flips[i]
+        sensor_flip = sensor_flips[i]
 
         # person_block_flip = person_block_flips[i]
 
@@ -85,10 +85,10 @@ def write_prism_for_program(prism_actions, program_id, out_folder, file_ts,
                 update_parts.append("(battery5Warning'=false)")
 
 
-            # if sensor_flip is True:
-            #     update_parts.append("(sensorWarning'=true)")
-            # elif sensor_flip is False:
-            #     update_parts.append("(sensorWarning'=false)")
+            if sensor_flip is True:
+                update_parts.append("(sensorWarning'=true)")
+            elif sensor_flip is False:
+                update_parts.append("(sensorWarning'=false)")
 
             # if person_block_flip is True:
             #     update_parts.append("(personblockWarning'=true)")
