@@ -21,6 +21,7 @@ label "grab_fence" = (GrabbedFence);
 label "grab_cart" = (GrabbedCart);
 label "stop" = (Stopped);
 label "stop_and_ask_sensor_help" = AskedSensorHelp & Stopped;
+label "stop_and_say_excuse_me" = SaidExcuseMe & Stopped;
 label "reset" = (Reseted);
 label "look_for_delivery" = (Looked_OBJ);
 label "put_aside_other_parcel" = (Put_OBS);

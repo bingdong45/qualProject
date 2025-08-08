@@ -57,7 +57,7 @@ OBJECT_CONST = {
     "broadcast_charger": "BROADCAST_CHARGER",
     "ask_for_charger": "ASK_FOR_CHARGER",
     "ask_for_sensor_help": "ASK_FOR_SENSOR_HELP",
-    "say_excuse_me": "SAY_EXCUSE_ME",
+    "excuse_me": "SAY_EXCUSE_ME",
     "ask_heavy_help": "ASK_FOR_HEAVY_HELP",
     "ask_grab_for_me": "ASK_FOR_GRAB_BEHALF",
     "ask_for_grab_help": "ASK_FOR_GRAB_BEHALF",

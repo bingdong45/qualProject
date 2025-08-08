@@ -32,7 +32,7 @@ def write_prism_for_program(prism_actions, program_id, out_folder, file_ts,
 
         sensor_flip = sensor_flips[i]
 
-        # person_block_flip = person_block_flips[i]
+        person_block_flip = person_block_flips[i]
 
         # heavy_flip = heavy_flips[i]
 
@@ -61,6 +61,8 @@ def write_prism_for_program(prism_actions, program_id, out_folder, file_ts,
         elif any (k in parts for k in parallelable_keywords) and ("say" in parts):
             print("concurrent, prism_action, ", prism_action)
             base = transition_concur(prism_action, pc)
+        elif "rotate" in parts:
+            base = transition_seq(pc, prism_action)
         else:
             #print("single")
             #print("prism_action, matching_types, ", prism_action, matching_types)
@@ -90,10 +92,10 @@ def write_prism_for_program(prism_actions, program_id, out_folder, file_ts,
             elif sensor_flip is False:
                 update_parts.append("(sensorWarning'=false)")
 
-            # if person_block_flip is True:
-            #     update_parts.append("(personblockWarning'=true)")
-            # elif person_block_flip is False:
-            #     update_parts.append("(personblockWarning'=false)")
+            if person_block_flip is True:
+                update_parts.append("(personblockWarning'=true)")
+            elif person_block_flip is False:
+                update_parts.append("(personblockWarning'=false)")
 
             # if heavy_flip is True:
             #     update_parts.append("(heavyWarning'=true)")
@@ -210,6 +212,7 @@ def transition_seq(idx: int, action: str) -> str:
             updates += ["WentActivity'=true"]
 
     elif "say" in action:
+        # TODO: check again?
         const = _const_for(action)
         if const == "BROADCAST_CHARGER":
             updates += ["(BroadcastedCharger'=true)"]
@@ -337,6 +340,7 @@ def transition_concur(action, pc):
 
         if "say" in split_action:
             const = _const_for(split_action)
+            print("this is const for say, ", const)
             
             if const == "BROADCAST_CHARGER":
                 updates += ["(BroadcastedCharger'=true)"]
@@ -415,7 +419,7 @@ def _const_for(sub_action: str) -> str:
     # 3) try longest-to-shortest suffix against the dictionary
     for start in range(len(tok)):
         key = "_".join(tok[start:]).lower()         # longest first
-        #print("what is key, ", key)
+        print("what is key, ", key)
         if key in OBJECT_CONST:
             return OBJECT_CONST[key]
 

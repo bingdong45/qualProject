@@ -151,7 +151,7 @@ def sensor_flip_for_concurrent(acts, error_state):
     sensor_error = error_state["sensorError_active"]
 
     full_action_string = "_".join(acts).lower()
-    print("full_action_string, ", full_action_string)
+    #print("full_action_string, ", full_action_string)
 
     if sensor_error:
         if "stop" in full_action_string and "ask_for_sensor_help" in full_action_string:
@@ -198,6 +198,21 @@ def sensor_flip_for(action_str, error_state):
 
 ################
 # Person block related flips
+
+def person_block_flip_for_concurrent(acts, error_state):
+    flipped = None
+
+    personblock_error = error_state["personblockError_active"]
+
+    full_action_string = "_".join(acts).lower()
+    print("full_action_string, ", full_action_string)
+
+    if personblock_error:
+        if "stop" in full_action_string and "excuse_me" in full_action_string:
+            error_state["personblockError_active"] = False
+            flipped = False
+
+    return flipped
 
 def person_block_flip_for(action_str, error_state):
     lowered = action_str.lower()
@@ -527,10 +542,8 @@ def parameterize(program_id, fallbackSetExecutionMap=None):
                         sensor_flip = sensor_flip_for_concurrent(act, error_state)
                         sensor_flips.append(sensor_flip)
 
-                        # # TODO: not calling sensor_flip_for_concurrent right now
-
-                        # person_block_flip = person_block_flip_for(act, error_state)
-                        # person_block_flips.append(person_block_flip)
+                        person_block_flip = person_block_flip_for_concurrent(act, error_state)
+                        person_block_flips.append(person_block_flip)
 
                         # heavy_flip = heavy_flip_for(act, error_state)
                         # heavy_flips.append(heavy_flip)
@@ -572,10 +585,8 @@ def parameterize(program_id, fallbackSetExecutionMap=None):
                 sensor_flip = sensor_flip_for_concurrent(acts, error_state)
                 sensor_flips.append(sensor_flip)
 
-                # # TODO: not calling sensor_flip_for_concurrent right now
-
-                # person_block_flip = person_block_flip_for(acts, error_state)
-                # person_block_flips.append(person_block_flip)
+                person_block_flip = person_block_flip_for_concurrent(acts, error_state)
+                person_block_flips.append(person_block_flip)
 
                 # heavy_flip = heavy_flip_for(acts, error_state)
                 # heavy_flips.append(heavy_flip)
