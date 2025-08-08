@@ -40,6 +40,11 @@ Output:
 Category: ask_for_charger
 
 Input:
-Speech ; Hey, can you pick this package up for me?
+Speech : Hey, can you pick this package up for me?
+Output:
+Category: ask_for_grab_help
+
+Input:
+Speech : This is getting in my way, can you remove this out of my way please?
 Output:
 Category: ask_for_grab_help
