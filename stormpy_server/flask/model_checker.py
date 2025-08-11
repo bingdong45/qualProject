@@ -62,33 +62,36 @@ def model_check_program(prism_actions, program_id,
         if "battery5Warning" in f:
             if "battery5Warning" in active_labels:
                 formulas.add(f)
-        elif "battery20Warning" in f:
+        if "battery20Warning" in f:
             if "battery20Warning" in active_labels:
                 formulas.add(f)
-        elif "sensorWarning" in f:
+        if "sensorWarning" in f:
             if "sensorWarning" in active_labels:
                 formulas.add(f)
-        elif "personblockWarning" in f:
+        if "personblockWarning" in f:
             if "personblockWarning" in active_labels:
                 formulas.add(f)
-        elif "heavyWarning" in f:
+        if "heavyWarning" in f:
             if "heavyWarning" in active_labels:
                 formulas.add(f)
-        elif "cartblockWarning" in f:
+        if "cartblockWarning" in f:
             if "cartblockWarning" in active_labels:
                 formulas.add(f)
-        elif "packageblockWarning" in f:
+        if "packageblockWarning" in f:
             if "packageblockWarning" in active_labels:
                 formulas.add(f)
-        else:
-            for kw in keyword_set:
-                for f in ltl_lines:
-                    if "battery20Warning" in f and "battery20Warning" not in active_labels:
-                        continue
-                    if "battery5Warning" in f and "battery5Warning" not in active_labels:
-                        continue
-                    if kw in f:
-                        formulas.add(f)
+        for kw in keyword_set:
+            if kw in f:
+                formulas.add(f)
+        # else:
+        #     for kw in keyword_set:
+        #         #for example, kw = "ask_for_charger"
+        #         if "battery20Warning" in f and "battery20Warning" not in active_labels:
+        #             continue
+        #         if "battery5Warning" in f and "battery5Warning" not in active_labels:
+        #             continue
+        #         if kw in f:
+        #             formulas.add(f)
 
     print("keyword_set, ", keyword_set)
     print("formulas, ", formulas)

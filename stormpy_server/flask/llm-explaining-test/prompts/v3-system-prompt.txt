@@ -109,7 +109,7 @@ Stretch encountered a heavy package failure and it's having trouble lifting or g
 
 Input:
 Action sequences: ["move_forward_2_grids", (cartblockWarning has occurred but no actions haven't been added thereafter)]
-LTL properties: P>=1 [ G ( !"cartblockWarning" | F "ask_for_heavy_help"  )] 
+LTL properties: P>=1 [ G ( !"cartblockWarning" | (F "ask_for_heavy_help" | F "ask_for_grab_help" ))] 
 Output: 
 Stretch encountered a cart/fence block warning, and it's having trouble performing the patrol task because it cannot maneuver freely due to obstacles in the hallway. You haven't programmed steps to resolve the cart/fence block warning appropriately. You can try to resolve the warning by using resources in its surroundings to recover from a complete patrol failure.
 
