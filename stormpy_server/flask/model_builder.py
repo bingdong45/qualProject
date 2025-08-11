@@ -672,11 +672,8 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, programData):
         raw_list, battery20_flips, battery5_flips, sensor_flips, person_block_flips, heavy_flips, cart_block_flips, package_block_flips, action_signals_20, action_signals_5, sensor_signals, person_block_signals, heavy_signals, cart_block_signals, package_block_signals = parameterize(
                     current_programId,
                     fallbackSetExecutionMap=fallbackSetExecutionMap
-                ) # TODO: okay this seems like a deeper issue... generating 
+                ) 
         
-        #print("RAW_LIST after selective parameterize, ", raw_list)
-
-        # print(f"\n[RAW_LIST for {program_id}]\n", raw_list)
 
         print(f"\n[BATTERY20_FLIPS for {current_programId}]\n", battery20_flips)
         print(f"\n[BATTERY5_FLIPS for {current_programId}]\n", battery5_flips)
@@ -816,7 +813,6 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, programData):
                     }
                     break  # only use the first matching fsid
 
-        #print("this is active_error_signals - for real?, ", active_error_signals)
 
         fallbackset_signal_updates = []
 
@@ -854,208 +850,6 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, programData):
 
 
         return results
-        
-
-        # for program_id, children in program2actions.items(): # TODO: this needs fixing
-
-        #     # fire model checking when action/parameter addition, fallbackType reordering
-
-        #     raw_list, battery20_flips, battery5_flips, sensor_flips, person_block_flips, heavy_flips, cart_block_flips, package_block_flips, action_signals_20, action_signals_5, sensor_signals, person_block_signals, heavy_signals, cart_block_signals, package_block_signals = parameterize(program_id)
-        #     print("RAW_LIST in full parameterize, ", raw_list)
-
-
-        #     # Build fallbackSetExecutionMap using action_signals
-        #     fallbackSetExecutionMap = {}
-
-        #     for fallbackSetId in fallbackSet2fallback:
-        #         fallback_ids = fallbackSet2fallback[fallbackSetId]
-                
-        #         for error_type, signal_map in [("battery20Warning", action_signals_20),
-        #                                     ("battery5Warning", action_signals_5),
-        #                                     ("sensorWarning", sensor_signals),
-        #                                     ("personblockWarning", person_block_signals),
-        #                                     ("heavyWarning", heavy_signals),
-        #                                     ("cartblockWarning", cart_block_signals),
-        #                                     ("packageblockWarning", package_block_signals)]:
-        #             for fid in fallback_ids:
-        #                 signal = get_signal_for_fallbackType(fid, signal_map)
-        #                 if signal == "green":
-        #                     fallbackSetExecutionMap[fallbackSetId] = fid
-        #                     break  # stop checking once one fallbackType succeeded
-            
-        #     #print("fallbackSetExecutionMap, ", fallbackSetExecutionMap)
-
-            
-        #     # Parameterize again now with fallbackSetExecutionMap
-        #     raw_list, battery20_flips, battery5_flips, sensor_flips, person_block_flips, heavy_flips, cart_block_flips, package_block_flips, action_signals_20, action_signals_5, sensor_signals, person_block_signals, heavy_signals, cart_block_signals, package_block_signals = parameterize(
-        #                 program_id,
-        #                 fallbackSetExecutionMap=fallbackSetExecutionMap
-        #             ) # TODO: okay this seems like a deeper issue... generating 
-            
-        #     #print("RAW_LIST after selective parameterize, ", raw_list)
-
-        #     # print(f"\n[RAW_LIST for {program_id}]\n", raw_list)
-
-        #     print(f"\n[BATTERY20_FLIPS for {program_id}]\n", battery20_flips)
-        #     print(f"\n[BATTERY5_FLIPS for {program_id}]\n", battery5_flips)
-        #     print(f"\n[SENSOR_FLIPS for {program_id}]\n", sensor_flips)
-        #     print(f"\n[PERSON_BLOCK_FLIPS for {program_id}]\n", person_block_flips)
-        #     print(f"\n[HEAVIER_FLIPS for {program_id}]\n", heavy_flips)
-        #     print(f"\n[CART/FENCE_BLOCK_FLIPS for {program_id}]\n", cart_block_flips)
-        #     print(f"\n[PACKAGE_BLOCK_FLIPS for {program_id}]\n", package_block_flips)
-
-        #     # namify
-        #     prism_actions = namify(raw_list)
-        #     print(f"\n[PRISM_LIST for {program_id}]\n", prism_actions)
-
-        #     # Model check
-        #     results = model_check_program(prism_actions, program_id, 
-        #                                   battery20_flips, battery5_flips, 
-        #                                   sensor_flips, person_block_flips, heavy_flips, 
-        #                                   cart_block_flips, package_block_flips) 
-
-        #     # print("this is active_error_signals, ", active_error_signals)
-
-
-        #     #print("this is action2fallbackSet, ", action2fallbackSet)
-            
-        #     def normalize_action2fallbackSet(original_map, program2actions):
-        #         """
-        #         Create a cleaned copy of action2fallbackSet:
-        #         - If any fallbackSetType is a key, redirect it to the previous action.
-        #         - Always returns a new defaultdict(list), leaves original_map untouched.
-        #         """
-        #         cleaned_map = defaultdict(list)
-
-        #         # Start by copying everything valid from original
-        #         for k, v in original_map.items():
-        #             if isinstance(v, list):
-        #                 cleaned_map[k].extend(v)
-        #             elif isinstance(v, str):
-        #                 cleaned_map[k].append(v)
-
-        #         # Fix malformed fallbackSetType mappings
-        #         for program_id, items in program2actions.items():
-        #             for i, obj_id in enumerate(items):
-        #                 if obj_id.startswith("fallbackSetType") and obj_id in original_map:
-        #                     # Find the previous non-fallbackSetType item
-        #                     for j in range(i - 1, -1, -1):
-        #                         prev_id = items[j]
-        #                         if not prev_id.startswith("fallbackSetType"):
-        #                             cleaned_map[prev_id].append(obj_id)
-        #                             break
-        #                         # Remove fallbackSetType self-mapping
-        #                         if obj_id in cleaned_map:
-        #                             del cleaned_map[obj_id]
-
-        #         for k in list(cleaned_map.keys()):
-        #             if k.startswith("fallbackSetType") and cleaned_map[k] == [k]:
-        #                 del cleaned_map[k]
-
-        #         return cleaned_map
-
-        #     cleaned = normalize_action2fallbackSet(action2fallbackSet, program2actions)
-            
-        #     action2fallbackSet = cleaned
-        #     #print("this is the cleaned one action2fallbackSet:, ", action2fallbackSet)
-
-        #     ##################
-        #     fsids_20 = pick_fallbackSetIds(action_signals_20)
-        #     fsids_5 = pick_fallbackSetIds(action_signals_5)
-        #     fsids_sensor = pick_fallbackSetIds(sensor_signals)
-
-        #     # now got to determine which fsids_ should pass on
-        #     # so pick yields: ['fallbackSetType-e727fb13-72fd-4b42-9786-c12c967c1470', 'fallbackSetType-f65354a2-f2c2-4d23-83fc-ec87db2d319e']
-
-        #     # would it be just easy to use action2fallbackSet straight ahead
-        #     # is this seeing the clean one, action2fallbackSet,  defaultdict(<class 'list'>, 
-        #     # {'toLocationType-982b407f-7114-4114-aa9f-83e8270431e7': ['fallbackSetType-e727fb13-72fd-4b42-9786-c12c967c1470', 'fallbackSetType-f65354a2-f2c2-4d23-83fc-ec87db2d319e']})
-
-        #     active_error_signals = {}
-
-        #     # Combine all signal maps with their corresponding flips
-        #     signal_info = [
-        #         ("battery20Warning", battery20_flips, action_signals_20),
-        #         ("battery5Warning", battery5_flips, action_signals_5),
-        #         ("sensorWarning",    sensor_flips,   sensor_signals),
-        #         ("personblockWarning", person_block_flips, person_block_signals),
-        #         ("heavyWarning", heavy_flips, heavy_signals),
-        #         ("cartblockWarning", cart_block_flips, cart_block_signals),
-        #         ("packageblockWarning", package_block_flips, package_block_signals)
-        #     ]
-
-        #     for error_type, flips, signal_map in signal_info:
-        #         if True not in flips:
-        #             continue  # skip if no flip for this error
-
-        #         # Collect fallbackSetTypes associated with any action in the signal_map
-        #         fsids = set()
-        #         for action in signal_map:
-        #             base_action = action.split("_", 1)[0]  # remove param suffix
-        #             fsids.update(action2fallbackSet.get(base_action, []))
-                
-        #         #print("so leap of faith - fsids, ", fsids)
-
-        #         # Among the fsids, find the one whose name matches this error_type
-        #         for fsid in fsids:
-        #             name = programData.get(fsid, {}).get("name", "").lower()
-
-        #             # Heuristic match
-        #             if (
-        #                 (error_type == "battery20Warning" and "20" in name)
-        #                 or (error_type == "battery5Warning" and ("5" in name or "low" in name))
-        #                 or (error_type == "sensorWarning" and "sensor" in name)
-        #                 or (error_type == "personblockWarning" and "person" in name)
-        #                 or (error_type == "heavyWarning" and "heavy" in name)
-        #                 or (error_type == "cartblockWarning" and "cart" in name)
-        #                 or (error_type == "packageblockWarning" and "package" in name)
-        #             ):
-        #                 fids, fbt2sig, fbt2ov = compute_fallback_signals_for_set(fsid, signal_map)
-        #                 active_error_signals[error_type] = {
-        #                     "fallbackSetId": fsid,
-        #                     "fallbackType2signals": fbt2sig,
-        #                     "fallbackType2overallSignal": fbt2ov,
-        #                 }
-        #                 break  # only use the first matching fsid
-
-        #     #print("this is active_error_signals - for real?, ", active_error_signals)
-
-        #     fallbackset_signal_updates = []
-
-        #     for error_type, signal_bundle in active_error_signals.items():
-        #         #_, fallbackType2signal = compute_fallback_signals_for_set(current_fallbackSetId, signal_map)
-        #         #print("this is fallbackType2signal, ", fallbackType2signal)
-
-        #         fallbackSetId = signal_bundle["fallbackSetId"]
-        #         fallback_ids = fallbackSet2fallback.get(fallbackSetId, [])
-        #         fallback_names = [
-        #             programData.get(fid, {}).get("name", "")
-        #             for fid in fallback_ids
-        #         ]
-        #         fallbackSet_name = programData.get(fallbackSetId, {}).get("name", "")
-
-        #         fallbackType2signal = signal_bundle["fallbackType2overallSignal"]
-        #         #print("is this not green/fallbackType2signal, ", fallbackType2signal)
-        #         fallbackset_signal_updates.append({
-        #             "fallbackSetId": fallbackSetId,
-        #             "fallbackSetName": fallbackSet_name,
-        #             "errorType": error_type,
-        #             "fallbacks": fallback_ids,
-        #             "fallbackNames": fallback_names,
-        #             "actionSignals": fallbackType2signal
-        #         })
-
-        #     #results["param_classification"] = param_classification
-        #     results["fallbackSetSignals"] = fallbackset_signal_updates
-
-        #     if current_fallbackTypeId:
-        #         results["currentFallbackTypeId"] = current_fallbackTypeId
-
-        #     if param_classification:
-        #         results["param_classification"] = param_classification
-
-
-        #     return results
         
 
     return {
