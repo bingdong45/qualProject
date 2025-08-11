@@ -38,7 +38,7 @@ def write_prism_for_program(prism_actions, program_id, out_folder, file_ts,
 
         cart_block_flip = cart_block_flips[i]
 
-        # package_block_flip = package_block_flips[i]
+        package_block_flip = package_block_flips[i]
         
         parts = prism_action.split("_")
         # Filter only those parts that map to PARAM_ACCEPTING_TYPES via ID2NAME
@@ -125,13 +125,10 @@ def write_prism_for_program(prism_actions, program_id, out_folder, file_ts,
             elif cart_block_flip is False:
                 update_parts.append("(cartblockWarning'=false)")
 
-            # if package_block_flip is True:
-            #     update_parts.append("(packageblockWarning'=true)")
-            # elif package_block_flip is False:
-            #     update_parts.append("(packageblockWarning'=false)")
-
-            # TODO: comment this out too for now
-
+            if package_block_flip is True:
+                update_parts.append("(packageblockWarning'=true)")
+            elif package_block_flip is False:
+                update_parts.append("(packageblockWarning'=false)")
 
             new_transition = f"{guard}-> {' & '.join(update_parts)};"
             transitions.append(new_transition)

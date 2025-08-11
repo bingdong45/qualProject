@@ -253,7 +253,7 @@ def heavy_flip_for_concurrent(acts, error_state):
         if ("adjust" in full_action_string) and ("heav" in full_action_string):
             #print("is this not it")
             error_state["heavyAdjusted"] = True
-        if ("ask" in full_action_string) and ("heav" in full_action_string): 
+        if (("ask" in full_action_string) and ("heav" in full_action_string)) or (("ask" in full_action_string) and ("pick" in full_action_string)): 
             error_state["heavyAskedPerson"] = True
 
         if error_state["heavyAdjusted"] or error_state["heavyAskedPerson"]:
@@ -294,14 +294,14 @@ def cart_block_flip_for_concurrent(acts, error_state):
 
     cart_error = error_state["cartblockError_active"]
 
-    full_action_string = "-".join(acts).lower()
+    full_action_string = "_".join(acts).lower()
 
     if cart_error:
         if (("ask" in full_action_string) and ("grab" in full_action_string or "heav" in full_action_string)) or ("ask" in full_action_string and "pick" in full_action_string):
             error_state["cartblockAskedPerson"] = True
         
         if error_state["cartblockAskedPerson"]:
-            error_state["carblockError_active"] = False
+            error_state["cartblockError_active"] = False
             flipped = False
     
     return flipped
@@ -346,6 +346,39 @@ def cart_block_flip_for(action_str, error_state):
 ################
 # Package block related flips
 
+def package_block_flip_for_concurrent(acts, error_state):
+    flipped = None
+
+    package_error = error_state["packageblockError_active"]
+
+    full_action_string = "_".join(acts).lower()
+
+    if package_error:
+        if ("other" in full_action_string) and ("grab" in full_action_string):
+            error_state["packageblockPickedOther"] = True
+        
+        if ("other" in full_action_string) and ("put" in full_action_string):
+            error_state["packageblockPutAsideOther"] = True
+        
+        if ("ask" in full_action_string) and ("grab" in full_action_string):
+            error_state["packageblockAskedPerson"] = True
+
+        if ("look" in full_action_string) and ("target" in full_action_string):
+            #print("so not this?")
+            error_state["packageblockContinue"] = True
+
+        
+        if (
+            (error_state["packageblockPickedOther"] 
+             and error_state["packageblockPutAsideOther"] 
+             and error_state["packageblockContinue"])
+            or error_state["packageblockAskedPerson"]
+        ):
+            error_state["packageblockError_active"] = False
+            flipped = False
+
+    return flipped
+
 def package_block_flip_for(action_str, error_state):
     lowered = action_str.lower()
     #print("what is lowered in package_block_flip_for, ", lowered)
@@ -373,7 +406,7 @@ def package_block_flip_for(action_str, error_state):
         error_state["packageblockAskedPerson"] = True
 
     if ("look" in lowered) and ("target" in lowered):
-        print("so not this?")
+        #print("so not this?")
         error_state["packageblockContinue"] = True
 
     if error_state["packageblockError_active"]:
@@ -535,8 +568,8 @@ def parameterize(program_id, fallbackSetExecutionMap=None):
                         cart_block_flip = cart_block_flip_for_concurrent(act, error_state)
                         cart_block_flips.append(cart_block_flip)
 
-                        # package_block_flip = package_block_flip_for(act, error_state)
-                        # package_block_flips.append(package_block_flip)
+                        package_block_flip = package_block_flip_for_concurrent(act, error_state)
+                        package_block_flips.append(package_block_flip)
 
                 else:
                     raw_list.append(act)
@@ -588,8 +621,8 @@ def parameterize(program_id, fallbackSetExecutionMap=None):
                         cart_block_flip = cart_block_flip_for_concurrent(act, error_state)
                         cart_block_flips.append(cart_block_flip)
 
-                        # package_block_flip = package_block_flip_for(act, error_state)
-                        # package_block_flips.append(package_block_flip)
+                        package_block_flip = package_block_flip_for_concurrent(act, error_state)
+                        package_block_flips.append(package_block_flip)
 
                 else:
                     raw_list.append(act)
@@ -631,8 +664,8 @@ def parameterize(program_id, fallbackSetExecutionMap=None):
                 cart_block_flip = cart_block_flip_for_concurrent(acts, error_state)
                 cart_block_flips.append(cart_block_flip)
 
-                # package_block_flip = package_block_flip_for(acts, error_state)
-                # package_block_flips.append(package_block_flip)
+                package_block_flip = package_block_flip_for_concurrent(acts, error_state)
+                package_block_flips.append(package_block_flip)
 
                 # TODO: for now even turn off sensor_flip_for, etc 
                 print("this is raw_list for concurrent actions, ", raw_list)
