@@ -297,7 +297,7 @@ def cart_block_flip_for_concurrent(acts, error_state):
     full_action_string = "-".join(acts).lower()
 
     if cart_error:
-        if ("ask" in full_action_string) and ("grab" in full_action_string or "heav" in full_action_string):
+        if (("ask" in full_action_string) and ("grab" in full_action_string or "heav" in full_action_string)) or ("ask" in full_action_string and "pick" in full_action_string):
             error_state["cartblockAskedPerson"] = True
         
         if error_state["cartblockAskedPerson"]:
