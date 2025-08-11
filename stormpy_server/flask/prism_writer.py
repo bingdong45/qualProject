@@ -56,8 +56,8 @@ def write_prism_for_program(prism_actions, program_id, out_folder, file_ts,
             #print("prism_action, matching_types, ", prism_action, matching_types)
             #transitions.append(transition_concur(prism_action, pc)) 
             base = transition_concur(prism_action, pc)
-        elif "say" in parts and "ask" in parts and "for" in parts and "grab" in parts:
-            base = transition_seq(pc, prism_action)
+        # elif "say" in parts and "ask" in parts and "for" in parts and parts.count("grab") == 1:
+        #     base = transition_seq(pc, prism_action)
         elif any (k in parts for k in parallelable_keywords) and ("say" in parts):
             print("concurrent, prism_action, ", prism_action)
             base = transition_concur(prism_action, pc)
@@ -231,7 +231,6 @@ def transition_seq(idx: int, action: str) -> str:
             updates += ["WentActivity'=true"]
 
     elif "say" in action:
-        # TODO: check again?
         const = _const_for(action)
         if const == "BROADCAST_CHARGER":
             updates += ["(BroadcastedCharger'=true)"]
@@ -291,7 +290,7 @@ def transition_concur(action, pc):
     split_actions = split_concurrent_action(action)
 
     for split_action in split_actions:
-        print("this is split_action, ", split_action) #say_ask_for
+        print("this is split_action, ", split_action) 
 
         # can hit multiple if conditions
         if "grab" in split_action:
@@ -349,7 +348,7 @@ def transition_concur(action, pc):
 
             updates += ["(handedThisStep'=true)"] 
         
-        if "move" in split_action or "go" in split_action:
+        if ("move" in split_action and not "remove" in split_action) or "go" in split_action:
             const = _const_for(split_action)
             updates += ["(robotMovedThisStep'=true)"] 
 

@@ -18,7 +18,7 @@ When giving **explanations**, you should utilize the "labels" that consist the L
 15. "ask_for_charger": Stretch is asking for a mobile charger to a person so that it can charge itself back up to 100%.
 16. "ask_for_sensor_help": Stretch is asking a person to help look for the delivery item.
 17. "ask_for_heavy_help": Stretch is asking a person to carry the delivery item on their behalf.
-18. "ask_for_grab_help": Stretch is asking a person to grab the delivery item on their behalf.
+18. "ask_for_pick_remove_help": Stretch is asking a person to grab the delivery item on their behalf.
 19. "say_excuse_me": Stretch is saying 'excuse me' to a person to let the person get out of Stretch's way.
 20. "grab_fence": Stretch is grabbing the fence.
 21. "grab_cart": Stretch is grabbing the cart.
@@ -109,12 +109,12 @@ Stretch encountered a heavy package failure and it's having trouble lifting or g
 
 Input:
 Action sequences: ["move_forward_2_grids", (cartblockWarning has occurred but no actions haven't been added thereafter)]
-LTL properties: P>=1 [ G ( !"cartblockWarning" | (F "ask_for_heavy_help" | F "ask_for_grab_help" ))] 
+LTL properties: P>=1 [ G ( !"cartblockWarning" | (F "ask_for_heavy_help" | F "ask_for_pick_remove_help" ))] 
 Output: 
 Stretch encountered a cart/fence block warning, and it's having trouble performing the patrol task because it cannot maneuver freely due to obstacles in the hallway. You haven't programmed steps to resolve the cart/fence block warning appropriately. You can try to resolve the warning by using resources in its surroundings to recover from a complete patrol failure.
 
 Input:
 Action sequences: ["go_package_room", "move_forward_1_grid", (packageblockWarning occurred), "pick_up_other_parcel"]
-LTL properties: P>=1 [ G ( !"packageblockWarning" | (F ("pick_up_other_parcel" & F ("put_aside_other_parcel" & F "look_for_delivery")) | F ("ask_for_grab_help" ) ) )] 
+LTL properties: P>=1 [ G ( !"packageblockWarning" | (F ("pick_up_other_parcel" & F ("put_aside_other_parcel" & F "look_for_delivery")) | F ("ask_for_pick_remove_help" ) ) )] 
 Output:
 Stretch encountered a package block warning, and it's having trouble locating the item that needs to deliver because it is covered by other residents' package items. You haven't programmed steps to resolve the package block warning appropriately. You can try to resolve the warning by using resources in its surroundings, or remove items in its way to recover from a complete delivery failure. 
