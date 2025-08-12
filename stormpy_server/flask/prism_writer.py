@@ -1,6 +1,8 @@
 from pathlib import Path
 from constants import *
 
+import store
+
 
 def write_prism_for_program(prism_actions, program_id, out_folder, file_ts, 
                             battery20_flips, battery5_flips, 
@@ -30,15 +32,27 @@ def write_prism_for_program(prism_actions, program_id, out_folder, file_ts,
         battery20_flip = battery20_flips[i]
         battery5_flip = battery5_flips[i]
 
-        sensor_flip = sensor_flips[i]
+        # sensor_flip = sensor_flips[i]
 
-        person_block_flip = person_block_flips[i]
+        # person_block_flip = person_block_flips[i]
 
-        heavy_flip = heavy_flips[i]
+        # heavy_flip = heavy_flips[i]
 
-        cart_block_flip = cart_block_flips[i]
+        # cart_block_flip = cart_block_flips[i]
 
-        package_block_flip = package_block_flips[i]
+        # package_block_flip = package_block_flips[i]
+
+        #print("this is the store.accum_battery20_flips, ", store.accum_battery20_flips)
+        #accum_battery20_flip = store.accum_battery20_flips[i]
+        
+        make_up_string = str(prism_action) + "_" + str(i) + "_" + str(program_id)
+        accum_battery20_flip = store.accum_battery20_flips[make_up_string]
+
+        print("and this is make_up_string, ", make_up_string)
+
+        print("and this is accum_battery20_flip, ", accum_battery20_flip)
+
+        print("this is store.accum_battery20_flips, ", store.accum_battery20_flips)
         
         parts = prism_action.split("_")
         # Filter only those parts that map to PARAM_ACCEPTING_TYPES via ID2NAME
@@ -47,7 +61,7 @@ def write_prism_for_program(prism_actions, program_id, out_folder, file_ts,
             if any(part in ID2NAME[typ].lower().replace(" ", "_") for typ in PARAM_ACCEPTING_TYPES)
         ]
 
-        print("parts, these are matching types, ", parts, matching_types)
+        #print("parts, these are matching types, ", parts, matching_types)
 
         parallelable_keywords = ["go", "grab", "put", "hand", "rotate", "look", "adjust", "stop", "reset", "save"]
 
@@ -76,9 +90,10 @@ def write_prism_for_program(prism_actions, program_id, out_folder, file_ts,
             guard, updates = base.split("->")
             update_parts = updates.strip().rstrip(";").split(" & ")
 
-            if battery20_flip is True:
+            #print("i, prism_action, battery20_flip, accum_battery20_flip, ", i, prism_action, battery20_flip, accum_battery20_flip)
+            if battery20_flip is True or accum_battery20_flip is True:
                 update_parts.append("(battery20Warning'=true)")
-            elif battery20_flip is False:
+            elif battery20_flip is False or accum_battery20_flip is False:
                 update_parts.append("(battery20Warning'=false)")
                 # set labels that were used for this error to be resolved
                 # reset_labels = [
@@ -105,30 +120,30 @@ def write_prism_for_program(prism_actions, program_id, out_folder, file_ts,
                 update_parts.append("(battery5Warning'=false)")
 
 
-            if sensor_flip is True:
-                update_parts.append("(sensorWarning'=true)")
-            elif sensor_flip is False:
-                update_parts.append("(sensorWarning'=false)")
+            # if sensor_flip is True:
+            #     update_parts.append("(sensorWarning'=true)")
+            # elif sensor_flip is False:
+            #     update_parts.append("(sensorWarning'=false)")
 
-            if person_block_flip is True:
-                update_parts.append("(personblockWarning'=true)")
-            elif person_block_flip is False:
-                update_parts.append("(personblockWarning'=false)")
+            # if person_block_flip is True:
+            #     update_parts.append("(personblockWarning'=true)")
+            # elif person_block_flip is False:
+            #     update_parts.append("(personblockWarning'=false)")
 
-            if heavy_flip is True:
-                update_parts.append("(heavyWarning'=true)")
-            elif heavy_flip is False:
-                update_parts.append("(heavyWarning'=false)")
+            # if heavy_flip is True:
+            #     update_parts.append("(heavyWarning'=true)")
+            # elif heavy_flip is False:
+            #     update_parts.append("(heavyWarning'=false)")
 
-            if cart_block_flip is True:
-                update_parts.append("(cartblockWarning'=true)")
-            elif cart_block_flip is False:
-                update_parts.append("(cartblockWarning'=false)")
+            # if cart_block_flip is True:
+            #     update_parts.append("(cartblockWarning'=true)")
+            # elif cart_block_flip is False:
+            #     update_parts.append("(cartblockWarning'=false)")
 
-            if package_block_flip is True:
-                update_parts.append("(packageblockWarning'=true)")
-            elif package_block_flip is False:
-                update_parts.append("(packageblockWarning'=false)")
+            # if package_block_flip is True:
+            #     update_parts.append("(packageblockWarning'=true)")
+            # elif package_block_flip is False:
+            #     update_parts.append("(packageblockWarning'=false)")
 
             new_transition = f"{guard}-> {' & '.join(update_parts)};"
             transitions.append(new_transition)
@@ -225,7 +240,7 @@ def transition_seq(idx: int, action: str) -> str:
         elif const == "PACKAGE_ROOM":
             updates += ["(WentPackage'=true)"]
         elif const == "ACTIVITY_AREA":
-            updates += ["WentActivity'=true"]
+            updates += ["(WentActivity'=true)"]
 
     elif "say" in action:
         const = _const_for(action)
