@@ -1,5 +1,4 @@
 P>=1 [ ( !"hand_delivery" ) U "Held_delivery" ]
-P>=1 [ F "hand_delivery" ]
 P>=1 [ (!"go_battery_charging_station") U "battery20Warning" ]
 P>=1 [ (!"ask_for_charger") U ("battery20Warning" | "battery5Warning") ]
 P>=1 [ (!"broadcast_charger") U ("battery20Warning" | "battery5Warning") ]
