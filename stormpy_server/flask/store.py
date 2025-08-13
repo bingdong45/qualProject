@@ -27,3 +27,4 @@ last_program_data = None
 
 accum_battery20_flips = dict()
 accum_battery5_flips = dict()
+accum_sensor_flips = dict()

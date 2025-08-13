@@ -107,13 +107,15 @@ def model_check_program(prism_actions, program_id,
         if not ok:
             violations.append(f)
 
-    hadWarning = bool(store.battery20Warning or store.battery5Warning)
+
+    # Battery warning LTL violation resolution
+    hadBatteryWarning = bool(store.battery20Warning or store.battery5Warning)
 
     trigger_recharge = False
 
     clean = not violations
 
-    if hadWarning and not clean:
+    if hadBatteryWarning and not clean:
         # violation happened
         store.chargePending = True
 
@@ -127,6 +129,12 @@ def model_check_program(prism_actions, program_id,
     
     else:
         trigger_recharge = False
+
+    
+    # Sensor warning LTL violation resolution
+    hadSensorWarning = bool(store.sensorErrorSignalActive)
+    if hadSensorWarning and clean:
+        store.sensorErrorSignalActive = False
 
     # if clean and chargePending:
     #     battery20Warning = battery5Warning = chargePending = False

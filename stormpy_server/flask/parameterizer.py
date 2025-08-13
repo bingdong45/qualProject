@@ -203,7 +203,7 @@ def sensor_flip_for(action_str, error_state):
     # global sensor_flips
 
     lowered = action_str.lower()
-    #print("what is lowered in sensor_flip_for, ", lowered)
+    print("what is lowered in sensor_flip_for, ", lowered)
 
     flipped = None
 
@@ -606,7 +606,7 @@ def parameterize(program_id, fallbackSetExecutionMap=None):
                 battery20Warning_flips.append(battery20_flip); battery5Warning_flips.append(battery5_flip)
 
                 sensor_flip = sensor_flip_for(act, error_state)
-                #sensor_flips.append(sensor_flip)
+                sensor_flips.append(sensor_flip)
 
                 person_block_flip = person_block_flip_for(act, error_state)
                 #person_block_flips.append(person_block_flip)
@@ -632,7 +632,7 @@ def parameterize(program_id, fallbackSetExecutionMap=None):
                         battery20Warning_flips.append(battery20_flip); battery5Warning_flips.append(battery5_flip)
 
                         sensor_flip = sensor_flip_for_concurrent(act, error_state)
-                        #sensor_flips.append(sensor_flip)
+                        sensor_flips.append(sensor_flip)
 
                         person_block_flip = person_block_flip_for_concurrent(act, error_state)
                         #person_block_flips.append(person_block_flip)
@@ -653,7 +653,7 @@ def parameterize(program_id, fallbackSetExecutionMap=None):
                     battery20Warning_flips.append(battery20_flip); battery5Warning_flips.append(battery5_flip)
 
                     sensor_flip = sensor_flip_for(act, error_state)
-                    #sensor_flips.append(sensor_flip)
+                    sensor_flips.append(sensor_flip)
 
                     person_block_flip = person_block_flip_for(act, error_state)
                     #person_block_flips.append(person_block_flip)
@@ -691,7 +691,7 @@ def parameterize(program_id, fallbackSetExecutionMap=None):
                         battery20Warning_flips.append(battery20_flip); battery5Warning_flips.append(battery5_flip)
 
                         sensor_flip = sensor_flip_for_concurrent(act, error_state)
-                        #sensor_flips.append(sensor_flip)
+                        sensor_flips.append(sensor_flip)
 
                         person_block_flip = person_block_flip_for_concurrent(act, error_state)
                         #person_block_flips.append(person_block_flip)
@@ -712,7 +712,7 @@ def parameterize(program_id, fallbackSetExecutionMap=None):
                     battery20Warning_flips.append(battery20_flip); battery5Warning_flips.append(battery5_flip)
 
                     sensor_flip = sensor_flip_for(act, error_state)
-                    #sensor_flips.append(sensor_flip)
+                    sensor_flips.append(sensor_flip)
 
                     person_block_flip = person_block_flip_for(act, error_state)
                     #person_block_flips.append(person_block_flip)
@@ -736,7 +736,7 @@ def parameterize(program_id, fallbackSetExecutionMap=None):
                 battery20Warning_flips.append(battery20_flip); battery5Warning_flips.append(battery5_flip)
 
                 sensor_flip = sensor_flip_for_concurrent(acts, error_state)
-                #sensor_flips.append(sensor_flip)
+                sensor_flips.append(sensor_flip)
 
                 person_block_flip = person_block_flip_for_concurrent(acts, error_state)
                 #person_block_flips.append(person_block_flip)
@@ -751,7 +751,7 @@ def parameterize(program_id, fallbackSetExecutionMap=None):
                 #package_block_flips.append(package_block_flip)
 
                 # TODO: for now even turn off sensor_flip_for, etc 
-                print("this is raw_list for concurrent actions, ", raw_list)
+                #print("this is raw_list for concurrent actions, ", raw_list)
 
 
         else:  # direct action
@@ -767,7 +767,7 @@ def parameterize(program_id, fallbackSetExecutionMap=None):
                 # store.accum_battery5_flips.append(battery5_flip)
 
                 sensor_flip = sensor_flip_for(act, error_state)
-                #sensor_flips.append(sensor_flip)
+                sensor_flips.append(sensor_flip)
 
                 person_block_flip = person_block_flip_for(act, error_state)
                 #person_block_flips.append(person_block_flip)
@@ -798,6 +798,6 @@ def parameterize(program_id, fallbackSetExecutionMap=None):
 
         #print("debugging action_signals_20 from parameterize, ", action_signals_20)
 
-        print("so this should be raw_list, right, ", raw_list)
+        #print("so this should be raw_list, right, ", raw_list)
     return raw_list, battery20Warning_flips, battery5Warning_flips, sensor_flips, person_block_flips, heavy_flips, cart_block_flips, package_block_flips, action_signals_20, action_signals_5, sensor_signals, person_block_signals, heavy_signals, cart_block_signals, package_block_signals
 

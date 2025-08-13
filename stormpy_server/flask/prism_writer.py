@@ -32,7 +32,7 @@ def write_prism_for_program(prism_actions, program_id, out_folder, file_ts,
         battery20_flip = battery20_flips[i]
         battery5_flip = battery5_flips[i]
 
-        # sensor_flip = sensor_flips[i]
+        sensor_flip = sensor_flips[i]
 
         # person_block_flip = person_block_flips[i]
 
@@ -46,13 +46,17 @@ def write_prism_for_program(prism_actions, program_id, out_folder, file_ts,
         #accum_battery20_flip = store.accum_battery20_flips[i]
         
         make_up_string = str(prism_action) + "_" + str(i) + "_" + str(program_id)
+
         accum_battery20_flip = store.accum_battery20_flips[make_up_string]
+        accum_battery5_flip = store.accum_battery5_flips[make_up_string]
+        accum_sensor_flip = store.accum_sensor_flips[make_up_string]
 
-        print("and this is make_up_string, ", make_up_string)
 
-        print("and this is accum_battery20_flip, ", accum_battery20_flip)
+        # print("and this is make_up_string, ", make_up_string)
 
-        print("this is store.accum_battery20_flips, ", store.accum_battery20_flips)
+        # print("and this is accum_battery20_flip, ", accum_battery20_flip)
+
+        # print("this is store.accum_battery20_flips, ", store.accum_battery20_flips)
         
         parts = prism_action.split("_")
         # Filter only those parts that map to PARAM_ACCEPTING_TYPES via ID2NAME
@@ -95,35 +99,16 @@ def write_prism_for_program(prism_actions, program_id, out_folder, file_ts,
                 update_parts.append("(battery20Warning'=true)")
             elif battery20_flip is False or accum_battery20_flip is False:
                 update_parts.append("(battery20Warning'=false)")
-                # set labels that were used for this error to be resolved
-                # reset_labels = [
-                #     "(BroadcastedCharger'=false)",
-                #     "(WentCharger'=false)",
-                #     "(AskedCharger'=false)",
-                #     "(Stopped'=false)"
-                # ]
-                # # update_parts.extend([
-                # #     "(BroadcastedCharger'=false)",
-                # #     "(WentCharger'=false)",
-                # #     "(AskedCharger'=false)",
-                # #     "(Stopped'=false)"
-                # # ])
-                # existing_vars = {p.split("'=")[0].strip("(") for p in update_parts}
-                # for reset in reset_labels:
-                #     var_name = reset.split("'=")[0].strip("(")
-                #     if var_name not in existing_vars:
-                #         update_parts.append(reset)
 
-            if battery5_flip is True:
+            if battery5_flip is True or accum_battery5_flip is True:
                 update_parts.append("(battery5Warning'=true)")
-            elif battery5_flip is False:
+            elif battery5_flip is False or accum_battery5_flip is False:
                 update_parts.append("(battery5Warning'=false)")
 
-
-            # if sensor_flip is True:
-            #     update_parts.append("(sensorWarning'=true)")
-            # elif sensor_flip is False:
-            #     update_parts.append("(sensorWarning'=false)")
+            if sensor_flip is True or accum_sensor_flip is True:
+                update_parts.append("(sensorWarning'=true)")
+            elif sensor_flip is False or accum_sensor_flip is False:
+                update_parts.append("(sensorWarning'=false)")
 
             # if person_block_flip is True:
             #     update_parts.append("(personblockWarning'=true)")

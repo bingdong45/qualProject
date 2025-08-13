@@ -650,7 +650,7 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, programData):
         # fire model checking when action/parameter addition, fallbackType reordering
 
         raw_list, battery20_flips, battery5_flips, sensor_flips, person_block_flips, heavy_flips, cart_block_flips, package_block_flips, action_signals_20, action_signals_5, sensor_signals, person_block_signals, heavy_signals, cart_block_signals, package_block_signals = parameterize(current_programId)
-        print("RAW_LIST in full parameterize, ", raw_list)
+        #print("RAW_LIST in full parameterize, ", raw_list)
 
 
         # Build fallbackSetExecutionMap using action_signals
@@ -685,6 +685,7 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, programData):
         prism_actions = namify(raw_list)
         print(f"\n[PRISM_LIST for {current_programId}]\n", prism_actions)
 
+        ## Battery20 warning flip store
         for i, (battery20_flip, prism_action) in enumerate(zip(battery20_flips, prism_actions)):
             make_up_string = str(prism_action) + "_" + str(i) + "_" + str(current_programId)
 
@@ -697,8 +698,43 @@ def build_model(true_src_id, src_name, dst_id, dst_idx_to_mother, programData):
                 previous_value = store.accum_battery20_flips[make_up_string]
                 
                 if previous_value is None:
-                    print("battery20_flip here, ", battery20_flip)
+                    #print("battery20_flip here, ", battery20_flip)
                     store.accum_battery20_flips[make_up_string] = battery20_flip
+
+        ## Battery5 warning flip store
+        for i, (battery5_flip, prism_action) in enumerate(zip(battery5_flips, prism_actions)):
+            make_up_string = str(prism_action) + "_" + str(i) + "_" + str(current_programId)
+
+            if make_up_string not in store.accum_battery5_flips:
+                store.accum_battery5_flips[make_up_string] = battery5_flip
+            
+            else:
+                previous_value = store.accum_battery5_flips[make_up_string]
+                
+                if previous_value is None:
+                    #print("battery5_flip here, ", battery5_flip)
+                    store.accum_battery5_flips[make_up_string] = battery5_flip
+
+        ## Sensor warning flip store
+        for i, (sensor_flip, prism_action) in enumerate(zip(sensor_flips, prism_actions)):
+            make_up_string = str(prism_action) + "_" + str(i) + "_" + str(current_programId)
+
+            # This part adds new added actions
+            print("make_up_string for sensor warning, ", make_up_string)
+            print("store.accum_sensor_flips before add, ", store.accum_sensor_flips)
+            if make_up_string not in store.accum_sensor_flips:
+                print("new action added for the sensor warning scenario")
+                print("and for new action, sensor_flip should be None, ", sensor_flip)
+                store.accum_sensor_flips[make_up_string] = sensor_flip
+            
+            else:
+                previous_value = store.accum_sensor_flips[make_up_string]
+                
+                if previous_value is None:
+                    #print("sensor_flip here, ", sensor_flip)
+                    store.accum_sensor_flips[make_up_string] = sensor_flip
+
+        
 
         print(f"\n[BATTERY20_FLIPS for {current_programId}]\n", battery20_flips)
         print(f"\n[BATTERY5_FLIPS for {current_programId}]\n", battery5_flips)
