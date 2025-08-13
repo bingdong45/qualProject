@@ -1,7 +1,7 @@
 P>=1 [ ( !"hand_delivery" ) U "Held_delivery" ]
 P>=1 [ (!"go_battery_charging_station") U "battery20Warning" ]
 P>=1 [ (!"ask_for_charger") U ("battery20Warning" | "battery5Warning") ]
-P>=1 [ (!"broadcast_charger") U ("battery20Warning" | "battery5Warning") ]
+P>=1 [ (!"broadcast_charger") U "battery20Warning" ]
 P>=1 [ G ( !"battery5Warning" | (F ("stop" & F "ask_for_charger" ) ) ) ]
 P>=1 [ G ( !"battery20Warning" | (F "go_battery_charging_station_stretch_say_broadcast_charger" | F ("go_battery_charging_station" & X "broadcast_charger") | F ("broadcast_charger" & X "go_battery_charging_station") | F "ask_for_charger") ) ]
 P<=0 [ F ( "go_battery_charging_station" & "battery5Warning" ) ]

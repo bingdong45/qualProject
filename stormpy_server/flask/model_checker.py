@@ -56,7 +56,7 @@ def model_check_program(prism_actions, program_id,
 
 
     keyword_set = {kw.lower() for kw in keyword_set if kw}
-    #print("active_labels, ", active_labels)
+    print("active_labels, ", active_labels)
 
     for f in ltl_lines:
         if "battery5Warning" in f:
@@ -95,8 +95,8 @@ def model_check_program(prism_actions, program_id,
         #         if kw in f:
         #             formulas.add(f)
 
-    #print("keyword_set, ", keyword_set)
-    #print("formulas, ", formulas)
+    print("keyword_set, ", keyword_set)
+    print("formulas, ", formulas)
             
 
     for f in formulas:
