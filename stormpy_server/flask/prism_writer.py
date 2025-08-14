@@ -6,8 +6,7 @@ import store
 
 def write_prism_for_program(prism_actions, program_id, out_folder, file_ts, 
                             battery20_flips, battery5_flips, 
-                            sensor_flips, person_block_flips, heavy_flips,
-                            cart_block_flips, package_block_flips):
+                            ):
 
     transitions = []           # lines to append
     pc = 0
@@ -32,9 +31,9 @@ def write_prism_for_program(prism_actions, program_id, out_folder, file_ts,
         battery20_flip = battery20_flips[i]
         battery5_flip = battery5_flips[i]
 
-        sensor_flip = sensor_flips[i]
+        #sensor_flip = sensor_flips[i]
 
-        # person_block_flip = person_block_flips[i]
+        #person_block_flip = person_block_flips[i]
 
         # heavy_flip = heavy_flips[i]
 
@@ -47,9 +46,10 @@ def write_prism_for_program(prism_actions, program_id, out_folder, file_ts,
         
         make_up_string = str(prism_action) + "_" + str(i) + "_" + str(program_id)
 
-        accum_battery20_flip = store.accum_battery20_flips[make_up_string]
-        accum_battery5_flip = store.accum_battery5_flips[make_up_string]
-        accum_sensor_flip = store.accum_sensor_flips[make_up_string]
+        # accum_battery20_flip = store.accum_battery20_flips[make_up_string]
+        # accum_battery5_flip = store.accum_battery5_flips[make_up_string]
+        # accum_sensor_flip = store.accum_sensor_flips[make_up_string]
+        #accum_person_block_flip = store.accum_person_block_flips[make_up_string]
 
 
         # print("and this is make_up_string, ", make_up_string)
@@ -95,24 +95,37 @@ def write_prism_for_program(prism_actions, program_id, out_folder, file_ts,
             update_parts = updates.strip().rstrip(";").split(" & ")
 
             #print("i, prism_action, battery20_flip, accum_battery20_flip, ", i, prism_action, battery20_flip, accum_battery20_flip)
-            if battery20_flip is True or accum_battery20_flip is True:
+            if battery20_flip is True:
                 update_parts.append("(battery20Warning'=true)")
-            elif battery20_flip is False or accum_battery20_flip is False:
+            elif battery20_flip is False:
                 update_parts.append("(battery20Warning'=false)")
 
-            if battery5_flip is True or accum_battery5_flip is True:
+            if battery5_flip is True:
                 update_parts.append("(battery5Warning'=true)")
-            elif battery5_flip is False or accum_battery5_flip is False:
+            elif battery5_flip is False:
                 update_parts.append("(battery5Warning'=false)")
 
-            if sensor_flip is True or accum_sensor_flip is True:
-                update_parts.append("(sensorWarning'=true)")
-            elif sensor_flip is False or accum_sensor_flip is False:
-                update_parts.append("(sensorWarning'=false)")
+            # if sensor_flip is True:
+            #     update_parts.append("(sensorWarning'=true)")
+            # elif sensor_flip is False:
+            #     update_parts.append("(sensorWarning'=false)")
 
-            # if person_block_flip is True:
+            # prev_len = store.accum_person_block_len.get(str(program_id), 0)
+            # committed = store.accum_person_block_flips.get(make_up_string)
+            # if i < prev_len:
+            #     effective = committed
+            # else:
+            #     # Tail: allow this pass to set None -> True/False; otherwise fall back to committed
+            #     effective = committed if (committed is not None) else person_block_flip
+
+            # if effective is True:
             #     update_parts.append("(personblockWarning'=true)")
-            # elif person_block_flip is False:
+            # elif effective is False:
+            #     update_parts.append("(personblockWarning'=false)")
+
+            # if person_block_flip is True or accum_person_block_flip is True:
+            #     update_parts.append("(personblockWarning'=true)")
+            # elif person_block_flip is False or accum_person_block_flip is False:
             #     update_parts.append("(personblockWarning'=false)")
 
             # if heavy_flip is True:

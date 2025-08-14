@@ -11,18 +11,16 @@ import stormpy
 
 from openai import OpenAI
 
-def model_check_program(prism_actions, program_id, 
-                        battery20_flips, battery5_flips, 
-                        sensor_flips, person_block_flips, heavy_flips, cart_block_flips, package_block_flips):
+def model_check_program(prism_file, prism_actions):
 
-    ts_folder = Path.cwd() / "grab-model-checking" / "prisms"
-    ts_folder.mkdir(exist_ok=True)
+    # ts_folder = Path.cwd() / "grab-model-checking" / "prisms"
+    # ts_folder.mkdir(exist_ok=True)
 
-    file_ts = datetime.now(CHI).strftime("%m%d%H%M%S")
-    outfile = write_prism_for_program(
-        prism_actions, program_id, ts_folder, file_ts,
-        battery20_flips, battery5_flips, 
-        sensor_flips, person_block_flips, heavy_flips, cart_block_flips, package_block_flips)
+    # file_ts = datetime.now(CHI).strftime("%m%d%H%M%S")
+    # outfile = write_prism_for_program(
+    #     prism_actions, program_id, ts_folder, file_ts,
+    #     battery20_flips, battery5_flips, 
+    #     sensor_flips, person_block_flips, heavy_flips, cart_block_flips, package_block_flips)
 
     ltl_file = Path.cwd() / "grab-model-checking" / "ltls.txt"
     ltl_lines = [
@@ -31,7 +29,7 @@ def model_check_program(prism_actions, program_id,
     #print("ltl_lines, ",ltl_lines)
 
     violations = []
-    prism = stormpy.parse_prism_program(str(outfile))
+    prism = stormpy.parse_prism_program(str(prism_file))
     model = stormpy.build_model(prism)
 
     active_labels = set()
@@ -135,6 +133,12 @@ def model_check_program(prism_actions, program_id,
     hadSensorWarning = bool(store.sensorErrorSignalActive)
     if hadSensorWarning and clean:
         store.sensorErrorSignalActive = False
+
+
+    # Person block warning LTL violation resolution
+    hadPersonBlockWarning = bool(store.personblockErrorSignalActive)
+    if hadPersonBlockWarning and clean:
+        store.personblockErrorSignalActive = False
 
     # if clean and chargePending:
     #     battery20Warning = battery5Warning = chargePending = False
